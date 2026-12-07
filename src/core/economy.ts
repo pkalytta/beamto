@@ -1,4 +1,4 @@
-import { ACCIDENT, BALANCE, GRANT, SCANDAL, YEAR_SECONDS } from '../content/balance';
+import { ACCIDENT, BALANCE, GRANT, ORDER_BONUS, SCANDAL, YEAR_SECONDS } from '../content/balance';
 import { CHANNEL_BY_ID, CHANNEL_IDS, type ChannelDef, type ChannelId } from '../content/channels';
 import { isDecember } from './calendar';
 import type { GameState } from './state';
@@ -27,9 +27,15 @@ export function isRushActive(state: GameState): boolean {
   return state.playTime < state.rushUntil;
 }
 
-/** Multiplikator auf alle Kanäle: Dezemberfieber, Presse, U-Ausschuss, Mittelabfluss-Rausch. */
+/** Verdienstorden: Jeder verliehene Orden gibt einen festen Bonus auf alle Raten (GDD 10.1). */
+export function orderMultiplier(state: GameState): number {
+  return 1 + ORDER_BONUS.ratePerOrder * Object.keys(state.orders).length;
+}
+
+/** Multiplikator auf alle Kanäle: Dezemberfieber, Presse, U-Ausschuss, Mittelabfluss-Rausch, Orden. */
 export function globalMultiplier(state: GameState): number {
   let m = isDecember(state.elapsedInYear) ? BALANCE.decemberMultiplier : 1;
+  m *= orderMultiplier(state);
   const level = scandalLevel(state);
   m *= level === 3 ? SCANDAL.inquiryMultiplier : SCANDAL.levelMultipliers[level];
   if (isRushActive(state)) m *= GRANT.rushMultiplier;
@@ -78,7 +84,7 @@ export function filesRate(state: GameState): number {
     (sum, id) => sum + state.owned[id] * (CHANNEL_BY_ID[id].filesPerUnit ?? 0),
     0,
   );
-  return BALANCE.baseFilesPerSecond + fromChannels;
+  return (BALANCE.baseFilesPerSecond + fromChannels) * orderMultiplier(state);
 }
 
 /** Mittelabflussquote = Abfluss ÷ Ansatz. */

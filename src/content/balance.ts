@@ -140,5 +140,11 @@ export const OFFLINE = {
   unreachableShareMax: 0.3,
 } as const;
 
+/** Verdienstorden (GDD 10.1). */
+export const ORDER_BONUS = {
+  /** Jeder Orden: +1 % auf alle Raten (Verbrennung und Vorgänge), additiv. */
+  ratePerOrder: 0.01,
+} as const;
+
 export const MONTHS_PER_YEAR = 12;
 export const YEAR_SECONDS = BALANCE.monthSeconds * MONTHS_PER_YEAR;

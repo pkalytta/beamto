@@ -131,6 +131,7 @@ export function answerAudit(state: GameState, answer: AuditAnswer): AuditResult 
     case 'shred':
       if (state.files < AUDIT.shredFiles) return 'too-expensive';
       state.files -= AUDIT.shredFiles;
+      state.stats.shredded += 1;
       if (random(state) < AUDIT.shredRisk) {
         addScandal(state, AUDIT.shredScandal);
         pushNews(state, 'Reißwolf-Affäre: Mitarbeiter plaudert aus dem Nähkästchen');
@@ -205,6 +206,7 @@ export function claimGrant(state: GameState): GrantEffect | null {
     state.playTime + GRANT.cooldownSeconds,
   );
 
+  state.stats.grants += 1;
   const roll = random(state);
   if (roll < 0.45) {
     state.rushUntil = state.playTime + GRANT.rushSeconds;
@@ -247,6 +249,7 @@ export function requestSpecialFunds(state: GameState): SpecialFundsResult {
   if (state.files < cost) return 'too-expensive';
   state.files -= cost;
   state.usesThisYear.specialFunds += 1;
+  state.stats.specialFunds += 1;
   grantFunds(state, specialFundsAmount(state));
   addScandal(state, SPECIAL_FUNDS.scandal);
   pushNews(state, 'Bundesamt beantragt Sondermittel – Haushaltsausschuss nickt ab');

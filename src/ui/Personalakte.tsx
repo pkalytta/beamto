@@ -1,0 +1,463 @@
+import type { ComponentChildren } from 'preact';
+import { useEffect, useState } from 'preact/hooks';
+import {
+  ORDER_TIER_NAMES,
+  ORDERS,
+  type OrderDef,
+  type OrderId,
+  type OrderTier,
+} from '../content/achievements';
+import { ORDER_BONUS } from '../content/balance';
+import { MONTH_NAMES, monthIndex } from '../core/calendar';
+import { hasOrder, orderCount, orderProgress } from '../core/achievements';
+import { quota } from '../core/economy';
+import { formatMoney, formatNumber, formatPercent } from '../core/format';
+import {
+  decemberSpent,
+  isComplete,
+  isGraubuch,
+  isPunktlandung,
+  lifetimeRecords,
+  type YearBest,
+} from '../core/history';
+import type { GameState, YearRecord } from '../core/state';
+import type { GameController } from '../game';
+import { OrderMedal, RibbonBar } from './medals';
+
+type Tab = 'lebenslauf' | 'vermerke' | 'orden' | 'rekorde';
+
+const TABS: readonly { id: Tab; label: string }[] = [
+  { id: 'lebenslauf', label: 'Lebenslauf' },
+  { id: 'vermerke', label: 'Vermerke' },
+  { id: 'orden', label: 'Orden' },
+  { id: 'rekorde', label: 'Rekorde' },
+];
+
+/** Personalakte (GDD 10.2) als Dialog über dem Spiel (Desktop). */
+export function Personalakte({ game }: { game: GameController }) {
+  const open = game.personalakteOpen.value;
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') game.closePersonalakte();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, game]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      class="fixed inset-0 z-30 flex items-center justify-center bg-black/60 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="personalakte-title"
+    >
+      <div class="flex max-h-full w-full max-w-4xl flex-col">
+        <PersonalakteContent game={game} onClose={() => game.closePersonalakte()} />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Inhalt der Personalakte: Aktenmappe mit Reitern Lebenslauf, Vermerke, Orden, Rekorde.
+ * Lässt sich auch eingebettet zeigen (z. B. im mobilen Reiter „Akte“); ohne `onClose` fehlt das ×.
+ * Füllt die Höhe des Elternelements und scrollt innen.
+ */
+export function PersonalakteContent({
+  game,
+  onClose,
+}: {
+  game: GameController;
+  onClose?: () => void;
+}) {
+  // Abonniert die UI-Aktualisierung: Komponenten mit Hook-Zustand rendert @preact/signals sonst nicht neu.
+  void game.version.value;
+  const [tab, setTab] = useState<Tab>('lebenslauf');
+  const s = game.state;
+
+  return (
+    <section class="flex min-h-0 w-full flex-1 flex-col" aria-labelledby="personalakte-title">
+      <nav
+        class="flex items-end gap-1 overflow-x-auto px-4"
+        role="tablist"
+        aria-label="Reiter der Personalakte"
+      >
+        {TABS.map((t) => (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            class={`shrink-0 border-2 border-b-0 border-ink px-3 font-display text-base ${
+              tab === t.id ? 'bg-folder-beige pt-2 pb-1' : 'bg-paper-line py-1 hover:bg-paper'
+            }`}
+            onClick={() => setTab(t.id)}
+          >
+            {t.label}
+          </button>
+        ))}
+      </nav>
+
+      <div class="flex min-h-0 flex-1 flex-col border-2 border-ink bg-folder-beige p-3 shadow-hard">
+        <header class="mb-3 flex items-start justify-between gap-2">
+          <div class="paper px-3 py-1 shadow-none">
+            <p class="text-sm text-ink-blue">Az.: P-526 01/{s.history[0]?.year ?? s.year}</p>
+            <h2 id="personalakte-title" class="font-display text-[24px] leading-7">
+              Personalakte
+            </h2>
+            <p class="text-sm">Referent:in · Titel 526 01 · Dienstsitz Bonn</p>
+          </div>
+          <p class="hidden rotate-3 border-[3px] border-double border-stamp-red px-2 font-display text-base text-stamp-red uppercase sm:block">
+            Vertraulich – Personalsache
+          </p>
+          {onClose && (
+            <button
+              type="button"
+              class="bevel h-7 w-7 shrink-0 font-pc text-xl leading-4"
+              aria-label="Personalakte schließen"
+              onClick={onClose}
+            >
+              ×
+            </button>
+          )}
+        </header>
+
+        <div class="paper min-h-0 flex-1 overflow-y-auto p-4 shadow-none" role="tabpanel">
+          {tab === 'lebenslauf' && <Lebenslauf state={s} />}
+          {tab === 'vermerke' && <Vermerke state={s} />}
+          {tab === 'orden' && <Orden state={s} />}
+          {tab === 'rekorde' && <Rekorde state={s} />}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// --- Lebenslauf -------------------------------------------------------------
+
+interface Row {
+  year: number;
+  budget: number;
+  spent: number;
+  quota: number;
+  december: number;
+  reprimands: number;
+  scandal: number;
+  specialFunds: number;
+  clicks: number;
+  remarks: { text: string; red: boolean }[];
+  running: boolean;
+}
+
+function remarks(r: YearRecord): Row['remarks'] {
+  const list: Row['remarks'] = [];
+  if (isPunktlandung(r)) list.push({ text: 'Punktlandung', red: false });
+  else if (isComplete(r)) list.push({ text: 'Abgeflossen', red: false });
+  else list.push({ text: 'Kürzung', red: true });
+  if (isGraubuch(r.peakScandal)) list.push({ text: 'Graubuch', red: true });
+  if (r.inquiries > 0) list.push({ text: 'U-Ausschuss', red: true });
+  return list;
+}
+
+function rows(s: GameState): Row[] {
+  const result: Row[] = s.history.map((r) => ({
+    year: r.year,
+    budget: r.budget,
+    spent: r.spent,
+    quota: r.quota,
+    december: r.decemberSpent,
+    reprimands: r.reprimands,
+    scandal: r.peakScandal,
+    specialFunds: r.specialFunds,
+    clicks: r.clicks,
+    remarks: remarks(r),
+    running: false,
+  }));
+  if (!s.yearEnd) {
+    result.push({
+      year: s.year,
+      budget: s.budget,
+      spent: s.spentThisYear,
+      quota: quota(s.spentThisYear, s.budget),
+      december: decemberSpent(s),
+      reprimands: s.reprimandsThisYear,
+      scandal: s.peakScandalThisYear,
+      specialFunds: s.usesThisYear.specialFunds,
+      clicks: Math.max(s.clicks - s.stats.clicksAtYearStart, 0),
+      remarks: [{ text: 'laufend', red: false }],
+      running: true,
+    });
+  }
+  return result;
+}
+
+const TH = 'border-b-2 border-ink px-2 py-1 text-left text-sm font-normal whitespace-nowrap';
+const TD =
+  'border-b border-paper-line px-2 py-0.5 text-right font-pc text-xl leading-6 tabular-nums';
+
+function Lebenslauf({ state }: { state: GameState }) {
+  const list = rows(state);
+  return (
+    <div>
+      <h3 class="mb-1 font-display text-base uppercase">Lebenslauf</h3>
+      <p class="mb-3 text-sm">
+        Dienstlicher Werdegang, je Haushaltsjahr eine Zeile. Angaben ohne Gewähr der Personalstelle.
+      </p>
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse">
+          <thead>
+            <tr>
+              <th class={TH}>HJ</th>
+              <th class={TH}>Ansatz</th>
+              <th class={TH}>Abfluss</th>
+              <th class={TH}>Quote</th>
+              <th class={TH}>Dezember</th>
+              <th class={TH}>Rügen</th>
+              <th class={TH}>Skandal</th>
+              <th class={TH}>Sonderm.</th>
+              <th class={TH}>Scheine</th>
+              <th class={TH}>Vermerk</th>
+            </tr>
+          </thead>
+          <tbody>
+            {list.map((r) => (
+              <tr class={r.running ? 'text-ink-blue' : ''}>
+                <td class={`${TD} text-left`}>{r.year}</td>
+                <td class={TD}>{formatMoney(r.budget)}</td>
+                <td class={TD}>{formatMoney(r.spent)}</td>
+                <td class={TD}>{formatPercent(Math.min(r.quota, 9.99), 2)}</td>
+                <td class={TD}>{formatMoney(r.december)}</td>
+                <td class={TD}>{r.reprimands}</td>
+                <td class={TD}>{formatPercent(r.scandal, 0)}</td>
+                <td class={TD}>{r.specialFunds}</td>
+                <td class={TD}>{formatNumber(r.clicks)}</td>
+                <td class="min-w-28 border-b border-paper-line px-2 py-0.5 text-sm">
+                  {r.remarks.map((m, i) => (
+                    <span
+                      class={`whitespace-nowrap ${m.red ? 'text-stamp-red' : 'text-stamp-green'}`}
+                    >
+                      {i > 0 && ' · '}
+                      {m.text}
+                    </span>
+                  ))}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {state.history.length === 0 && (
+        <p class="mt-3 text-sm text-ink-blue italic">
+          Noch kein Haushaltsjahr abgeschlossen. Der Lebenslauf wird am 31.12. fortgeschrieben.
+        </p>
+      )}
+    </div>
+  );
+}
+
+// --- Vermerke ---------------------------------------------------------------
+
+function Vermerke({ state }: { state: GameState }) {
+  const notes = [...state.notes].reverse();
+  const peak = (year: number): number =>
+    state.history.find((r) => r.year === year)?.peakScandal ?? 0;
+
+  return (
+    <div>
+      <h3 class="mb-1 font-display text-base uppercase">Vermerke</h3>
+      <p class="mb-3 text-sm">Graubuch-Erwähnungen und Untersuchungsausschüsse, neueste zuerst.</p>
+      <ul class="space-y-2">
+        {state.inquiry && (
+          <Note
+            stamp="U-Ausschuss"
+            when={`${MONTH_NAMES[monthIndex(state.elapsedInYear)]} ${state.year}`}
+          >
+            Untersuchungsausschuss tagt. Die Amtsleitung bittet um Geduld und Erinnerungsvermögen.
+          </Note>
+        )}
+        {notes.map((n) =>
+          n.kind === 'graubuch' ? (
+            <Note stamp="Graubuch" when={`${n.year}`}>
+              Erwähnung im Graubuch der Steuerverschwendung (Skandal-Höchststand{' '}
+              <span class="font-pc text-xl leading-4">{formatPercent(peak(n.year), 0)}</span>).
+            </Note>
+          ) : (
+            <Note stamp="U-Ausschuss" when={`${MONTH_NAMES[n.month]} ${n.year}`}>
+              {n.memoryGap
+                ? 'Untersuchungsausschuss überstanden. Erinnerungslücke geltend gemacht.'
+                : 'Untersuchungsausschuss überstanden, ohne Erinnerungslücke. An Ihnen bleibt nichts haften.'}
+            </Note>
+          ),
+        )}
+      </ul>
+      {notes.length === 0 && !state.inquiry && (
+        <p class="text-sm text-ink-blue italic">
+          Keine Vermerke. Ihre Akte ist so sauber, dass es schon wieder verdächtig ist.
+        </p>
+      )}
+    </div>
+  );
+}
+
+function Note({
+  stamp,
+  when,
+  children,
+}: {
+  stamp: string;
+  when: string;
+  children: ComponentChildren;
+}) {
+  return (
+    <li class="flex items-start gap-3 border-b border-paper-line pb-2">
+      <span class="mt-1 w-32 shrink-0 -rotate-3 border-[3px] border-double border-stamp-red text-center font-display text-base text-stamp-red uppercase">
+        {stamp}
+      </span>
+      <div class="min-w-0">
+        <p class="font-pc text-xl leading-5 text-ink-blue">{when}</p>
+        <p class="text-sm">{children}</p>
+      </div>
+    </li>
+  );
+}
+
+// --- Orden ------------------------------------------------------------------
+
+const TIERS: readonly OrderTier[] = ['nadel', 'medaille', 'kreuz'];
+const TIER_PLURAL: Readonly<Record<OrderTier, string>> = {
+  nadel: 'Ehrennadeln',
+  medaille: 'Verdienstmedaillen',
+  kreuz: 'Verdienstkreuze am Bande',
+};
+const MONEY_ORDERS: ReadonlySet<OrderId> = new Set<OrderId>(['schippe', 'schaufel', 'million']);
+
+function Orden({ state }: { state: GameState }) {
+  const awarded = ORDERS.filter((o) => hasOrder(state, o.id));
+  const n = orderCount(state);
+  return (
+    <div>
+      <h3 class="mb-1 font-display text-base uppercase">Verdienstorden</h3>
+      <p class="mb-3 text-sm">
+        <span class="font-pc text-xl leading-4">
+          {n}/{ORDERS.length}
+        </span>{' '}
+        Orden verliehen · jeder Orden{' '}
+        <span class="font-pc text-xl leading-4">+{formatPercent(ORDER_BONUS.ratePerOrder, 0)}</span>{' '}
+        auf alle Raten, zusammen{' '}
+        <span class="font-pc text-xl leading-4">
+          +{formatPercent(ORDER_BONUS.ratePerOrder * n, 0)}
+        </span>
+        .
+      </p>
+
+      <div
+        class="mb-4 flex min-h-10 flex-wrap items-center gap-1 border-2 border-ink bg-desk-wood p-2"
+        aria-label="Ordensspange"
+      >
+        {awarded.length === 0 ? (
+          <span class="text-sm text-paper italic">Ordensspange noch leer.</span>
+        ) : (
+          awarded.map((o) => (
+            <span title={o.name}>
+              <RibbonBar order={o} class="h-4 w-12 border border-ink" />
+            </span>
+          ))
+        )}
+      </div>
+
+      {TIERS.map((tier) => (
+        <section class="mb-4">
+          <h4 class="mb-2 border-b-2 border-paper-line font-display text-base">
+            {TIER_PLURAL[tier]}
+          </h4>
+          <ul class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {ORDERS.filter((o) => o.tier === tier).map((o) => (
+              <OrderCard state={state} order={o} />
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function OrderCard({ state, order }: { state: GameState; order: OrderDef }) {
+  const id = order.id as OrderId;
+  const year = state.orders[id];
+  const got = year !== undefined;
+  const p = orderProgress(state, id);
+  const fmt = MONEY_ORDERS.has(id) ? formatMoney : formatNumber;
+
+  return (
+    <li
+      class={`flex gap-3 border-2 p-2 ${got ? 'border-ink bg-paper' : 'border-dashed border-paper-line'}`}
+    >
+      <OrderMedal order={order} locked={!got} class="h-[75px] w-12 shrink-0" />
+      <div class="min-w-0">
+        <p class="text-sm text-ink-blue">{ORDER_TIER_NAMES[order.tier]}</p>
+        <p class={`font-display text-base leading-5 ${got ? '' : 'text-pc-shadow'}`}>
+          {order.name}
+        </p>
+        <p class="text-sm leading-4">{order.text}</p>
+        {got ? (
+          <p class="mt-1 text-sm text-stamp-green">
+            Verliehen <span class="font-pc text-xl leading-4">{year}</span> · {order.flavor}
+          </p>
+        ) : (
+          p.goal > 1 && (
+            <p class="mt-1 font-pc text-xl leading-5 text-pc-shadow tabular-nums">
+              {fmt(p.value)} / {fmt(p.goal)}
+            </p>
+          )
+        )}
+      </div>
+    </li>
+  );
+}
+
+// --- Rekorde ----------------------------------------------------------------
+
+function Rekorde({ state }: { state: GameState }) {
+  const r = lifetimeRecords(state);
+  const withYear = (b: YearBest | null, fmt: (v: number) => string): [string, string | null] =>
+    b ? [fmt(b.value), String(b.year)] : ['–', null];
+
+  const list: [string, [string, string | null]][] = [
+    ['Abgeschlossene Haushaltsjahre', [formatNumber(r.years), null]],
+    ['Davon vollständig abgeflossen', [formatNumber(r.completeYears), null]],
+    ['Längste Serie ohne Haushaltsrest', [`${formatNumber(r.bestStreak)} J.`, null]],
+    ['Höchster Jahresabfluss', withYear(r.highestSpent, formatMoney)],
+    ['Höchster Haushaltsansatz', withYear(r.highestBudget, formatMoney)],
+    ['Bester Dezember', withYear(r.bestDecember, formatMoney)],
+    ['Meiste Rügen in einem Jahr', withYear(r.mostReprimands, formatNumber)],
+    ['Höchster Skandalstand', withYear(r.highestScandal, (v) => formatPercent(v, 0))],
+    ['Meiste Sondermittel in einem Jahr', withYear(r.mostSpecialFunds, formatNumber)],
+    ['Meiste Scheine in einem Jahr', withYear(r.mostClicks, formatNumber)],
+    ['Mittelabfluss insgesamt', [formatMoney(r.totalSpent), null]],
+    ['Verbrannte Scheine insgesamt', [formatNumber(r.totalClicks), null]],
+    ['Überstandene U-Ausschüsse', [formatNumber(r.inquiries), null]],
+    ['Erwähnungen im Graubuch', [formatNumber(r.graubuch), null]],
+  ];
+
+  return (
+    <div>
+      <h3 class="mb-1 font-display text-base uppercase">Rekorde</h3>
+      <p class="mb-3 text-sm">Bestwerte über die gesamte Dienstzeit. Rekordjahr in Klammern.</p>
+      <dl class="max-w-xl">
+        {list.map(([label, [value, year]]) => (
+          <div class="flex items-baseline gap-2 py-0.5">
+            <dt class="text-sm">{label}</dt>
+            <span class="flex-1 border-b-2 border-dotted border-paper-line" />
+            <dd class="font-pc text-xl leading-6 tabular-nums">
+              {value}
+              {year && <span class="text-ink-blue"> ({year})</span>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}

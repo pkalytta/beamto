@@ -45,3 +45,18 @@ export function CoatOfArms({ class: className }: { class?: string }) {
     </svg>
   );
 }
+
+/** Personalakte: beiger Aktendeckel mit rotem Reiter und Etikett. */
+export function FolderIcon({ class: className }: { class?: string }) {
+  return (
+    <svg class={className} viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+      <rect x="1" y="2" width="6" height="2" fill="#2B2420" />
+      <rect x="2" y="3" width="4" height="1" fill="#B8322A" />
+      <rect x="1" y="4" width="14" height="11" fill="#2B2420" />
+      <rect x="2" y="5" width="12" height="9" fill="#D9C49A" />
+      <rect x="4" y="7" width="8" height="3" fill="#F3EBD8" />
+      <rect x="5" y="8" width="6" height="1" fill="#24408E" />
+      <rect x="2" y="12" width="12" height="1" fill="#CDBF9F" />
+    </svg>
+  );
+}

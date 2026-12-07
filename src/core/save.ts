@@ -1,6 +1,16 @@
+import { ORDER_IDS, type OrderId } from '../content/achievements';
 import { BALANCE, YEAR_SECONDS } from '../content/balance';
 import { CHANNEL_IDS, type ChannelId } from '../content/channels';
-import { createInitialState, type GameState, type YearEndReport } from './state';
+import { TUTORIAL_STEP_COUNT } from '../content/tutorial';
+import {
+  createInitialState,
+  type FileNote,
+  type GameState,
+  type Stats,
+  type TutorialState,
+  type YearEndReport,
+  type YearRecord,
+} from './state';
 
 /*
  * Spielstand: Serialisierung, Prüfung, Migrationen und Export-Code (TECH.md Abschnitt 6).
@@ -171,6 +181,88 @@ function yearEndReport(value: unknown): YearEndReport | null {
   };
 }
 
+// --- Personalakte, Verdienstorden, Einarbeitung ------------------------------
+
+/** Zahl oder null (z. B. „Kasse leer seit“), sonst `fallback`. */
+function optionalAmount(value: unknown, fallback: number | null = null): number | null {
+  return value === null ? null : typeof value === 'number' ? amount(value, 0) : fallback;
+}
+
+function yearRecord(value: unknown): YearRecord | null {
+  const report = yearEndReport(value);
+  if (!report || !isRecord(value)) return null;
+  return {
+    ...report,
+    decemberSpent: amount(value.decemberSpent, 0),
+    clicks: count(value.clicks),
+    specialFunds: count(value.specialFunds),
+    inquiries: count(value.inquiries),
+    emptiedAt: optionalAmount(value.emptiedAt),
+  };
+}
+
+function history(value: unknown): YearRecord[] {
+  if (!Array.isArray(value)) return [];
+  return value.map(yearRecord).filter((r): r is YearRecord => r !== null);
+}
+
+function fileNote(value: unknown): FileNote | null {
+  if (!isRecord(value)) return null;
+  if (value.kind !== 'graubuch' && value.kind !== 'inquiry') return null;
+  return {
+    year: Math.floor(amount(value.year, BALANCE.firstYear, BALANCE.firstYear)),
+    month: clamp(count(value.month), 0, 11),
+    kind: value.kind,
+    memoryGap: value.memoryGap === true,
+  };
+}
+
+function notes(value: unknown): FileNote[] {
+  if (!Array.isArray(value)) return [];
+  return value.map(fileNote).filter((n): n is FileNote => n !== null);
+}
+
+function stats(value: unknown, base: Stats, clicks: number): Stats {
+  const raw = isRecord(value) ? value : {};
+  return {
+    spentBeforeDecember: optionalAmount(raw.spentBeforeDecember, base.spentBeforeDecember),
+    cashEmptySince: optionalAmount(raw.cashEmptySince, base.cashEmptySince),
+    clicksAtYearStart: Math.min(count(raw.clicksAtYearStart, base.clicksAtYearStart), clicks),
+    inquiriesThisYear: count(raw.inquiriesThisYear, base.inquiriesThisYear),
+    inquiries: count(raw.inquiries, base.inquiries),
+    inquiriesWithoutGap: count(raw.inquiriesWithoutGap, base.inquiriesWithoutGap),
+    specialFunds: count(raw.specialFunds, base.specialFunds),
+    grants: count(raw.grants, base.grants),
+    workingGroups: count(raw.workingGroups, base.workingGroups),
+    shredded: count(raw.shredded, base.shredded),
+  };
+}
+
+function orders(value: unknown): Partial<Record<OrderId, number>> {
+  if (!isRecord(value)) return {};
+  const result: Partial<Record<OrderId, number>> = {};
+  for (const id of ORDER_IDS) {
+    const year = value[id];
+    if (typeof year === 'number' && Number.isFinite(year)) {
+      result[id] = Math.floor(Math.max(year, BALANCE.firstYear));
+    }
+  }
+  return result;
+}
+
+/** Spielstände ohne Einarbeitungs-Mappe stammen von eingearbeiteten Bediensteten: Mappe gilt als erledigt. */
+function tutorial(value: unknown): TutorialState {
+  if (!isRecord(value)) {
+    return { step: TUTORIAL_STEP_COUNT, open: false, skipped: false, quotaSeen: true };
+  }
+  return {
+    step: clamp(count(value.step), 0, TUTORIAL_STEP_COUNT),
+    open: value.open === true,
+    skipped: value.skipped === true,
+    quotaSeen: value.quotaSeen === true,
+  };
+}
+
 /** Baut aus rohen Daten einen gültigen Spielstand. Fehlendes kommt aus dem Initialzustand. */
 function sanitizeState(raw: RawState): GameState {
   const base = createInitialState(typeof raw.rng === 'number' ? raw.rng | 0 : 1);
@@ -207,6 +299,7 @@ function sanitizeState(raw: RawState): GameState {
 
   const uses = isRecord(raw.usesThisYear) ? raw.usesThisYear : {};
   const budget = amount(raw.budget, base.budget);
+  const clicks = count(raw.clicks, base.clicks);
 
   return {
     version: SAVE_VERSION,
@@ -224,7 +317,7 @@ function sanitizeState(raw: RawState): GameState {
     approved: channelRecord(raw.approved, base.approved, (v, fb) =>
       typeof v === 'boolean' ? v : fb,
     ),
-    clicks: count(raw.clicks, base.clicks),
+    clicks,
     scandal: clamp(amount(raw.scandal, base.scandal), 0, 1),
     peakScandalThisYear: clamp(amount(raw.peakScandalThisYear, base.peakScandalThisYear), 0, 1),
     scandalFrozenUntil: moment(raw.scandalFrozenUntil),
@@ -247,6 +340,11 @@ function sanitizeState(raw: RawState): GameState {
       ? raw.news.filter((n): n is string => typeof n === 'string')
       : base.news,
     yearEnd: yearEndReport(raw.yearEnd),
+    history: history(raw.history),
+    notes: notes(raw.notes),
+    stats: stats(raw.stats, base.stats, clicks),
+    orders: orders(raw.orders),
+    tutorial: tutorial(raw.tutorial),
   };
 }
 

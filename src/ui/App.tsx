@@ -5,11 +5,14 @@ import { specialFundsAvailable } from '../core/events';
 import { AuditModal } from './AuditModal';
 import { ChannelPanel } from './ChannelPanel';
 import { AccidentToast, GrantFlyer, RushBanner } from './EventToasts';
+import { OrderToast } from './OrderToast';
+import { Personalakte } from './Personalakte';
 import { SettingsDialog } from './SettingsDialog';
 import { SpecialFundsButton } from './SpecialFundsButton';
 import { SummaryPanel } from './SummaryPanel';
 import { Ticker } from './Ticker';
 import { TopBar } from './TopBar';
+import { TutorialCard } from './TutorialCard';
 import { WelcomeBackModal } from './WelcomeBackModal';
 import { YearEndModal } from './YearEndModal';
 
@@ -30,10 +33,13 @@ export function App({ game }: { game: GameController }) {
       <div class="fixed right-4 bottom-16 z-10">
         <AccidentToast game={game} />
       </div>
+      <TutorialCard game={game} />
       <AuditModal game={game} />
       <YearEndModal game={game} />
       <WelcomeBackModal game={game} />
       {settingsOpen && <SettingsDialog game={game} onClose={() => setSettingsOpen(false)} />}
+      <Personalakte game={game} />
+      <OrderToast game={game} />
     </div>
   );
 }
