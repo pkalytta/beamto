@@ -116,5 +116,22 @@ export const SPECIAL_FUNDS = {
   scandal: 0.1,
 } as const;
 
+/**
+ * Dienstschluss: Offline-Fortschritt (GDD 9). Im Homeoffice läuft alles mit gedrosseltem Tempo:
+ * Kalender, Verbrennung und Vorgänge. Zufallsereignisse gibt es keine, am 31.12. ist Schluss.
+ */
+export const OFFLINE = {
+  /** Erst ab dieser Abwesenheit in Sekunden ist Dienstschluss. Kürzere Pausen werden normal nachsimuliert. */
+  thresholdSeconds: 60,
+  /** Höchstens so viele Sekunden werden angerechnet (8 h, später verlängerbar durch „Vertrauensarbeitszeit“). */
+  maxSeconds: 8 * 60 * 60,
+  /** Effizienz im Homeoffice: Spielzeit je Sekunde Abwesenheit. */
+  efficiency: 0.25,
+  /** Größter Simulationsschritt in Sekunden Spielzeit (statt 0,1-s-Ticks). */
+  stepSeconds: 1,
+  /** Höchster Anteil der Sachbearbeitung, der während des Dienstschlusses nicht erreichbar ist. */
+  unreachableShareMax: 0.3,
+} as const;
+
 export const MONTHS_PER_YEAR = 12;
 export const YEAR_SECONDS = BALANCE.monthSeconds * MONTHS_PER_YEAR;

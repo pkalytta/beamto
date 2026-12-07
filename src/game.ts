@@ -19,33 +19,92 @@ import {
   type GrantEffect,
   type SpecialFundsResult,
 } from './core/events';
+import { applyOffline, combineReports, isDienstschluss, type OfflineReport } from './core/offline';
 import { randomSeed } from './core/rng';
+import {
+  exportSave,
+  importSave,
+  loadGame,
+  saveGame,
+  SaveError,
+  type SaveStorage,
+} from './core/save';
 import {
   claimMemoryGap,
   commissionReport,
   foundWorkingGroup,
   type CountermeasureResult,
 } from './core/scandal';
-import { createInitialState, type GameState } from './core/state';
+import { createInitialState, pushNews, type GameState } from './core/state';
 
-/** Längster Zeitschritt, der in einem Frame nachsimuliert wird. Längere Pausen behandelt M5 (Dienstschluss). */
+/** Längster Zeitschritt, der in einem Frame nachsimuliert wird. Längere Pausen behandelt der Dienstschluss. */
 const MAX_FRAME_MS = 1000;
 /** UI-Aktualisierung mit ca. 10 Hz statt in jedem Frame. */
 const UI_INTERVAL_MS = 100;
 
+/** Autosave-Intervall. */
+export const AUTOSAVE_MS = 30_000;
+
 type BurnListener = (amount: number) => void;
+
+export type ImportResult = { ok: true } | { ok: false; error: string };
+
+export interface GameControllerOptions {
+  /** Ablage für den Spielstand. Standard: localStorage, falls vorhanden. null = nie speichern. */
+  storage?: SaveStorage | null;
+  /** Uhr in ms seit 1970 (für Tests austauschbar). Standard: Date.now. */
+  now?: () => number;
+  /** Liefert den Seed für ein neues Spiel. Standard: randomSeed. */
+  seed?: () => number;
+}
+
+/** localStorage, falls erreichbar (in privaten Fenstern oder Sandbox-iframes kann der Zugriff werfen). */
+function browserStorage(): SaveStorage | null {
+  try {
+    return typeof localStorage === 'undefined' ? null : localStorage;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Verbindet den Spielkern mit Szene und UI.
  * Szene und UI ändern den Zustand nur über die Methoden dieser Klasse.
  */
 export class GameController {
-  state: GameState = createInitialState(randomSeed());
+  state: GameState;
   /** Wird hochgezählt, wenn sich der Zustand sichtbar geändert hat. UI-Komponenten abonnieren das. */
   readonly version = signal(0);
+  /** Bericht über den letzten Dienstschluss. null = nichts anzuzeigen. */
+  readonly offlineReport = signal<OfflineReport | null>(null);
+  /** Zeitpunkt (ms seit 1970) des letzten erfolgreichen Speicherns. null = noch nie. */
+  readonly lastSavedAt = signal<number | null>(null);
 
   private uiAccumulator = 0;
   private readonly burnListeners = new Set<BurnListener>();
+
+  private readonly storage: SaveStorage | null;
+  private readonly now: () => number;
+  private readonly newSeed: () => number;
+  /** Seit wann der Tab verborgen ist (null = sichtbar). Bis dahin ist der Zustand fortgeschrieben. */
+  private hiddenAt: number | null = null;
+
+  /** Lädt den Spielstand aus dem Speicher und rechnet die Abwesenheit als Dienstschluss an. */
+  constructor(options: GameControllerOptions = {}) {
+    this.storage = options.storage === undefined ? browserStorage() : options.storage;
+    this.now = options.now ?? Date.now;
+    this.newSeed = options.seed ?? randomSeed;
+
+    const loaded = loadGame(this.storage, this.newSeed());
+    this.state = loaded.state;
+    if (loaded.status === 'corrupt') {
+      pushNews(
+        this.state,
+        'Spielstand beschädigt. Die Akte wurde der Registratur übergeben, ein neues Amt eröffnet.',
+      );
+    }
+    if (loaded.lastSeen > 0) this.catchUp(this.now() - loaded.lastSeen);
+  }
 
   /** Pro Frame von der Phaser-Szene aufgerufen. */
   update(deltaMs: number): void {
@@ -116,6 +175,113 @@ export class GameController {
     return () => this.burnListeners.delete(listener);
   }
 
+  // --- Spielstand und Dienstschluss (M5) -----------------------------------
+
+  /** Speichert den Spielstand. Liefert false, wenn kein Speicher verfügbar oder er voll ist. */
+  save(): boolean {
+    const ok = saveGame(this.storage, this.state, this.lastSeen());
+    if (ok) this.lastSavedAt.value = this.now();
+    return ok;
+  }
+
+  /** Spielstand als Base64-Code zum Kopieren. */
+  exportSave(): string {
+    return exportSave(this.state, this.lastSeen());
+  }
+
+  /** Übernimmt einen Export-Code. Bei ungültigem Code bleibt alles, wie es ist. */
+  importSave(code: string): ImportResult {
+    let state: GameState;
+    try {
+      state = importSave(code).state;
+    } catch (e) {
+      return {
+        ok: false,
+        error: e instanceof SaveError ? e.message : 'Der Code konnte nicht gelesen werden.',
+      };
+    }
+    // Kein Dienstschluss für importierte Stände, sonst ließen sich Offline-Stunden horten.
+    this.state = state;
+    this.offlineReport.value = null;
+    this.save();
+    this.notify();
+    return { ok: true };
+  }
+
+  /** Behörde auflösen: neues Spiel mit neuem Seed. Der alte Spielstand wird überschrieben. */
+  reset(): void {
+    this.state = createInitialState(this.newSeed());
+    this.offlineReport.value = null;
+    this.save();
+    this.notify();
+  }
+
+  dismissOfflineReport(): void {
+    this.offlineReport.value = null;
+  }
+
+  /** Tab wird verborgen: Zeitpunkt merken und speichern. */
+  handleHidden(): void {
+    if (this.hiddenAt === null) this.hiddenAt = this.now();
+    this.save();
+  }
+
+  /** Tab ist wieder sichtbar: kurze Pausen nachsimulieren, lange als Dienstschluss anrechnen. */
+  handleVisible(): void {
+    if (this.hiddenAt === null) return;
+    const away = this.now() - this.hiddenAt;
+    this.hiddenAt = null;
+    this.catchUp(away);
+    this.save();
+    this.notify();
+  }
+
+  /**
+   * Verbindet Autosave (alle 30 s, bei visibilitychange, pagehide und beforeunload) und
+   * Dienstschluss mit der Browserseite. Liefert eine Funktion, die alles wieder abmeldet.
+   */
+  attachToPage(doc: Document = document, win: Window = window): () => void {
+    const onVisibility = (): void => {
+      if (doc.visibilityState === 'hidden') this.handleHidden();
+      else this.handleVisible();
+    };
+    const onLeave = (): void => {
+      this.save();
+    };
+    doc.addEventListener('visibilitychange', onVisibility);
+    win.addEventListener('pagehide', onLeave);
+    win.addEventListener('beforeunload', onLeave);
+    const timer = win.setInterval(() => this.save(), AUTOSAVE_MS);
+    if (doc.visibilityState === 'hidden') this.handleHidden();
+
+    return () => {
+      doc.removeEventListener('visibilitychange', onVisibility);
+      win.removeEventListener('pagehide', onLeave);
+      win.removeEventListener('beforeunload', onLeave);
+      win.clearInterval(timer);
+    };
+  }
+
+  /** Rechnet eine Abwesenheit von `ms` Millisekunden an (TECH.md Abschnitt 4). */
+  private catchUp(ms: number): void {
+    const seconds = ms / 1000;
+    if (!(seconds > 0)) return;
+    if (!isDienstschluss(seconds)) {
+      advanceTicks(this.state, seconds);
+      return;
+    }
+    const report = applyOffline(this.state, seconds);
+    // Ist das Jahr schon abgeschlossen, gibt es nichts zu berichten.
+    if (report.gameSeconds <= 0) return;
+    const previous = this.offlineReport.value;
+    this.offlineReport.value = previous ? combineReports(previous, report) : report;
+  }
+
+  /** Bis zu diesem Zeitpunkt ist der Zustand fortgeschrieben (im Hintergrund steht er still). */
+  private lastSeen(): number {
+    return this.hiddenAt ?? this.now();
+  }
+
   /** Führt eine Aktion aus und aktualisiert danach das UI. */
   private act<T>(fn: () => T): T {
     const result = fn();
@@ -129,3 +295,4 @@ export class GameController {
 }
 
 export const game = new GameController();
+if (typeof document !== 'undefined') game.attachToPage();

@@ -104,11 +104,38 @@ beamto/
 
 ## 6. Speichern
 
-- **localStorage**, Schlüssel `amt-fuer-mittelabfluss/save`
-- JSON mit `version`-Feld. Migrationen bei Strukturänderungen (`migrations[v] → v+1`).
-- **Autosave** alle 30 s, außerdem bei `visibilitychange` und `pagehide`.
-- **Export und Import** als Base64-String (zum Kopieren), dazu Spielstand zurücksetzen mit Sicherheitsabfrage.
-- Ein Zeitstempel beim Speichern dient zur Offline-Berechnung (Dienstschluss).
+- **`core/save.ts`** ist rein (kein DOM): Der Speicher wird als Parameter übergeben (`SaveStorage`,
+  im Browser `localStorage`, in Tests eine Map). Schlüssel `amt-fuer-mittelabfluss/save`.
+- **Format:** JSON-Umschlag `{ format, version, lastSeen, state }`. Maßgeblich ist `state.version`
+  (der Umschlag trägt eine Kopie). `Infinity` (z. B. gesperrte Cooldowns) wird als Zeichenkette gespeichert.
+- **Migrationen:** `MIGRATIONS[v]` hebt einen rohen Zustand von Version v auf v + 1 an. Bei Strukturänderungen
+  `GameState['version']` erhöhen und einen Schritt eintragen. Stände aus neueren Versionen werden abgelehnt.
+- **Prüfung:** Beim Laden wird jedes Feld geprüft. Fehlendes kommt aus dem Initialzustand, Unsinn wird korrigiert,
+  unbekannte Kanäle fallen weg. Ist der Stand gar nicht lesbar, legt `loadGame` die Rohdaten unter
+  `amt-fuer-mittelabfluss/save-beschaedigt` ab und beginnt ein neues Spiel (Meldung im Ticker).
+- **Autosave** alle 30 s, außerdem bei `visibilitychange` (verborgen), `pagehide` und `beforeunload`
+  (`GameController.attachToPage`).
+- **Export und Import** als Base64-String (UTF-8-sicher, Leerzeichen beim Einfügen egal), dazu „Behörde auflösen“
+  (Spielstand zurücksetzen) mit Bestätigung. Ein importierter Stand bekommt keine Offline-Zeit gutgeschrieben.
+- **Zeitstempel `lastSeen`:** bis hierhin ist der Zustand fortgeschrieben. Bei verborgenem Tab ist das der Zeitpunkt
+  des Verbergens, sonst die aktuelle Zeit.
+
+### 6.1 Dienstschluss (Offline-Fortschritt, `core/offline.ts`)
+
+- Beim Laden und bei Rückkehr in einen verborgenen Tab wird die Abwesenheit angerechnet:
+  unter 60 s normal nachsimuliert (`advanceTicks`), ab 60 s als Dienstschluss (`applyOffline`).
+- Angerechnet werden höchstens **8 h** (`OFFLINE.maxSeconds`, später verlängerbar durch „Vertrauensarbeitszeit“).
+  Die angerechnete Zeit wird mit der **Homeoffice-Effizienz 25 %** in Spielzeit umgerechnet: Kalender, Verbrennung und
+  Vorgänge laufen also mit einem Viertel des Tempos weiter. Damit ist die offene Frage aus GDD 14
+  („Kalender steht oder läuft langsam weiter“) vorerst zugunsten von „läuft langsam“ entschieden.
+- Offline entstehen **keine Zufallsereignisse** (Rechnungshof, Unfälle, Fördermittel), die Presse berichtet nicht
+  (der Skandal klingt nur ab). Laufende Ereignisse enden planmäßig, Fristen des Rechnungshofs ruhen.
+- Am **31.12.** endet die Simulation, der Jahresabschluss bleibt offen.
+- Simuliert wird in Schritten von höchstens 1 s Spielzeit, an Monatsgrenzen geteilt. Ein ganzes Jahr sind
+  also rund 720 Schritte. Alles ist deterministisch (Zufall steckt im Spielstand).
+- Der Bericht (`OfflineReport`: Abwesenheit, angerechnete Sekunden, Spielzeit, Mittelabfluss, Vorgänge,
+  Jahresende ja/nein, nicht erreichbare Mitarbeitende) liegt in `game.offlineReport` und wird im
+  „Dienstschluss-Bericht“ (`ui/WelcomeBackModal.tsx`) angezeigt.
 
 ## 7. Iso-Rendering
 

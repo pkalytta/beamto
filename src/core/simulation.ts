@@ -1,7 +1,7 @@
 import { AUDIT, BALANCE, YEAR_SECONDS } from '../content/balance';
 import { CHANNEL_BY_ID, type ChannelId } from '../content/channels';
 import { burnRate, filesRate, nextBudget, nextPrice, quota, savingsRate } from './economy';
-import { clearEvents, tickEvents } from './events';
+import { clearEvents, expireEvents, tickEvents } from './events';
 import { refund, spend } from './ledger';
 import { addScandal, scandalForClick, updateScandal } from './scandal';
 import type { GameState, YearEndReport } from './state';
@@ -11,9 +11,18 @@ import type { GameState, YearEndReport } from './state';
  * Sie sind die einzigen Stellen, an denen sich der Spielzustand ändert.
  */
 
+export interface AdvanceOptions {
+  /**
+   * Dienstschluss (offline): Es werden keine Zufallsereignisse gewürfelt und die Presse berichtet nicht,
+   * der Skandal klingt also nur ab. Laufende Ereignisse enden trotzdem planmäßig.
+   */
+  readonly offline?: boolean;
+}
+
 /** Lässt die Simulation um `seconds` voranschreiten. Am 31.12. stoppt sie und erstellt den Jahresabschluss. */
-export function advance(state: GameState, seconds: number): void {
+export function advance(state: GameState, seconds: number, options: AdvanceOptions = {}): void {
   if (state.yearEnd || seconds <= 0) return;
+  const offline = options.offline === true;
 
   const dt = Math.min(seconds, YEAR_SECONDS - state.elapsedInYear);
   const wanted = burnRate(state) * dt;
@@ -21,8 +30,9 @@ export function advance(state: GameState, seconds: number): void {
   refund(state, savingsRate(state) * dt);
   state.files += filesRate(state) * dt;
 
-  updateScandal(state, dt, wanted > 0 ? paid / wanted : 0);
-  tickEvents(state, dt);
+  updateScandal(state, dt, offline || wanted <= 0 ? 0 : paid / wanted);
+  if (offline) expireEvents(state);
+  else tickEvents(state, dt);
 
   state.elapsedInYear += dt;
   state.playTime += dt;
