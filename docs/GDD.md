@@ -4,7 +4,7 @@
 > Änderung gegenüber 0.1: Das Spiel spielt komplett in **einer Bundesbehörde**. Prestige ist die **eigene Karriere** darin,
 > das **Organigramm** ist die zentrale Ausbauachse.
 > Änderung in 0.3: Das Organigramm bleibt bei einer Beförderung als Struktur erhalten. Die Zuordnung von Kanälen zu Referaten gibt nur einen Bonus.
-> Änderung in 0.4: Lobby als zweite Gegenkraft, Großprojekte, Haushaltsereignisse und Wahljahre, Einarbeitungs-Mappe,
+> Änderung in 0.4: Lobby als zweite Gegenkraft, Ensemble, mobile Reiterleiste, Großprojekte, Haushaltsereignisse und Wahljahre, Einarbeitungs-Mappe,
 > Verdienstorden und Personalakte, Offline-Kalender läuft langsam weiter, Audio- und Grafik-Entscheidungen.
 
 ## 1. Pitch
@@ -40,6 +40,22 @@ Mit jedem Rang wächst dein Teil des **Organigramms**, und die Kamera zoomt vom 
   in den gedeckten Spielfarben, nicht die exakten Flaggenfarben, kein Adler).
 - Ziel des Spotts sind Strukturen und Mechanismen (Dezemberfieber, Beraterunwesen, IT-Großprojekte, Doppelsitz),
   nicht einzelne Gruppen.
+
+### 1.3 Ensemble (wiederkehrende Figuren)
+
+Ein kleines, festes Ensemble kommentiert Ereignisse in kurzen Sprechblasen (Pixel-Porträt plus ein Satz). Alle Figuren
+sind erfunden und stehen für Typen, nicht für reale Personen.
+
+| Figur | Rolle | Taucht auf bei |
+|---|---|---|
+| **Dr. Hiltrud Sparbier**, Amtsleitung | Will Ruhe, liebt Pressemitteilungen | Jahresabschluss, Beförderung, U-Ausschuss |
+| **Kerstin Kassenwart**, Haushaltsreferentin | Übereifrig, warnt vor jedem Haushaltsrest | Quote unter Soll, Dezemberfieber, Sondermittel |
+| **Uwe Einspruch**, Personalratsvorsitzender | Blockiert alles, was nach Arbeit aussieht | Personal einstellen, Umorganisation, Homeoffice |
+| **Herr Kowalski**, Hausmeister | Macht Öfen kaputt (also „effizient“) | Effizienz-Unfälle, neue Räume |
+| **Jens Glattzunge**, Pressesprecher | Dementiert alles, auch Wahres | Skandal-Stufen, Gutachten, Lobbyaffäre |
+
+Die Kommentare ersetzen nicht die Mechanik-Texte, sie würzen sie. Später können Figuren auch eigene kleine Ereignisse
+auslösen (z. B. „Personalrat verlangt Mitbestimmung“: Kauf eines Kanals verzögert sich um 30 s).
 
 ---
 
@@ -562,8 +578,6 @@ Das UI mischt **zwei Bildsprachen**:
 
 Der erste Entwurf aus Stitch (Hauptbildschirm) liegt unter [`docs/stitch/`](stitch/).
 
----
-
 ### 12.1 Grafik und Audio
 
 - **Grafik:** Wir zeichnen weiterhin **programmatisch** (Pixel-Formen per Code, keine externen Assets). Einzelne Objekte
@@ -575,6 +589,15 @@ Der erste Entwurf aus Stitch (Hauptbildschirm) liegt unter [`docs/stitch/`](stit
   „Dienstvorschrift → Mitwirkende“ und in der README).
 - Lautstärke für Musik und Effekte getrennt einstellbar, standardmäßig leise; beim ersten Start stumm, bis man klickt
   (Autoplay-Regeln der Browser).
+
+### 12.2 Mobil
+
+Auf dem Smartphone bleibt die **Iso-Szene oben fest** (mit Verbrennen-Knopf), darunter eine **Reiterleiste unten**:
+**Kanäle | Haushalt | Presse | Akte** (ab Rang 2 zusätzlich **Organigramm**). Tap-Flächen mindestens 44 px,
+amtliche Schreiben (Rechnungshof, Jahresabschluss, Dienstschluss) erscheinen als Vollbild. Störungsmeldungen und
+Fördermittelbescheide bleiben kleine Einblendungen über der Szene.
+
+---
 
 ## 13. Umfang und Meilensteine
 
@@ -619,3 +642,6 @@ Der erste Entwurf aus Stitch (Hauptbildschirm) liegt unter [`docs/stitch/`](stit
   „Rechnungshof rügt {Kanal} zum {n}. Mal“. Auslöser: Meilensteine (erste Million, 100 % Quote), Käufe, Unfälle,
   Prüfungen, Skandal-Stufenwechsel, Sondermittel. Dazu Zufallsbausteine (Ortsnamen, Zitate erfundener
   Sprecher:innen), Gewichtung nach Skandal-Stufe und Sperre gegen Wiederholungen.
+  **Ton: trocken-bissig im Stil politischer Satiremagazine** (Verwaltungssprache auf die Spitze getrieben).
+  Echte Muster (Flughafen, Berater, Beschaffungsdeals) dürfen anklingen, aber immer verfremdet und ohne reale Namen.
+  Die Ensemble-Figuren (siehe 1.3) liefern Zitate, etwa: Pressesprecher Glattzunge: „Wir prüfen das.“
