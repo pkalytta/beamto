@@ -276,6 +276,50 @@ Wird es fertig, fällt die Rate weg und es gibt nur eine Einweihungsfeier (einma
   - Nach einer Beförderung laufen Großprojekte weiter (als Erblast für die Nachfolge, satirisch passend).
 - Großprojekte sind ab Rang 2 verfügbar und erscheinen als eigene Baustellen in der Iso-Szene.
 
+### 4.3a IT-Projekte (geplant für M9, Stand 07.12.2026)
+
+IT-Projekte sind eine **eigene Projektart** neben den Bau-Großprojekten. Beide nutzen dasselbe Projekt-Gerüst
+(Beauftragen, Phasen, Rate, Verzögern), IT-Projekte haben aber ein eigenes Phasenmodell und eigene Mechaniken.
+Sie gibt es **schon ab Rang 1** als Mini-Projekte. Der Ton ist **nerdig und technisch**: IT-Insider-Gags,
+alle Projekte, Firmen und Produkte erfunden.
+
+**Phasenmodell („V-Modell XXL“):** Bedarfsanalyse → Lastenheft → Ausschreibung (Anbieterwahl) → Entwicklung →
+**Pilotbetrieb** → Go-Live. Jede Phase läuft automatisch und verbrennt Geld, spätere Phasen mehr.
+
+- **Ewiger Pilot:** Im Pilotbetrieb läuft ein Go-Live-Countdown. Ein Go-Live beendet die Projektrate (Go-Live-Feier
+  als einmaliger Abfluss). Mit einem **Change Request** (kostet Vorgänge, das Change Advisory Board tagt) springt der
+  Countdown zurück. Jeder Change Request erhöht die Rate, aber auch den Skandal („Pilotphase, 12. Verlängerung“).
+- **Altsysteme:** Jedes Projekt, das live geht oder abgebrochen wird, hinterlässt ein **Altsystem**. Es verbrennt für
+  immer Wartungskosten, auch über Beförderungen hinweg, und lässt sich nie abschalten („läuft noch auf dem
+  XP-Rechner im Keller“). Jedes Altsystem erhöht die Wahrscheinlichkeit von IT-Vorfällen.
+- **Anbieterwahl** bei der Ausschreibung (alle Firmen erfunden):
+
+| Anbieter | Vorteil | Nachteil |
+|---|---|---|
+| **Lizenzhaus AG** | schnell, hohe Rate | sehr hohe Wartungskosten als Altsystem |
+| **Agile Bürokratie GmbH** | Change Requests halb so teuer („Sprints“) | IT-Vorfälle häufiger |
+| **Großrechner & Söhne KG** | COBOL, ewig stabil: kaum Vorfälle | langsam, jede Phase dauert doppelt |
+| **Behördly (Start-up)** | billig | kann insolvent gehen: Projekt stirbt sofort als Altsystem ohne Support |
+| **IT-Dienstleister des Bundes (inhouse)** | keine Ausschreibung nötig | Warteschlange vor dem Start |
+
+- **IT-Vorfälle** (Zufallsereignisse, wie Effizienz-Unfälle): Ein Projekt oder Altsystem steht, es wird
+  ungewollt gespart, bis man es behebt (Vorgänge oder Geld). Beispiele: „Zertifikat abgelaufen (seit 2019)“,
+  „Server im Keller überflutet“, „Verschlüsselungstrojaner über Faxanhang“, „Admin im Urlaub, Passwort auf dem
+  Post-it unleserlich“, „Pflicht-Update für den Internet Explorer“, „Ticket #4711 (offen seit 2016) eskaliert“.
+
+**Projekte nach Rang (Entwurf, alle erfunden):**
+
+| Rang | Projekte |
+|---|---|
+| 1 | „Passwortrichtlinie 2.0“ (32 Zeichen, monatlich, auf Post-it), Excel-Makro „Haushalt_final_FINAL2.xlsm“, Druckertreiber-Rollout |
+| 2 | Open-Data-Portal (3 Datensätze, davon 2 Kantinenpläne), Videokonferenz-Lösung Nr. 7, Intranet-Relaunch auf SharePoint |
+| 3+ | Fachverfahren „AKTE-X“ (seit 2009 kurz vor Go-Live), E-Akte Bund, BürgerPortal Plus+ (Beta, erzeugt PDF zum Ausdrucken), KI-Assistent „Amtine“ („Dafür bin ich nicht zuständig“), Cloud-Migration (danach zurück aufs Fax), Rechenzentrums-Konsolidierung (aus 3 mach 5), Digitalisierungsoffensive (Tablets ohne WLAN) |
+
+**Zusammenspiel:** Zuständigkeit „IT & Digitalisierung“ im Organigramm stärkt IT-Projekte und Altsysteme;
+die erfundene Partei mit Digital-Schwerpunkt (2.3), die Lobby-Initiative zur „Digitalen Souveränität“ (6.4) und
+die Beratungsfirmen (TODO) greifen hier ein. In der Iso-Szene: Serverschrank mit blinkenden LEDs, Schild „PILOT“,
+Kabelsalat; Altsysteme stapeln sich im Keller.
+
 ### 4.4 Upgrades
 
 Upgrades heißen im Spiel **„Anträge“**. Sie erscheinen in der rechten Spalte als **Formblätter** („Formblatt BAMA U 07,
