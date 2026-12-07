@@ -88,7 +88,7 @@ function OrgPlanWindow({ game, audio }: { game: GameController; audio: AudioCont
       aria-modal="true"
       aria-labelledby="orgplan-title"
     >
-      <section class="bevel sheet flex max-h-full w-full max-w-6xl flex-col shadow-hard">
+      <section class="bevel sheet flex max-h-full w-full max-w-6xl flex-col shadow-hard lg:max-w-[min(96vw,1760px)]">
         <header class="flex items-center gap-2 bg-pc-title px-1 py-0.5 text-white">
           <OrgIcon />
           <h2 id="orgplan-title" class="min-w-0 flex-1 truncate font-display text-base">
@@ -115,7 +115,7 @@ function OrgPlanWindow({ game, audio }: { game: GameController; audio: AudioCont
           <span>?</span>
         </div>
 
-        <div class="bevel-inset mx-2 min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-white p-4 font-pc text-lg leading-5 max-lg:mx-0 max-lg:p-3 lg:mt-0 max-lg:mt-2">
+        <div class="bevel-inset mx-2 min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-white p-4 font-pc lg:px-4 lg:py-3 text-lg leading-5 max-lg:mx-0 max-lg:p-3 lg:mt-0 max-lg:mt-2">
           <Hierarchy rank={m.rank} />
           {m.available ? (
             <>
@@ -170,11 +170,11 @@ function Stem() {
 
 function GreyNode({ unit, lead, note }: { unit: string; lead: string; note: string }) {
   return (
-    <div class="w-full border-2 border-pc-shadow bg-pc-face px-2 py-0.5 text-pc-shadow lg:mx-auto lg:max-w-xl">
+    <div class="w-full min-w-0 border-2 border-pc-shadow bg-pc-face px-2 py-0.5 text-pc-shadow">
       <p class="truncate text-lg leading-5 text-pc-dark/70">{unit}</p>
-      <p class="truncate text-base leading-4">
-        {lead}
-        <span class="italic max-lg:hidden"> · {note}</span>
+      <p class="truncate text-base leading-4">{lead}</p>
+      <p class="truncate text-base leading-4 italic max-lg:hidden" title={note}>
+        {note}
       </p>
     </div>
   );
@@ -187,12 +187,27 @@ function Hierarchy({ rank }: { rank: number }) {
       <p class="mb-1 text-base leading-4 text-pc-shadow lg:text-center">
         Nicht eigener Bereich · nur zur Kenntnis
       </p>
-      {nodes.map((n) => (
-        <div key={n.unit}>
-          <GreyNode {...n} />
-          <Stem />
+      {/* Mobil: senkrecht untereinander */}
+      <div class="lg:hidden">
+        {nodes.map((n) => (
+          <div key={n.unit}>
+            <GreyNode {...n} />
+            <Stem />
+          </div>
+        ))}
+      </div>
+      {/* Desktop (16:9): Dienstweg als Zeile, spart Höhe für die Sachgebiete */}
+      <div class="max-lg:hidden">
+        <div class="flex items-center justify-center">
+          {nodes.map((n, i) => (
+            <div key={n.unit} class="flex min-w-0 flex-1 basis-0 items-center lg:max-w-sm">
+              {i > 0 && <div class={`h-0.5 w-4 shrink-0 ${LINE}`} aria-hidden="true" />}
+              <GreyNode {...n} />
+            </div>
+          ))}
         </div>
-      ))}
+        <Stem />
+      </div>
     </div>
   );
 }
@@ -207,10 +222,10 @@ function OwnLabel() {
 
 function OwnNode({ m }: { m: OrgPlanModel }) {
   return (
-    <div class="w-full border-2 border-ink bg-paper text-ink shadow-hard lg:mx-auto lg:max-w-xl">
+    <div class="w-full border-2 border-ink bg-paper text-ink shadow-hard lg:mx-auto lg:max-w-4xl">
       <OwnLabel />
-      <div class="flex flex-col gap-1 px-2 py-2">
-        <p class="text-xl leading-5">{m.ownName}</p>
+      <div class="flex flex-col gap-1 px-2 py-2 lg:grid lg:grid-cols-2 lg:gap-x-6">
+        <p class="text-xl leading-5 lg:col-span-2">{m.ownName}</p>
         <p>
           Leitung: Sie ({m.rankTitle}, {m.grade})
         </p>
@@ -218,7 +233,7 @@ function OwnNode({ m }: { m: OrgPlanModel }) {
           <span>Leitungsaufwand</span>
           <span class="text-stamp-green">{formatRate(m.leadRate)}</span>
         </p>
-        <details class="text-base leading-5">
+        <details class="text-base leading-5 lg:col-span-2">
           <summary
             class="cursor-pointer text-ink-blue"
             title="Parkinson'sches Gesetz: Die Arbeit dehnt sich aus, bis das Budget alle ist."
