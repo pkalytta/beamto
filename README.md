@@ -63,6 +63,10 @@ Beförderung, Netzwerk-Baum und Organigramm (Meilensteine M0 bis M9 und M11 Teil
   Urkunde, Beurteilung und Schlagzeilen. Sprechende Namen für Leitungen und Figuren (Antippen zeigt ein Namensschild
   mit Spruch), Satire-Langnamen für Referate, Sachgebiete und Arbeitsgruppen („SG 22.3 – Vorgangsbegleitende
   Vorgangsbegleitung“), auch auf den Türschildern der Szene.
+- **Umgebung des Amts:** Rund um das Gebäude wächst mit dem Rang eine Pixel-Stadt mit: erst der Innenhof des
+  Altbaus, dann Vorplatz mit Zaun, Pforte, Fahnenmasten, Bushaltestelle „Amtsweg“ und Straße, ab Rang 3 die
+  Nachbarämter (Bundesamt für Vorläufigkeit und Kolleg:innen). Die Jahreszeiten folgen dem Spielkalender, mit
+  Herbstlaub und im Dezember Schnee und Lichterketten; dazu ein vorbeifahrendes Auto und Tauben.
 - **Verdienstorden** (29 Erfolge, jeder bringt +1 % Verbrennung) und die **Personalakte** mit Statistik und Beurteilungen.
 - **Einarbeitungs-Mappe** als kurzes Tutorial für die ersten Schritte.
 - **Dienstanweisung:** Hilfe mit Kapiteln zu allen Systemen und Glossar der Haushaltsbegriffe (Zahlen direkt aus dem
