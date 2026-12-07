@@ -1,0 +1,339 @@
+# Amt für Mittelabfluss – Balancing (Rang 1)
+
+> Version 0.1 · Stand: 07.12.2026 · Grundlage: Spielkern nach M4, Konstanten aus `src/content/balance.ts`
+> und `src/content/channels.ts`. Die Vorschläge unten sind **noch nicht** im Spiel umgesetzt.
+
+## 1. Kurzfassung
+
+- **Das Spiel ist im jetzigen Stand trivial.** Jede Strategie erreicht 100 % Mittelabfluss in den ersten
+  Sekunden des Jahres, weil jeder Kauf als Abfluss zählt und Käufe unbegrenzt möglich sind. Danach steht die
+  Kasse 11,8 von 12 Minuten leer (Haushaltssperre). Dezemberfieber, Skandal und Rechnungshof spielen kaum eine Rolle.
+- **Rundungsfehler im Jahresabschluss (Bug):** Die Quote landet durch Fließkommafehler oft bei 99,999999… %.
+  Der Kern wertet das als Haushaltsrest und kürzt den Ansatz um rund 28 %, obwohl „100,0 %“ angezeigt wird.
+- **Sondermittel sind eine Gelddruckmaschine:** Der aktive Bot vervielfacht seinen Ansatz jedes Jahr (×4 bis ×9).
+- **Mit Konstanten allein ist das nicht zu reparieren.** Es braucht eine neue Regel, die Käufe begrenzt.
+  Vorschlag: Ein **Vergabevermerk** kostet Vorgänge je Kauf. Dazu kommen niedrigere Kanalraten, ein schnelleres
+  Budgetwachstum und sechs weitere Konstanten (Abschnitt 5). In der Simulation erreicht dann nur aktives Spiel im
+  ersten Jahr die 100 % (Median am 21.10.), Idle-Spiel bleibt bei 57 %.
+
+## 2. Methodik
+
+### 2.1 Werkzeug
+
+`npm run sim` spielt mit Bots ganze Haushaltsjahre durch den echten Spielkern (`advance` in 0,1-s-Schritten,
+`startNextYear` nach dem Jahresabschluss). Bots verändern den Spielstand nur über die Aktionen des Kerns
+(`buyChannel`, `clickBurn`, `answerAudit`, `claimGrant`, `requestSpecialFunds` …), genau wie das UI.
+Alles ist deterministisch: gleicher Seed, gleiche Strategie, gleiches Ergebnis (`tests/sim.test.ts` prüft das).
+
+```bash
+npm run sim                                   # 3 Strategien × Seeds 1–3 × 6 Jahre
+npm run sim -- --seeds 5 --years 8 --summary  # nur die Median-Tabelle
+npm run sim -- --set SCANDAL.gainPerSecond=0.006 --set CHANNEL.papierkorb.basePrice=80
+npm run sim -- --preset vorschlag             # Vorschlag aus Abschnitt 5
+npm run sim -- --what-if eurosPerFile=250     # Regel, die es im Kern noch nicht gibt
+npm run sim -- --markdown                     # Tabellen für dieses Dokument
+```
+
+`--set` und `--what-if` ändern nur den laufenden Prozess, nie `src/`. Was-wäre-wenn-Regeln gibt es im Kern noch
+nicht. Der Bot hält sich freiwillig daran, z. B. zieht er beim Vergabevermerk die Vorgänge selbst ab.
+
+### 2.2 Strategien (`scripts/sim/bot.ts`)
+
+| Strategie | Kaufen | Klicks | Ereignisse | Typische Spieler:in |
+|---|---|---|---|---|
+| **idle** | alle 30 s den billigsten Kanal, 10 % des Ansatzes bleiben als Reserve; Genehmigungen sofort | – | ignoriert: Prüfungen laufen in die Rüge, Unfälle beheben sich nach 60 s, Bescheide verfallen | Tab läuft nebenher |
+| **greedy** | alle 10 s den Kanal mit der besten Rate pro € (Vorgänge zählen mit), Genehmigungen sofort | – | ignoriert | rechnet, aber schaut selten hin |
+| **active** | jede Sekunde nach bester Rate pro €; meidet sichtbare Kanäle, wenn der Skandal steigt | 3/s, Pause ab 45 % Skandal oder bei leerer Kasse | Gegengutachten (zählt als Abfluss), sonst schreddern oder verschieben; Unfälle und Bescheide sofort; ab 45 % Skandal Gutachten oder Arbeitskreis; Erinnerungslücke im U-Ausschuss; Sondermittel bei leerer Kasse, wenn sie bis Silvester abfließen | sitzt aktiv davor |
+
+Der aktive Bot ist eher zu stark: 3 Klicks pro Sekunde über 12 Minuten und eine Reaktionszeit von 0,1 s schafft
+kein Mensch dauerhaft. Eine echte Spielerin liegt zwischen „greedy“ und „active“.
+
+### 2.3 Kennzahlen
+
+| Spalte | Bedeutung |
+|---|---|
+| Ansatz | Haushaltsansatz zu Jahresbeginn |
+| +Zuweis. | Sondermittel und Nachbewilligungen im Laufe des Jahres |
+| 100 % am | Datum und Spielminute, an dem die Quote erstmals 99,9 % erreicht |
+| Sperre | Sekunden mit (fast) leerer Kasse: Die Kanäle stehen, es gibt nichts zu tun |
+| Dez. | Anteil des Jahresabflusses, der im Dezember abfloss (Wirkung des Dezemberfiebers) |
+| Skandal | höchster Skandal des Jahres |
+| Prüf., Unfälle, U-A. | Rechnungshof-Prüfungen, Effizienz-Unfälle, Untersuchungsausschüsse |
+| Bescheide | Fördermittelbescheide geklickt / erschienen |
+| Rate | Grundrate aller Kanäle am Jahresende ohne Dezember, Skandal und Rausch |
+| Kanäle | Einheiten je Kanal: P Papierkorb, K Kanonenofen, S Sachbearbeitung, D Dienstreise, F Fortbildung, G Gutachten, T Fachtagung, L Lizenzen |
+
+Ausgewertet wurden 3 Strategien × 5 Seeds × 6 Jahre. Die Zusammenfassungen zeigen den Median über die Seeds.
+
+## 3. Ergebnisse im jetzigen Stand
+
+### 3.1 Zusammenfassung (Median über 5 Seeds)
+
+| Strategie | Jahr | Ansatz | Quote | 100 % erreicht | 100 % am (Median) | Sperre | Dez. | Skandal | Rügen | U-A. | Rate |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| idle | 2027 | 25.000 € | 100,0 % | 5/5 | 08.01. (0:13) | 707 s | 0,0 % | 20,0 % | 1,0 | 0,0 | 228 €/s |
+| idle | 2028 | 21.375 € | 100,0 % | 5/5 | 03.01. (0:05) | 715 s | 0,0 % | 20,4 % | 2,0 | 0,0 | 393 €/s |
+| idle | 2029 | 17.313 € | 100,0 % | 5/5 | 04.01. (0:07) | 713 s | 0,0 % | 30,1 % | 1,0 | 0,0 | 466 €/s |
+| idle | 2030 | 14.803 € | 100,0 % | 5/5 | 04.01. (0:07) | 713 s | 0,0 % | 53,1 % | 2,0 | 0,0 | 525 €/s |
+| idle | 2031 | 16.542 € | 100,0 % | 5/5 | 04.01. (0:06) | 714 s | 0,0 % | 31,3 % | 1,0 | 0,0 | 584 €/s |
+| idle | 2032 | 14.240 € | 100,0 % | 5/5 | 03.01. (0:04) | 715 s | 0,0 % | 60,9 % | 2,0 | 0,0 | 641 €/s |
+| greedy | 2027 | 25.000 € | 100,0 % | 5/5 | 01.01. (0:00) | 720 s | 0,0 % | 20,0 % | 1,0 | 0,0 | 387 €/s |
+| greedy | 2028 | 29.688 € | 100,0 % | 5/5 | 01.01. (0:00) | 720 s | 0,0 % | 26,1 % | 2,0 | 0,0 | 702 €/s |
+| greedy | 2029 | 33.399 € | 100,0 % | 5/5 | 01.01. (0:00) | 720 s | 0,0 % | 21,7 % | 1,0 | 0,0 | 1.063 €/s |
+| greedy | 2030 | 37.574 € | 100,0 % | 5/5 | 01.01. (0:00) | 720 s | 0,0 % | 29,1 % | 2,0 | 0,0 | 1.420 €/s |
+| greedy | 2031 | 42.141 € | 100,0 % | 5/5 | 01.01. (0:00) | 720 s | 0,0 % | 20,0 % | 1,0 | 0,0 | 1.810 €/s |
+| greedy | 2032 | 47.555 € | 100,0 % | 5/5 | 01.01. (0:00) | 720 s | 0,0 % | 75,6 % | 1,0 | 0,0 | 2.141 €/s |
+| active | 2027 | 25.000 € | 100,0 % | 5/5 | 01.01. (0:00) | 717 s | 0,0 % | 16,9 % | 0,0 | 0,0 | 1.066 €/s |
+| active | 2028 | 106.421 € | 100,0 % | 5/5 | 01.01. (0:00) | 713 s | 0,0 % | 45,0 % | 0,0 | 0,0 | 4.427 €/s |
+| active | 2029 | 692.106 € | 100,0 % | 5/5 | 01.01. (0:00) | 713 s | 0,0 % | 48,4 % | 0,0 | 0,0 | 22.929 €/s |
+| active | 2030 | 3,53 Mio. € | 100,0 % | 5/5 | 01.01. (0:00) | 713 s | 0,0 % | 51,2 % | 0,0 | 0,0 | 77.626 €/s |
+| active | 2031 | 28,55 Mio. € | 100,0 % | 5/5 | 01.01. (0:00) | 712 s | 0,0 % | 50,0 % | 0,0 | 0,0 | 163.692 €/s |
+| active | 2032 | 210,02 Mio. € | 100,0 % | 5/5 | 01.01. (0:00) | 712 s | 0,0 % | 49,5 % | 0,0 | 0,0 | 221.531 €/s |
+
+### 3.2 Verlauf im Detail (Seed 1)
+
+Idle:
+
+| Jahr | Ansatz | +Zuweis. | Quote | 100 % am | Sperre | Rest 31.12. | Dez. | Skandal | Rügen | Prüf. | Unfälle | U-A. | Bescheide | Sonderm. | Klicks | Rate | Kanäle |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2027 | 25.000 € | 0 € | 100,0 % | 08.01. (0:13) | 707 s | 0 € | 0,0 % | 20,0 % | 1 | 1 | 1 | 0 | 0/1 | 0 | 0 | 228 €/s | P24 K10 S4 |
+| 2028 | 21.375 € | 0 € | 100,0 % | 03.01. (0:05) | 715 s | 0 € | 0,0 % | 25,6 % | 2 | 2 | 2 | 0 | 0/6 | 0 | 0 | 393 €/s | P27 K12 S7 D3 |
+| 2029 | 17.313 € | 0 € | 100,0 % | 04.01. (0:07) | 713 s | 0 € | 0,0 % | 23,3 % | 1 | 1 | 1 | 0 | 0/2 | 0 | 0 | 466 €/s | P29 K14 S8 D4 |
+| 2030 | 14.803 € | 0 € | 100,0 % | 04.01. (0:07) | 713 s | 0 € | 0,0 % | 53,1 % | 1 | 1 | 1 | 0 | 0/4 | 0 | 0 | 525 €/s | P30 K15 S9 D5 |
+| 2031 | 17.579 € | 0 € | 100,0 % | 05.01. (0:08) | 712 s | 0 € | 0,0 % | 31,3 % | 0 | 0 | 1 | 0 | 0/3 | 0 | 0 | 584 €/s | P31 K16 S10 D6 |
+| 2032 | 21.974 € | 0 € | 100,0 % | 03.01. (0:04) | 715 s | 0 € | 0,0 % | 60,1 % | 2 | 2 | 2 | 0 | 0/5 | 0 | 0 | 673 €/s | P32 K17 S11 D8 |
+| Strategie | Jahr | Ansatz | Quote | 100 % erreicht | 100 % am (Median) | Sperre | Dez. | Skandal | Rügen | U-A. | Rate |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| idle | 2027 | 25.000 € | 100,0 % | 1/1 | 08.01. (0:13) | 707 s | 0,0 % | 20,0 % | 1,0 | 0,0 | 228 €/s |
+| idle | 2028 | 21.375 € | 100,0 % | 1/1 | 03.01. (0:05) | 715 s | 0,0 % | 25,6 % | 2,0 | 0,0 | 393 €/s |
+| idle | 2029 | 17.313 € | 100,0 % | 1/1 | 04.01. (0:07) | 713 s | 0,0 % | 23,3 % | 1,0 | 0,0 | 466 €/s |
+| idle | 2030 | 14.803 € | 100,0 % | 1/1 | 04.01. (0:07) | 713 s | 0,0 % | 53,1 % | 1,0 | 0,0 | 525 €/s |
+| idle | 2031 | 17.579 € | 100,0 % | 1/1 | 05.01. (0:08) | 712 s | 0,0 % | 31,3 % | 0,0 | 0,0 | 584 €/s |
+| idle | 2032 | 21.974 € | 100,0 % | 1/1 | 03.01. (0:04) | 715 s | 0,0 % | 60,1 % | 2,0 | 0,0 | 673 €/s |
+
+Aktiv:
+
+| Jahr | Ansatz | +Zuweis. | Quote | 100 % am | Sperre | Rest 31.12. | Dez. | Skandal | Rügen | Prüf. | Unfälle | U-A. | Bescheide | Sonderm. | Klicks | Rate | Kanäle |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2027 | 25.000 € | 64.580 € | 100,0 % | 01.01. (0:00) | 719 s | 0 € | 0,0 % | 16,9 % | 0 | 0 | 2 | 0 | 0/0 | 7 | 7 | 981 €/s | P18 K10 S9 D8 F5 |
+| 2028 | 111.975 € | 523.568 € | 100,0 % | 02.01. (0:02) | 713 s | 0 € | 9,1 % | 45,0 % | 0 | 2 | 4 | 0 | 6/6 | 9 | 27 | 4.452 €/s | P27 K19 S16 D15 F12 G8 |
+| 2029 | 794.429 € | 3,30 Mio. € | 100,0 % | 01.01. (0:00) | 712 s | 0 € | 0,0 % | 52,9 % | 0 | 2 | 0 | 0 | 1/1 | 9 | 27 | 21.463 €/s | P34 K25 S23 D21 F18 G15 T10 L1 |
+| 2030 | 3,68 Mio. € | 19,15 Mio. € | 100,0 % | 01.01. (0:00) | 713 s | 0 € | 0,0 % | 52,1 % | 0 | 2 | 1 | 0 | 0/0 | 10 | 23 | 75.847 €/s | P43 K33 S31 D29 F27 G22 T17 L12 |
+| 2031 | 28,55 Mio. € | 204,81 Mio. € | 100,0 % | 01.01. (0:00) | 711 s | 0 € | 0,0 % | 50,0 % | 0 | 2 | 3 | 0 | 3/3 | 11 | 34 | 163.692 €/s | P52 K44 S42 D40 F37 G33 T32 L29 |
+| 2032 | 210,02 Mio. € | 1,22 Mrd. € | 100,0 % | 01.01. (0:00) | 712 s | 0 € | 0,0 % | 54,3 % | 0 | 3 | 1 | 0 | 4/4 | 10 | 32 | 235.035 €/s | P63 K57 S55 D53 F49 G48 T45 L42 |
+| Strategie | Jahr | Ansatz | Quote | 100 % erreicht | 100 % am (Median) | Sperre | Dez. | Skandal | Rügen | U-A. | Rate |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| active | 2027 | 25.000 € | 100,0 % | 1/1 | 01.01. (0:00) | 719 s | 0,0 % | 16,9 % | 0,0 | 0,0 | 981 €/s |
+| active | 2028 | 111.975 € | 100,0 % | 1/1 | 02.01. (0:02) | 713 s | 9,1 % | 45,0 % | 0,0 | 0,0 | 4.452 €/s |
+| active | 2029 | 794.429 € | 100,0 % | 1/1 | 01.01. (0:00) | 712 s | 0,0 % | 52,9 % | 0,0 | 0,0 | 21.463 €/s |
+| active | 2030 | 3,68 Mio. € | 100,0 % | 1/1 | 01.01. (0:00) | 713 s | 0,0 % | 52,1 % | 0,0 | 0,0 | 75.847 €/s |
+| active | 2031 | 28,55 Mio. € | 100,0 % | 1/1 | 01.01. (0:00) | 711 s | 0,0 % | 50,0 % | 0,0 | 0,0 | 163.692 €/s |
+| active | 2032 | 210,02 Mio. € | 100,0 % | 1/1 | 01.01. (0:00) | 712 s | 0,0 % | 54,3 % | 0,0 | 0,0 | 235.035 €/s |
+
+### 3.3 Nur der Rundungsfehler behoben (`--preset bugfix`)
+
+| Strategie | Jahr | Ansatz | Quote | 100 % erreicht | 100 % am (Median) | Sperre | Dez. | Skandal | Rügen | U-A. | Rate |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| idle | 2027 | 25.000 € | 100,0 % | 5/5 | 08.01. (0:13) | 707 s | 0,0 % | 20,0 % | 1,0 | 0,0 | 228 €/s |
+| idle | 2028 | 29.688 € | 100,0 % | 5/5 | 05.01. (0:08) | 711 s | 0,0 % | 23,0 % | 2,0 | 0,0 | 437 €/s |
+| idle | 2029 | 33.399 € | 100,0 % | 5/5 | 05.01. (0:09) | 711 s | 0,0 % | 25,1 % | 1,0 | 0,0 | 582 €/s |
+| idle | 2030 | 37.574 € | 100,0 % | 5/5 | 04.01. (0:06) | 713 s | 0,0 % | 26,3 % | 2,0 | 0,0 | 700 €/s |
+| idle | 2031 | 42.141 € | 100,0 % | 5/5 | 04.01. (0:07) | 713 s | 0,0 % | 32,1 % | 1,0 | 0,0 | 806 €/s |
+| idle | 2032 | 47.555 € | 100,0 % | 5/5 | 05.01. (0:08) | 712 s | 0,0 % | 24,5 % | 2,0 | 0,0 | 967 €/s |
+| greedy | 2027 | 25.000 € | 100,0 % | 5/5 | 01.01. (0:00) | 720 s | 0,0 % | 20,0 % | 1,0 | 0,0 | 387 €/s |
+| greedy | 2028 | 29.688 € | 100,0 % | 5/5 | 01.01. (0:00) | 720 s | 0,0 % | 26,1 % | 2,0 | 0,0 | 702 €/s |
+| greedy | 2029 | 33.399 € | 100,0 % | 5/5 | 01.01. (0:00) | 720 s | 0,0 % | 21,7 % | 1,0 | 0,0 | 1.063 €/s |
+| greedy | 2030 | 37.574 € | 100,0 % | 5/5 | 01.01. (0:00) | 720 s | 0,0 % | 29,1 % | 2,0 | 0,0 | 1.420 €/s |
+| greedy | 2031 | 42.141 € | 100,0 % | 5/5 | 01.01. (0:00) | 720 s | 0,0 % | 20,0 % | 1,0 | 0,0 | 1.810 €/s |
+| greedy | 2032 | 47.555 € | 100,0 % | 5/5 | 01.01. (0:00) | 720 s | 0,0 % | 75,6 % | 1,0 | 0,0 | 2.141 €/s |
+| active | 2027 | 25.000 € | 100,0 % | 5/5 | 01.01. (0:00) | 717 s | 0,0 % | 16,9 % | 0,0 | 0,0 | 1.066 €/s |
+| active | 2028 | 134.370 € | 100,0 % | 5/5 | 01.01. (0:01) | 713 s | 0,0 % | 46,5 % | 0,0 | 0,0 | 5.514 €/s |
+| active | 2029 | 961.271 € | 100,0 % | 5/5 | 01.01. (0:00) | 714 s | 0,0 % | 52,9 % | 0,0 | 0,0 | 32.720 €/s |
+| active | 2030 | 8,11 Mio. € | 100,0 % | 5/5 | 01.01. (0:00) | 712 s | 0,0 % | 50,9 % | 0,0 | 0,0 | 112.701 €/s |
+| active | 2031 | 76,00 Mio. € | 100,0 % | 5/5 | 01.01. (0:00) | 711 s | 0,0 % | 49,6 % | 0,0 | 0,0 | 197.774 €/s |
+| active | 2032 | 711,82 Mio. € | 100,0 % | 5/5 | 01.01. (0:00) | 717 s | 0,0 % | 15,0 % | 0,0 | 0,0 | 238.510 €/s |
+
+## 4. Befunde
+
+### B1 Rundungsfehler kürzt den Ansatz trotz vollem Abfluss (Bug)
+
+`spentThisYear` wird aus Tausenden Teilbeträgen aufsummiert und landet z. B. bei 24.999,999999999894 € von 25.000 €.
+`nextBudget()` prüft `quota >= 1` und nimmt bei 0,99999999999999 den Zweig „Haushaltsrest“:
+`25.000 × 0,99… × 0,9 = 22.500 €` statt `25.000 × 1,25 = 31.250 €`. Mit einer Rüge ergibt das die 21.375 € in
+der Idle-Tabelle. Der Idle-Bot schrumpft so von 25.000 € auf 14.240 € in sechs Jahren, obwohl er jedes Jahr alles
+ausgibt. Mit Fix wächst er auf 47.555 € (3.3). Beim aktiven Bot trifft es einzelne Jahre (Seed 1, 2029: 3,69 Mio. €
+statt 5,12 Mio. €). Das UI zeigt „100,0 %“, stempelt aber womöglich „HAUSHALTSREST“.
+
+### B2 Käufe verbrauchen jedes Budget sofort
+
+Jeder Kauf zählt als Mittelabfluss (GDD 3), und Käufe sind nur durch Geld begrenzt. Weil die Preise geometrisch
+steigen (×1,15), lässt sich jeder Betrag mit wenigen Käufen ausgeben. Die Zahl der nötigen Käufe wächst nur
+logarithmisch mit dem Budget. Folge: „greedy“ und „active“ erreichen 100 % am 01.01. in Sekunde 0, „idle“ trotz 10 %
+Reserve nach 13 s. Danach ist die Kasse 707 bis 720 von 720 Sekunden leer.
+**Das lässt sich mit keiner Konstante beheben.** Höheres Startbudget, steilere Preise oder weniger Rate ändern
+nichts daran, dass ein Kauf-Klick die Quote erfüllt.
+
+### B3 Kanäle amortisieren sich viel zu schnell und bleiben über Jahre
+
+Ein Kanal verbrennt seinen Kaufpreis in 25 s (Papierkorb) bis 100 s (Fachtagung, Lizenzen), ein Jahr hat 720 s.
+1 € in Kanälen verbrennt also 7 bis 29 € pro Jahr. Der Idle-Bot hat Ende 2027 eine Rate von 228 €/s, das sind
+164.000 € Kapazität im Jahr für einen Ansatz von 25.000 €. Da die Kanäle über den Jahreswechsel erhalten bleiben,
+der Ansatz aber nur um 25 % wächst, läuft die Kapazität dem Budget jedes Jahr weiter davon.
+
+### B4 Sondermittel sind eine Gelddruckmaschine
+
+Sondermittel kosten nur Vorgänge (30 × 1,5ⁿ) und bringen 20 % des *aktuellen* Ansatzes, also mit Zinseszins.
+Eine Sachbearbeitung (900 €) erzeugt 144 Vorgänge im Jahr. Der aktive Bot beantragt 7 bis 13 Mal pro Jahr und
+vervielfacht den Ansatz (25.000 € → 210 Mio. € in sechs Jahren). Der Skandal (+10 % je Antrag) ist kein Hindernis,
+weil er mit 0,2 %/s abklingt (in 500 s von 100 % auf 0).
+
+### B5 Das Dezemberfieber wirkt nicht
+
+0 % des Abflusses fallen in den Dezember, weil die Kasse dann längst leer ist. Der wichtigste Satire-Moment des GDD
+(Endspurt bis Silvester) findet nicht statt.
+
+### B6 Skandal zu schwach, U-Ausschuss kommt nie vor
+
+In 90 Bot-Jahren gab es keinen einzigen Untersuchungsausschuss. Der Skandal-Spitzenwert liegt bei 17 bis 60 % und
+kommt fast nur von Rügen (+20 %), Sondermitteln (+10 %) und Klicks. Sichtbare Kanäle treiben ihn kaum, weil sie bei
+leerer Kasse nichts verbrennen. Auch in der Variante mit gebremsten Käufen (Abschnitt 5) bleibt er bei
+`gainPerSecond = 0,004` unter 25 %: Wer über das Jahr verteilt verbrennt, bleibt nahe der Soll-Rate, und dann gleichen
+sich Anstieg (0,004 × Sichtbarkeitsanteil) und Abklingen (0,002) fast aus.
+
+### B7 Klicks sind im ersten Jahr zu stark und danach bedeutungslos
+
+3 Klicks/s × 10 € = 30 €/s. Das sind 86 % der Soll-Rate von Jahr 1 (25.000 € / 720 s = 34,7 €/s). Ab Jahr 3 sind
+Klicks Rauschen. Jeder Klick erhöht den Skandal um 0,115 Prozentpunkte. Bei 3/s steigt er schneller, als er abklingt,
+der aktive Bot muss also Klickpausen machen. Das ist gut so.
+
+### B8 Rechnungshof, Unfälle, Fördermittel
+
+- Prüfungen: 1 bis 3 pro Jahr. Idle kassiert dafür 1 bis 2 Rügen pro Jahr (−5 bis −10 % Ansatz). Das ist bisher die
+  einzige echte Strafe für Idle-Spiel und passt.
+- Effizienz-Unfälle: 1 bis 4 pro Jahr. Die Rückbuchung ist klein, wird aber bei leerer Kasse gefährlich: Fällt ein
+  Unfall auf den 31.12., bleibt ein Rest von wenigen Euro und die Quote landet unter 100 % (dasselbe Problem wie B1).
+- Fördermittelbescheide: 0 bis 8 pro Jahr. Die Wirkung „Fördermittel nachbewilligt“ (+10 % Ansatz) kann spät im
+  Jahr die Quote unter 100 % drücken. Wer den Bescheid klickt, wird dann bestraft. Das sollte in der UI zumindest
+  angekündigt werden („muss bis Silvester weg“).
+
+### B9 Spieldauer
+
+Ein Jahr dauert fest 12 Minuten (`monthSeconds = 60`), das Ziel „10 bis 15 Minuten“ ist formal erfüllt. Die
+*spannende* Zeit ist aber nahe 0: Alle Entscheidungen fallen in den ersten Sekunden, danach gibt es nichts zu tun.
+Für das Spielgefühl zählt die Spalte „100 % am“. Sie sollte bei aktivem Spiel im November oder Dezember liegen.
+
+## 5. Vorschläge
+
+### 5.1 Neue Regeln (brauchen Code im Kern)
+
+| # | Regel | Vorschlag | Begründung |
+|---|---|---|---|
+| R0 | **Rundung im Jahresabschluss** | Quote gilt als 100 %, wenn der Rest unter 1 € liegt (oder Beträge in Cent buchen) | B1. Ohne Fix ist jedes Balancing verfälscht. |
+| R1 | **Vergabevermerk** | Jeder Kauf kostet zusätzlich `ceil(Preis / 250 €)` Vorgänge (neue Konstante `BALANCE.eurosPerFile = 250`) | B2. Begrenzt, wie viel Geld man pro Jahr „wegkaufen“ kann. Vorgänge werden zur zentralen Ressource, die Sachbearbeitung bekommt Sinn. Satirisch passend (Vergabeverfahren, Wertgrenzen). Pauschal 1 bis 3 Vorgänge je Kauf (`filesPerPurchase`) reicht nicht: Dann kauft man nur noch die teuersten Kanäle. |
+| R2 | **Aktenaussonderung zum Jahreswechsel** | Höchstens 20 Vorgänge gehen ins neue Jahr (`BALANCE.filesCarryCap = 20`) | Sonst sammeln sich in der Haushaltssperre Hunderte Vorgänge an und R1 greift am 01.01. nicht. |
+
+Geprüft und verworfen: Kanal-Obergrenzen (`maxUnits = 10`) begrenzen das Wegkaufen nicht genug. Der Verfall der
+Hälfte aller Einheiten zum Jahreswechsel (`unitRetention = 0,5`) bremst kaum, weil Nachkaufen billig ist.
+
+### 5.2 Konstanten
+
+| Konstante | alt | neu | Begründung |
+|---|---|---|---|
+| `ratePerUnit` aller Kanäle | 2 / 12 / 15 / 30 / 90 / 300 / 1.000 / 4.000 | 0,2 / 1,2 / 1,5 / 3 / 9 / 30 / 100 / 400 (×0,1) | B3. Amortisation 250 bis 1.000 s, also etwa ein Jahr statt 25 bis 100 s. Ein Kauf ist dann eine Investition und kein sofortiger Sieg. Gleichwertig wäre: alle Preise, `startBudget`, `clickValue` und R1 ×10 (größere Zahlen, passt zur Satire). |
+| `sachbearbeitung.filesPerUnit` | 0,2 | 0,05 | Sonst erzeugen 10 Sachbearbeitungen 1.440 Vorgänge im Jahr und hebeln R1 und die Sondermittel-Kosten aus. Die Basis von 0,1/s bleibt die Hauptquelle in Jahr 1. |
+| `startBudget` | 25.000 € | 35.000 € | Mit R1 und ×0,1 schafft Idle im ersten Jahr 57 %, „greedy“ 77 % und aktives Spiel 100 % kurz vor Silvester. Bei 30.000 € schafft „greedy“ schon 90 %. |
+| `budgetGrowth` | 1,25 | 2,0 | Kanäle bleiben erhalten, also muss das Budget schneller wachsen als die angesammelte Rate. Bei 1,25 sind idle und greedy ab Jahr 2 schon im Februar bis Mai fertig, und zwar jedes Jahr früher. Bei 1,6 liegt „100 % am“ im April bis August, bei 2,0 rückt es jedes Jahr später, bis aktives Spiel in Jahr 4 bis 5 an eine Wand stößt. Dort sollen später Upgrades und die Beförderung ansetzen (GDD: Rang 1 dauert 1 bis 2 Stunden). |
+| `clickValue` | 10 € | 5 € | B7. Klicks bleiben im ersten Jahr spürbar (rund 40 % der Soll-Rate), tragen das Jahr aber nicht allein. Spätere Klick-Upgrades (GDD 4.3) übernehmen das Wachstum. |
+| `SPECIAL_FUNDS.budgetShare` | 0,2 | 0,1 | B4. Zusätzlich sinnvoll: den Betrag aus dem Ansatz zu *Jahresbeginn* berechnen (kein Zinseszins) und im UI zeigen, ob er bis Silvester abfließen kann. Der Bot beantragt nur dann. Sonst senken Sondermittel die Quote. |
+| `SCANDAL.gainPerSecond` | 0,004 | 0,006 | B6. Sichtbare Verbrennung soll spürbar sein: Mit 0,006 erreicht aktives Spiel in den ersten Jahren 45 bis 60 % (die Hauptstadtpresse ist ein echtes Risiko), Idle bleibt ohne Rügen unter 30 %. Mit 0,01 landet Idle im zweiten Jahr regelmäßig im U-Ausschuss. |
+
+Unverändert lassen: `priceGrowth`, `decemberMultiplier` (×3 getestet: nur +2 bis 3 Prozentpunkte Dezember-Anteil),
+Rechnungshof, Effizienz-Unfälle, Fördermittel, Gegenmaßnahmen.
+
+### 5.3 Ergebnis mit allen Vorschlägen (`--preset vorschlag`, Median über 5 Seeds)
+
+| Strategie | Jahr | Ansatz | Quote | 100 % erreicht | 100 % am (Median) | Sperre | Dez. | Skandal | Rügen | U-A. | Rate |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| idle | 2027 | 35.000 € | 56,7 % | 0/5 | – | 0 s | 14,1 % | 20,0 % | 1,0 | 0,0 | 17 €/s |
+| idle | 2028 | 16.965 € | 100,0 % | 5/5 | 12.05. (4:21) | 461 s | 0,0 % | 39,9 % | 2,0 | 0,0 | 27 €/s |
+| idle | 2029 | 30.537 € | 100,0 % | 5/5 | 25.05. (4:48) | 435 s | 0,0 % | 28,7 % | 1,0 | 0,0 | 40 €/s |
+| idle | 2030 | 54.967 € | 100,0 % | 5/5 | 15.07. (6:28) | 335 s | 0,0 % | 26,9 % | 2,0 | 0,0 | 58 €/s |
+| idle | 2031 | 98.941 € | 100,0 % | 5/5 | 14.09. (8:26) | 218 s | 0,0 % | 20,0 % | 1,0 | 0,0 | 80 €/s |
+| idle | 2032 | 178.094 € | 100,0 % | 4/5 | 23.10. (9:43) | 42 s | 3,0 % | 20,0 % | 1,0 | 0,0 | 125 €/s |
+| greedy | 2027 | 35.000 € | 77,4 % | 0/5 | – | 0 s | 24,4 % | 20,0 % | 1,0 | 0,0 | 24 €/s |
+| greedy | 2028 | 23.148 € | 100,0 % | 5/5 | 23.04. (3:45) | 497 s | 0,0 % | 20,0 % | 2,0 | 0,0 | 37 €/s |
+| greedy | 2029 | 41.666 € | 100,0 % | 5/5 | 27.04. (3:52) | 491 s | 0,0 % | 20,0 % | 1,0 | 0,0 | 53 €/s |
+| greedy | 2030 | 75.857 € | 100,0 % | 5/5 | 10.06. (5:19) | 404 s | 0,0 % | 20,0 % | 2,0 | 0,0 | 76 €/s |
+| greedy | 2031 | 131.577 € | 100,0 % | 5/5 | 16.08. (7:30) | 274 s | 0,0 % | 20,0 % | 1,0 | 0,0 | 119 €/s |
+| greedy | 2032 | 245.777 € | 100,0 % | 4/5 | 20.09. (8:38) | 67 s | 0,0 % | 20,0 % | 1,0 | 0,0 | 165 €/s |
+| active | 2027 | 35.000 € | 100,0 % | 4/5 | 21.10. (9:39) | 107 s | 9,1 % | 45,1 % | 0,0 | 0,0 | 19 €/s |
+| active | 2028 | 73.150 € | 100,0 % | 5/5 | 19.08. (7:35) | 252 s | 0,0 % | 45,0 % | 0,0 | 0,0 | 52 €/s |
+| active | 2029 | 194.725 € | 100,0 % | 4/5 | 14.10. (9:25) | 147 s | 0,0 % | 29,5 % | 0,0 | 0,0 | 109 €/s |
+| active | 2030 | 389.450 € | 89,6 % | 1/5 | 11.10. (9:21) | 0 s | 9,4 % | 16,3 % | 0,0 | 0,0 | 141 €/s |
+| active | 2031 | 392.701 € | 98,8 % | 2/5 | 02.11. (10:03) | 0 s | 9,3 % | 11,7 % | 0,0 | 0,0 | 210 €/s |
+| active | 2032 | 409.121 € | 100,0 % | 4/5 | 08.11. (10:15) | 31 s | 5,3 % | 18,8 % | 0,0 | 0,0 | 273 €/s |
+
+Detail aktiv, Seed 1 (das erste Jahr endet um 11:58, zwei Sekunden vor Silvester):
+
+| Jahr | Ansatz | +Zuweis. | Quote | 100 % am | Sperre | Rest 31.12. | Dez. | Skandal | Rügen | Prüf. | Unfälle | U-A. | Bescheide | Sonderm. | Klicks | Rate | Kanäle |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2027 | 35.000 € | 0 € | 100,0 % | 31.12. (11:58) | 5 s | 0 € | 16,0 % | 45,1 % | 0 | 0 | 2 | 0 | 0/0 | 0 | 2156 | 17 €/s | P22 K7 S3 |
+| 2028 | 70.000 € | 32.487 € | 100,0 % | 02.06. (5:02) | 308 s | 0 € | 9,1 % | 59,2 % | 1 | 5 | 2 | 0 | 6/6 | 3 | 1160 | 52 €/s | P29 K14 S10 D5 |
+| 2029 | 194.725 € | 0 € | 100,0 % | 07.10. (9:11) | 176 s | 0 € | 0,0 % | 29,5 % | 0 | 3 | 2 | 0 | 0/0 | 0 | 1661 | 90 €/s | P34 K20 S14 D10 F1 |
+| 2030 | 389.450 € | 0 € | 92,5 % | – | 0 s | 29.075 € | 10,5 % | 6,7 % | 0 | 1 | 1 | 0 | 3/3 | 0 | 2160 | 141 €/s | P39 K24 S18 D14 F4 |
+| 2031 | 324.337 € | 32.434 € | 100,0 % | 29.09. (8:56) | 174 s | 0 € | 1,7 % | 15,6 % | 0 | 2 | 1 | 0 | 2/2 | 0 | 1675 | 210 €/s | P41 K26 S20 D16 F7 G1 |
+| 2032 | 713.542 € | 71.354 € | 83,9 % | – | 0 s | 126.391 € | 9,2 % | 6,3 % | 0 | 1 | 3 | 0 | 5/5 | 0 | 2160 | 334 €/s | P43 K28 S23 D19 F9 G4 |
+| Strategie | Jahr | Ansatz | Quote | 100 % erreicht | 100 % am (Median) | Sperre | Dez. | Skandal | Rügen | U-A. | Rate |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| active | 2027 | 35.000 € | 100,0 % | 1/1 | 31.12. (11:58) | 5 s | 16,0 % | 45,1 % | 0,0 | 0,0 | 17 €/s |
+| active | 2028 | 70.000 € | 100,0 % | 1/1 | 02.06. (5:02) | 308 s | 9,1 % | 59,2 % | 1,0 | 0,0 | 52 €/s |
+| active | 2029 | 194.725 € | 100,0 % | 1/1 | 07.10. (9:11) | 176 s | 0,0 % | 29,5 % | 0,0 | 0,0 | 90 €/s |
+| active | 2030 | 389.450 € | 92,5 % | 0/1 | – | 0 s | 10,5 % | 6,7 % | 0,0 | 0,0 | 141 €/s |
+| active | 2031 | 324.337 € | 100,0 % | 1/1 | 29.09. (8:56) | 174 s | 1,7 % | 15,6 % | 0,0 | 0,0 | 210 €/s |
+| active | 2032 | 713.542 € | 83,9 % | 0/1 | – | 0 s | 9,2 % | 6,3 % | 0,0 | 0,0 | 334 €/s |
+
+Detail idle, Seed 1:
+
+| Jahr | Ansatz | +Zuweis. | Quote | 100 % am | Sperre | Rest 31.12. | Dez. | Skandal | Rügen | Prüf. | Unfälle | U-A. | Bescheide | Sonderm. | Klicks | Rate | Kanäle |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2027 | 35.000 € | 0 € | 58,7 % | – | 0 s | 14.468 € | 14,8 % | 20,0 % | 1 | 1 | 1 | 0 | 0/1 | 0 | 0 | 17 €/s | P22 K8 S2 |
+| 2028 | 17.555 € | 0 € | 100,0 % | 12.05. (4:21) | 461 s | 0 € | 0,0 % | 50,1 % | 2 | 2 | 2 | 0 | 0/6 | 0 | 0 | 27 €/s | P25 K10 S5 D1 |
+| 2029 | 31.599 € | 0 € | 100,0 % | 25.05. (4:48) | 435 s | 0 € | 0,0 % | 26,3 % | 1 | 1 | 1 | 0 | 0/2 | 0 | 0 | 43 €/s | P28 K13 S7 D4 |
+| 2030 | 60.038 € | 0 € | 100,0 % | 23.07. (6:43) | 320 s | 0 € | 0,0 % | 20,0 % | 1 | 1 | 1 | 0 | 0/4 | 0 | 0 | 62 €/s | P31 K16 S11 D7 |
+| 2031 | 114.072 € | 0 € | 100,0 % | 01.10. (9:00) | 184 s | 0 € | 0,0 % | 0,0 % | 0 | 0 | 1 | 0 | 0/3 | 0 | 0 | 91 €/s | P35 K20 S14 D10 F1 |
+| 2032 | 228.144 € | 0 € | 97,3 % | – | 0 s | 6.167 € | 7,6 % | 21,6 % | 2 | 2 | 2 | 0 | 0/5 | 0 | 0 | 140 €/s | P38 K23 S18 D14 F4 |
+| Strategie | Jahr | Ansatz | Quote | 100 % erreicht | 100 % am (Median) | Sperre | Dez. | Skandal | Rügen | U-A. | Rate |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| idle | 2027 | 35.000 € | 58,7 % | 0/1 | – | 0 s | 14,8 % | 20,0 % | 1,0 | 0,0 | 17 €/s |
+| idle | 2028 | 17.555 € | 100,0 % | 1/1 | 12.05. (4:21) | 461 s | 0,0 % | 50,1 % | 2,0 | 0,0 | 27 €/s |
+| idle | 2029 | 31.599 € | 100,0 % | 1/1 | 25.05. (4:48) | 435 s | 0,0 % | 26,3 % | 1,0 | 0,0 | 43 €/s |
+| idle | 2030 | 60.038 € | 100,0 % | 1/1 | 23.07. (6:43) | 320 s | 0,0 % | 20,0 % | 1,0 | 0,0 | 62 €/s |
+| idle | 2031 | 114.072 € | 100,0 % | 1/1 | 01.10. (9:00) | 184 s | 0,0 % | 0,0 % | 0,0 | 0,0 | 91 €/s |
+| idle | 2032 | 228.144 € | 97,3 % | 0/1 | – | 0 s | 7,6 % | 21,6 % | 2,0 | 0,0 | 140 €/s |
+
+### 5.4 Abgleich mit den Zielen
+
+| Ziel | jetzt | mit Vorschlag |
+|---|---|---|
+| ~100 % in Jahr 1–2 nur mit aktivem Spiel | ✗ alle 100 % am 01.01. | Jahr 1 ✓ (aktiv 100 % in 4 von 5 Seeds, Median 21.10.; idle 57 %, greedy 77 %). Jahr 2 nur teilweise ✓: Idle und „greedy“ schaffen 100 % wieder, weil ihr Ansatz nach Jahr 1 halbiert wurde (Gummiband-Effekt, siehe 6). |
+| Idle bleibt in frühen Jahren zurück | ✗ | ✓ in Jahr 1, danach durch die Kürzung deutlich kleinerer Ansatz (Jahr 6: 178.000 € statt 409.000 € aktiv) |
+| 10–15 Minuten echtes Spiel pro Jahr | ✗ (Spannung nach Sekunden vorbei) | ✓ für aktiv in Jahr 1 und 3 (100 % im Oktober bis Dezember), Jahr 2 schon im Juni bis August |
+| Dezemberfieber zählt | ✗ 0 % | 9 bis 16 % des Abflusses im Dezember bei aktiv, 14 bis 24 % bei idle und greedy in Jahr 1 |
+
+## 6. Offene Probleme und nächste Schritte
+
+1. **Gummiband nach einem schwachen Jahr.** Wer < 100 % schafft, bekommt `Ansatz × Quote × 0,9`. Die Kanäle bleiben
+   aber, also ist das Folgejahr bis Mai erledigt (Sperre 400 bis 500 s). Eine mildere Kürzung (`budgetCutFactor` 1,0
+   bis 1,2) verkürzt die Sperre nur auf 375 bis 405 s. Besser: Erlasse aus dem Ministerium (GDD 5) und Upgrades als
+   Ausgaben, die man in der Sperre gezielt freischaltet, oder Sondermittel schon früher verfügbar machen
+   (`availableBelowShare`).
+2. **Haushaltssperre bleibt in Jahr 2–3 lang** (aktiv 150 bis 300 s). Auch hier helfen Upgrades als Geldsenke.
+3. **Wand ab Jahr 4.** Mit `budgetGrowth = 2` fällt auch aktives Spiel ab Jahr 4 auf 90 bis 99 % (Median), einzelne Seeds auf 81 %. Das ist gewollt, wenn
+   Upgrades (M7) und die Beförderung (M8) danach kommen. Bis dahin ist `budgetGrowth = 1,6` die sanftere Wahl (Wand erst in Jahr 5, dafür längere Sperren bei idle).
+4. **Skandal und U-Ausschuss** greifen erst mit gebremsten Käufen. Nach Umsetzung von R1 neu messen. Der aktive
+   Bot meidet den U-Ausschuss bewusst. Ein „rücksichtsloser“ Bot wäre die nächste sinnvolle Strategie.
+5. **Bot-Grenzen:** kein Offline-Spiel (M5), keine Upgrades, keine Lesepausen. Die aktive Strategie klickt ein ganzes
+   Jahr mit 3/s und ist damit eher zu stark.
+
+Reihenfolge der Umsetzung: R0 sofort (Bug), dann R1 + R2 + Raten ×0,1 gemeinsam (einzeln getestet ergeben sie
+kein stimmiges Spiel), danach die übrigen Konstanten. Nach jedem Schritt `npm run sim -- --seeds 5 --summary`.

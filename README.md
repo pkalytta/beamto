@@ -24,15 +24,16 @@ npm run dev
 Dann http://localhost:5173 öffnen. Im Dev-Server steht der Spielzustand zum Ausprobieren als `window.game` in der Browser-Konsole bereit,
 z. B. `game.state.elapsedInYear = 11 * 60` springt in den Dezember.
 
-| Befehl            | Zweck                                 |
-| ----------------- | ------------------------------------- |
-| `npm run dev`     | Dev-Server mit Hot Reload             |
-| `npm test`        | Unit-Tests (Vitest) für den Spielkern |
-| `npm run lint`    | ESLint                                |
-| `npm run format`  | Prettier                              |
-| `npm run check`   | Alles, was die CI prüft               |
-| `npm run build`   | Produktions-Build nach `dist/`        |
-| `npm run preview` | Produktions-Build lokal ansehen       |
+| Befehl            | Zweck                                                                   |
+| ----------------- | ----------------------------------------------------------------------- |
+| `npm run dev`     | Dev-Server mit Hot Reload                                               |
+| `npm test`        | Unit-Tests (Vitest) für den Spielkern                                   |
+| `npm run lint`    | ESLint                                                                  |
+| `npm run format`  | Prettier                                                                |
+| `npm run check`   | Alles, was die CI prüft                                                 |
+| `npm run build`   | Produktions-Build nach `dist/`                                          |
+| `npm run preview` | Produktions-Build lokal ansehen                                         |
+| `npm run sim`     | Balancing-Simulation mit Bots (siehe [BALANCING.md](docs/BALANCING.md)) |
 
 ## Aufbau
 
@@ -59,5 +60,6 @@ Pushes auf `main` werden per GitHub Actions auf GitHub Pages veröffentlicht
 
 - [Game Design Document](docs/GDD.md): Spielprinzip, Ressourcen, Inhalte, Karriere, Organigramm
 - [Technisches Konzept](docs/TECH.md): Stack, Architektur, Projektstruktur
+- [Balancing](docs/BALANCING.md): Bot-Simulation, Befunde und Vorschläge für Rang 1
 - [UI-Briefing für Google Stitch](docs/STITCH.md): Design-System und Prompts
 - [Stitch-Exporte](docs/stitch/): Entwürfe aus Stitch

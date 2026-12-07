@@ -27,5 +27,10 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // Balancing-Simulation (npm run sim) läuft unter Node.
+    files: ['scripts/**/*.ts'],
+    languageOptions: { globals: { ...globals.node } },
+  },
   prettier,
 );
