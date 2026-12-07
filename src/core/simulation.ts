@@ -1,30 +1,31 @@
-import { BALANCE, YEAR_SECONDS } from '../content/balance';
+import { AUDIT, BALANCE, YEAR_SECONDS } from '../content/balance';
 import { CHANNEL_BY_ID, type ChannelId } from '../content/channels';
-import { burnRate, filesRate, nextBudget, nextPrice, quota } from './economy';
+import { burnRate, filesRate, nextBudget, nextPrice, quota, savingsRate } from './economy';
+import { clearEvents, tickEvents } from './events';
+import { refund, spend } from './ledger';
+import { addScandal, scandalForClick, updateScandal } from './scandal';
 import type { GameState, YearEndReport } from './state';
 
 /*
- * Alle Funktionen hier verändern den übergebenen Zustand direkt.
+ * Alle Funktionen hier und in events.ts/scandal.ts verändern den übergebenen Zustand direkt.
  * Sie sind die einzigen Stellen, an denen sich der Spielzustand ändert.
  */
-
-/** Gibt Geld aus der Kasse aus und verbucht es als Mittelabfluss. Liefert den tatsächlich ausgegebenen Betrag. */
-function spend(state: GameState, amount: number): number {
-  const paid = Math.min(Math.max(amount, 0), state.cash);
-  state.cash -= paid;
-  state.spentThisYear += paid;
-  state.lifetimeSpent += paid;
-  return paid;
-}
 
 /** Lässt die Simulation um `seconds` voranschreiten. Am 31.12. stoppt sie und erstellt den Jahresabschluss. */
 export function advance(state: GameState, seconds: number): void {
   if (state.yearEnd || seconds <= 0) return;
 
   const dt = Math.min(seconds, YEAR_SECONDS - state.elapsedInYear);
-  spend(state, burnRate(state) * dt);
+  const wanted = burnRate(state) * dt;
+  const paid = spend(state, wanted);
+  refund(state, savingsRate(state) * dt);
   state.files += filesRate(state) * dt;
+
+  updateScandal(state, dt, wanted > 0 ? paid / wanted : 0);
+  tickEvents(state, dt);
+
   state.elapsedInYear += dt;
+  state.playTime += dt;
 
   if (state.elapsedInYear >= YEAR_SECONDS - 1e-9) {
     closeYear(state);
@@ -42,16 +43,20 @@ export function advanceTicks(state: GameState, seconds: number): void {
 }
 
 export function closeYear(state: GameState): YearEndReport {
+  const cut = Math.max(1 - AUDIT.reprimandBudgetCut * state.reprimandsThisYear, 0.5);
   const report: YearEndReport = {
     year: state.year,
     budget: state.budget,
     spent: state.spentThisYear,
     quota: quota(state.spentThisYear, state.budget),
     rest: state.cash,
-    nextBudget: nextBudget(state.budget, state.spentThisYear),
+    reprimands: state.reprimandsThisYear,
+    peakScandal: state.peakScandalThisYear,
+    nextBudget: Math.round(nextBudget(state.budget, state.spentThisYear) * cut),
   };
   state.elapsedInYear = YEAR_SECONDS;
   state.yearEnd = report;
+  clearEvents(state);
   return report;
 }
 
@@ -64,6 +69,9 @@ export function startNextYear(state: GameState): void {
   state.cash = report.nextBudget;
   state.spentThisYear = 0;
   state.elapsedInYear = 0;
+  state.reprimandsThisYear = 0;
+  state.peakScandalThisYear = state.scandal;
+  state.usesThisYear = { report: 0, workingGroup: 0, specialFunds: 0 };
   state.yearEnd = null;
 }
 
@@ -71,7 +79,10 @@ export function startNextYear(state: GameState): void {
 export function clickBurn(state: GameState): number {
   if (state.yearEnd) return 0;
   const paid = spend(state, BALANCE.clickValue);
-  if (paid > 0) state.clicks += 1;
+  if (paid > 0) {
+    state.clicks += 1;
+    addScandal(state, (scandalForClick(state) * paid) / BALANCE.clickValue);
+  }
   return paid;
 }
 

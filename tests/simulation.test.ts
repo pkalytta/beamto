@@ -9,6 +9,7 @@ import {
   startNextYear,
 } from '../src/core/simulation';
 import { createInitialState } from '../src/core/state';
+import { quietState } from './helpers';
 
 describe('Simulation', () => {
   it('startet mit dem Startbudget in voller Kasse', () => {
@@ -63,7 +64,7 @@ describe('Simulation', () => {
   });
 
   it('verbrennt im Takt und erzeugt Vorgänge', () => {
-    const s = createInitialState();
+    const s = quietState();
     s.owned.kanonenofen = 1; // 12 €/s
     advanceTicks(s, 10);
     expect(s.spentThisYear).toBeCloseTo(120);
@@ -72,7 +73,7 @@ describe('Simulation', () => {
   });
 
   it('stoppt bei leerer Kasse (Haushaltssperre)', () => {
-    const s = createInitialState();
+    const s = quietState();
     s.cash = 100;
     s.owned.kanonenofen = 1;
     advanceTicks(s, 60);
@@ -81,7 +82,7 @@ describe('Simulation', () => {
   });
 
   it('schließt das Jahr am 31.12. ab und pausiert', () => {
-    const s = createInitialState();
+    const s = quietState();
     s.owned.kanonenofen = 1;
     advanceTicks(s, YEAR_SECONDS + 100);
     expect(s.yearEnd).not.toBeNull();
@@ -94,7 +95,7 @@ describe('Simulation', () => {
   });
 
   it('beginnt das neue Jahr mit dem neuen Ansatz und verfallenem Rest', () => {
-    const s = createInitialState();
+    const s = quietState();
     s.owned.lizenzen = 1; // 4.000 €/s, leert die Kasse schnell
     advanceTicks(s, YEAR_SECONDS);
     const report = s.yearEnd!;

@@ -1,0 +1,246 @@
+import { ACCIDENT, AUDIT, BALANCE, GRANT, SPECIAL_FUNDS } from '../content/balance';
+import { CHANNEL_BY_ID, CHANNEL_IDS, type ChannelId } from '../content/channels';
+import { ACCIDENTS, REPRIMANDS } from '../content/texts';
+import { filesRate } from './economy';
+import { grantFunds, spend } from './ledger';
+import { chance, pick, random } from './rng';
+import { addScandal } from './scandal';
+import { pushNews, type GameState } from './state';
+
+/*
+ * Zufallsereignisse (GDD 5 und 6): Rechnungshof-Prüfung, Effizienz-Unfälle, Fördermittelbescheid.
+ * Dazu die Sondermittel bei leerer Kasse.
+ */
+
+function ownedChannels(state: GameState): ChannelId[] {
+  return CHANNEL_IDS.filter((id) => state.owned[id] > 0);
+}
+
+/** Kanal für eine Prüfung: sichtbare Kanäle fallen eher auf. */
+function pickAuditTarget(state: GameState): ChannelId | null {
+  const owned = ownedChannels(state);
+  if (owned.length === 0) return null;
+  const weighted = owned.flatMap((id) => Array<ChannelId>(CHANNEL_BY_ID[id].visibility).fill(id));
+  return pick(state, weighted);
+}
+
+/** Wird in jedem Simulationsschritt aufgerufen: Fristen prüfen und neue Ereignisse würfeln. */
+export function tickEvents(state: GameState, dt: number): void {
+  // Abgelaufene Ereignisse
+  if (state.audit && state.playTime >= state.audit.deadline) {
+    reprimand(state);
+    state.audit = null;
+    state.auditCooldownUntil = Math.max(
+      state.auditCooldownUntil,
+      state.playTime + AUDIT.cooldownSeconds,
+    );
+  }
+  if (state.accident && state.playTime >= state.accident.until) {
+    fixAccident(state);
+    pushNews(state, 'Effizienz-Problem gelöst: Verantwortlicher Praktikant wurde versetzt');
+  }
+  if (state.grant && state.playTime >= state.grant.expiresAt) {
+    state.grant = null;
+    state.grantCooldownUntil = Math.max(
+      state.grantCooldownUntil,
+      state.playTime + GRANT.cooldownSeconds,
+    );
+  }
+
+  if (state.playTime < BALANCE.eventGraceSeconds) return;
+
+  // Rechnungshof: verschobene Prüfung kommt sicher wieder, sonst Zufall
+  if (!state.audit && state.postponedAudit && state.playTime >= state.postponedAudit.at) {
+    startAudit(state, state.postponedAudit.target);
+    state.postponedAudit = null;
+  } else if (
+    !state.audit &&
+    !state.postponedAudit &&
+    state.playTime >= state.auditCooldownUntil &&
+    chance(state, AUDIT.chancePerSecond * (1 + AUDIT.scandalFactor * state.scandal), dt)
+  ) {
+    const target = pickAuditTarget(state);
+    if (target) startAudit(state, target);
+  }
+
+  // Effizienz-Unfall
+  if (
+    !state.accident &&
+    state.playTime >= state.accidentCooldownUntil &&
+    chance(state, ACCIDENT.chancePerSecond, dt)
+  ) {
+    const owned = ownedChannels(state);
+    if (owned.length > 0) startAccident(state, pick(state, owned));
+  }
+
+  // Fördermittelbescheid
+  if (
+    !state.grant &&
+    state.playTime >= state.grantCooldownUntil &&
+    chance(state, GRANT.chancePerSecond, dt)
+  ) {
+    state.grant = { expiresAt: state.playTime + GRANT.visibleSeconds };
+  }
+}
+
+/** Räumt laufende Ereignisse zum Jahresabschluss ab (ohne Strafe). */
+export function clearEvents(state: GameState): void {
+  state.audit = null;
+  state.postponedAudit = null;
+  state.accident = null;
+  state.grant = null;
+  state.rushUntil = 0;
+}
+
+// --- Rechnungshof ---------------------------------------------------------
+
+export function startAudit(state: GameState, target: ChannelId): void {
+  state.audit = { target, deadline: state.playTime + AUDIT.deadlineSeconds };
+  pushNews(state, `Rechnungshof prüft Position „${CHANNEL_BY_ID[target].name}“`);
+}
+
+export function counterReportCost(state: GameState): number {
+  return Math.ceil(
+    Math.max(AUDIT.counterReportMinCost, state.budget * AUDIT.counterReportBudgetShare),
+  );
+}
+
+function reprimand(state: GameState): void {
+  state.reprimandsThisYear += 1;
+  addScandal(state, AUDIT.reprimandScandal);
+  pushNews(state, pick(state, REPRIMANDS));
+}
+
+export type AuditAnswer = 'shred' | 'counter-report' | 'postpone' | 'ignore';
+export type AuditResult = 'ok' | 'ok-but-leaked' | 'reprimand' | 'too-expensive' | 'no-audit';
+
+export function answerAudit(state: GameState, answer: AuditAnswer): AuditResult {
+  const audit = state.audit;
+  if (!audit || state.yearEnd) return 'no-audit';
+
+  let result: AuditResult = 'ok';
+  switch (answer) {
+    case 'shred':
+      if (state.files < AUDIT.shredFiles) return 'too-expensive';
+      state.files -= AUDIT.shredFiles;
+      if (random(state) < AUDIT.shredRisk) {
+        addScandal(state, AUDIT.shredScandal);
+        pushNews(state, 'Reißwolf-Affäre: Mitarbeiter plaudert aus dem Nähkästchen');
+        result = 'ok-but-leaked';
+      }
+      break;
+    case 'counter-report': {
+      const cost = counterReportCost(state);
+      if (state.cash < cost) return 'too-expensive';
+      spend(state, cost);
+      pushNews(state, 'Gegengutachten entlastet Bundesamt vollumfänglich');
+      break;
+    }
+    case 'postpone':
+      if (state.files < AUDIT.postponeFiles) return 'too-expensive';
+      state.files -= AUDIT.postponeFiles;
+      state.postponedAudit = { target: audit.target, at: state.playTime + AUDIT.postponeSeconds };
+      pushNews(state, 'Zuständigkeit für Prüfung ungeklärt');
+      break;
+    case 'ignore':
+      reprimand(state);
+      result = 'reprimand';
+      break;
+  }
+  state.audit = null;
+  state.auditCooldownUntil = Math.max(
+    state.auditCooldownUntil,
+    state.playTime + AUDIT.cooldownSeconds,
+  );
+  return result;
+}
+
+// --- Effizienz-Unfälle ----------------------------------------------------
+
+export function startAccident(state: GameState, target: ChannelId): void {
+  const variants = ACCIDENTS[CHANNEL_BY_ID[target].category];
+  state.accident = {
+    target,
+    variant: Math.floor(random(state) * variants.length),
+    until: state.playTime + ACCIDENT.autoFixSeconds,
+  };
+}
+
+export function accidentText(state: GameState): { text: string; fix: string } | null {
+  const a = state.accident;
+  if (!a) return null;
+  const variants = ACCIDENTS[CHANNEL_BY_ID[a.target].category];
+  return variants[a.variant] ?? variants[0] ?? null;
+}
+
+/** Behebt den Unfall: Der Kanal verschwendet wieder wie gewohnt. */
+export function fixAccident(state: GameState): boolean {
+  if (!state.accident) return false;
+  state.accident = null;
+  state.accidentCooldownUntil = Math.max(
+    state.accidentCooldownUntil,
+    state.playTime + ACCIDENT.cooldownSeconds,
+  );
+  return true;
+}
+
+// --- Fördermittelbescheid -------------------------------------------------
+
+export type GrantEffect = 'rush' | 'funds' | 'files';
+
+/** Klick auf den Bescheid. Liefert die gewürfelte Wirkung oder null, wenn keiner sichtbar ist. */
+export function claimGrant(state: GameState): GrantEffect | null {
+  if (!state.grant || state.yearEnd) return null;
+  state.grant = null;
+  state.grantCooldownUntil = Math.max(
+    state.grantCooldownUntil,
+    state.playTime + GRANT.cooldownSeconds,
+  );
+
+  const roll = random(state);
+  if (roll < 0.45) {
+    state.rushUntil = state.playTime + GRANT.rushSeconds;
+    pushNews(state, `Mittelabfluss-Rausch! Alle Kanäle ×${GRANT.rushMultiplier}`);
+    return 'rush';
+  }
+  if (roll < 0.8) {
+    grantFunds(state, state.budget * GRANT.budgetShare);
+    pushNews(state, 'Fördermittel nachbewilligt – und müssen bis Silvester weg');
+    return 'funds';
+  }
+  state.files += Math.max(GRANT.filesMin, filesRate(state) * GRANT.filesSeconds);
+  pushNews(state, 'Vorgänge-Regen: Förderantrag erzeugt Folgevorgänge');
+  return 'files';
+}
+
+// --- Sondermittel ---------------------------------------------------------
+
+export function specialFundsCost(state: GameState): number {
+  return Math.ceil(
+    SPECIAL_FUNDS.files * SPECIAL_FUNDS.costGrowth ** state.usesThisYear.specialFunds,
+  );
+}
+
+export function specialFundsAmount(state: GameState): number {
+  return Math.round(state.budget * SPECIAL_FUNDS.budgetShare);
+}
+
+/** Sondermittel können beantragt werden, sobald die Kasse (fast) leer ist. */
+export function specialFundsAvailable(state: GameState): boolean {
+  return !state.yearEnd && state.cash <= state.budget * SPECIAL_FUNDS.availableBelowShare;
+}
+
+export type SpecialFundsResult = 'ok' | 'not-available' | 'too-expensive';
+
+/** Sondermittel beantragen: kostet Vorgänge, erhöht den Skandal, stockt Ansatz und Kasse auf. */
+export function requestSpecialFunds(state: GameState): SpecialFundsResult {
+  if (!specialFundsAvailable(state)) return 'not-available';
+  const cost = specialFundsCost(state);
+  if (state.files < cost) return 'too-expensive';
+  state.files -= cost;
+  state.usesThisYear.specialFunds += 1;
+  grantFunds(state, specialFundsAmount(state));
+  addScandal(state, SPECIAL_FUNDS.scandal);
+  pushNews(state, 'Bundesamt beantragt Sondermittel – Haushaltsausschuss nickt ab');
+  return 'ok';
+}

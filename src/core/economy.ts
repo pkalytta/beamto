@@ -1,4 +1,4 @@
-import { BALANCE } from '../content/balance';
+import { ACCIDENT, BALANCE, GRANT, SCANDAL, YEAR_SECONDS } from '../content/balance';
 import { CHANNEL_BY_ID, CHANNEL_IDS, type ChannelDef, type ChannelId } from '../content/channels';
 import { isDecember } from './calendar';
 import type { GameState } from './state';
@@ -12,19 +12,64 @@ export function nextPrice(state: GameState, id: ChannelId): number {
   return channelPrice(CHANNEL_BY_ID[id], state.owned[id]);
 }
 
-/** Multiplikator auf alle Kanäle (Dezemberfieber; später Upgrades, Skandal, Seilschaften). */
-export function globalMultiplier(state: GameState): number {
-  return isDecember(state.elapsedInYear) ? BALANCE.decemberMultiplier : 1;
+/** 0 = ruhig, 1 = Lokalpresse, 2 = Hauptstadtpresse, 3 = Untersuchungsausschuss. */
+export type ScandalLevel = 0 | 1 | 2 | 3;
+
+export function scandalLevel(state: GameState): ScandalLevel {
+  if (state.inquiry) return 3;
+  const [local, capital] = SCANDAL.levelThresholds;
+  if (state.scandal >= capital) return 2;
+  if (state.scandal >= local) return 1;
+  return 0;
 }
 
-/** Verbrennungsrate eines Kanals in €/s, inklusive aller Multiplikatoren. */
-export function channelRate(state: GameState, id: ChannelId): number {
+export function isRushActive(state: GameState): boolean {
+  return state.playTime < state.rushUntil;
+}
+
+/** Multiplikator auf alle Kanäle: Dezemberfieber, Presse, U-Ausschuss, Mittelabfluss-Rausch. */
+export function globalMultiplier(state: GameState): number {
+  let m = isDecember(state.elapsedInYear) ? BALANCE.decemberMultiplier : 1;
+  const level = scandalLevel(state);
+  m *= level === 3 ? SCANDAL.inquiryMultiplier : SCANDAL.levelMultipliers[level];
+  if (isRushActive(state)) m *= GRANT.rushMultiplier;
+  return m;
+}
+
+/** Rate eines Kanals ohne Rücksicht auf Unfälle (Grundlage für Verbrennung und Einsparung). */
+function baseChannelRate(state: GameState, id: ChannelId): number {
   return state.owned[id] * CHANNEL_BY_ID[id].ratePerUnit * globalMultiplier(state);
+}
+
+/** Verbrennungsrate eines Kanals in €/s. Ein Kanal mit Effizienz-Unfall verbrennt nichts. */
+export function channelRate(state: GameState, id: ChannelId): number {
+  if (state.accident?.target === id) return 0;
+  return baseChannelRate(state, id);
 }
 
 /** Gesamte Verbrennungsrate in €/s, die die Kanäle anstreben (ohne Rücksicht auf die Kasse). */
 export function burnRate(state: GameState): number {
   return CHANNEL_IDS.reduce((sum, id) => sum + channelRate(state, id), 0);
+}
+
+/** Einsparung durch einen Effizienz-Unfall in €/s. Das Geld fließt in die Kasse zurück. */
+export function savingsRate(state: GameState): number {
+  const target = state.accident?.target;
+  return target ? baseChannelRate(state, target) * ACCIDENT.savingsShare : 0;
+}
+
+/** Sichtbare Verbrennung in €/s, gewichtet nach Sichtbarkeit der Kanäle. */
+export function visibleRate(state: GameState): number {
+  return CHANNEL_IDS.reduce(
+    (sum, id) =>
+      sum + channelRate(state, id) * SCANDAL.visibilityWeight[CHANNEL_BY_ID[id].visibility],
+    0,
+  );
+}
+
+/** Rate, die nötig ist, um den Ansatz gleichmäßig bis Silvester abfließen zu lassen. */
+export function requiredRate(state: GameState): number {
+  return Math.max(state.budget, 1) / YEAR_SECONDS;
 }
 
 /** Erzeugte Vorgänge pro Sekunde. */

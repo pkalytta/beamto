@@ -9,17 +9,41 @@ export interface YearEndReport {
   readonly quota: number;
   /** Haushaltsrest, der verfällt. */
   readonly rest: number;
+  /** Rügen des Rechnungshofs in diesem Jahr. Jede kürzt den nächsten Ansatz. */
+  readonly reprimands: number;
+  /** Höchster Skandal-Stand des Jahres. Ab Hauptstadtpresse gibt es einen Eintrag im Graubuch. */
+  readonly peakScandal: number;
   readonly nextBudget: number;
+}
+
+/** Laufende Rechnungshof-Prüfung. */
+export interface Audit {
+  readonly target: ChannelId;
+  /** Spielzeit (playTime), zu der die Frist abläuft. */
+  readonly deadline: number;
+}
+
+/** Laufender Effizienz-Unfall: Der Kanal spart, statt zu verbrennen. */
+export interface Accident {
+  readonly target: ChannelId;
+  readonly variant: number;
+  /** Spielzeit, zu der sich der Unfall von selbst erledigt. */
+  readonly until: number;
 }
 
 export interface GameState {
   /** Version des Spielstand-Formats (für Migrationen in M5). */
   version: 1;
+  /** Zustand des Zufallsgenerators. */
+  rng: number;
+  /** Simulierte Spielzeit in Sekunden seit Spielbeginn (läuft nur, solange das Jahr läuft). */
+  playTime: number;
+
   /** Aktuelles Haushaltsjahr, z. B. 2027. */
   year: number;
   /** Verstrichene Sekunden im laufenden Haushaltsjahr (0 bis YEAR_SECONDS). */
   elapsedInYear: number;
-  /** Haushaltsansatz des laufenden Jahres. */
+  /** Haushaltsansatz des laufenden Jahres (inklusive Sondermittel und Nachbewilligungen). */
   budget: number;
   /** Kassenbestand: was vom Ansatz noch übrig ist. */
   cash: number;
@@ -35,6 +59,37 @@ export interface GameState {
   approved: Record<ChannelId, boolean>;
   /** Anzahl verbrannter Geldscheine per Klick (Statistik). */
   clicks: number;
+
+  /** Skandal von 0 bis 1. */
+  scandal: number;
+  /** Höchster Skandal im laufenden Jahr. */
+  peakScandalThisYear: number;
+  /** Bis zu dieser Spielzeit steigt der Skandal nicht (Arbeitskreis). */
+  scandalFrozenUntil: number;
+  /** Laufender Untersuchungsausschuss. */
+  inquiry: { until: number; memoryGapUsed: boolean } | null;
+
+  audit: Audit | null;
+  auditCooldownUntil: number;
+  /** Verschobene Prüfung („Zuständigkeit klären“): kommt zu dieser Spielzeit wieder. */
+  postponedAudit: { target: ChannelId; at: number } | null;
+  reprimandsThisYear: number;
+
+  accident: Accident | null;
+  accidentCooldownUntil: number;
+
+  /** Sichtbarer Fördermittelbescheid, der bis `expiresAt` angeklickt werden kann. */
+  grant: { expiresAt: number } | null;
+  grantCooldownUntil: number;
+  /** Mittelabfluss-Rausch aktiv bis zu dieser Spielzeit. */
+  rushUntil: number;
+
+  /** Wie oft im laufenden Jahr genutzt (für steigende Kosten). */
+  usesThisYear: { report: number; workingGroup: number; specialFunds: number };
+
+  /** Aktuelle Meldungen für Ticker und Hinweise, neueste zuerst. */
+  news: string[];
+
   /** Gesetzt, sobald der 31.12. erreicht ist. Solange pausiert die Simulation. */
   yearEnd: YearEndReport | null;
 }
@@ -43,9 +98,11 @@ function recordOf<T>(value: T): Record<ChannelId, T> {
   return Object.fromEntries(CHANNEL_IDS.map((id) => [id, value])) as Record<ChannelId, T>;
 }
 
-export function createInitialState(): GameState {
+export function createInitialState(seed = 1): GameState {
   return {
     version: 1,
+    rng: seed,
+    playTime: 0,
     year: BALANCE.firstYear,
     elapsedInYear: 0,
     budget: BALANCE.startBudget,
@@ -56,6 +113,28 @@ export function createInitialState(): GameState {
     owned: recordOf(0),
     approved: recordOf(false),
     clicks: 0,
+    scandal: 0,
+    peakScandalThisYear: 0,
+    scandalFrozenUntil: 0,
+    inquiry: null,
+    audit: null,
+    auditCooldownUntil: 0,
+    postponedAudit: null,
+    reprimandsThisYear: 0,
+    accident: null,
+    accidentCooldownUntil: 0,
+    grant: null,
+    grantCooldownUntil: 0,
+    rushUntil: 0,
+    usesThisYear: { report: 0, workingGroup: 0, specialFunds: 0 },
+    news: [],
     yearEnd: null,
   };
+}
+
+const MAX_NEWS = 6;
+
+/** Neue Meldung für den Ticker (neueste zuerst, doppelte werden nach vorne geholt). */
+export function pushNews(state: GameState, text: string): void {
+  state.news = [text, ...state.news.filter((n) => n !== text)].slice(0, MAX_NEWS);
 }

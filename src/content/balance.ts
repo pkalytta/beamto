@@ -23,6 +23,97 @@ export const BALANCE = {
   budgetCutFactor: 0.9,
   /** Vorgänge pro Sekunde, die die Spieler:in in Rang 1 selbst erzeugt. */
   baseFilesPerSecond: 0.1,
+  /** In den ersten Sekunden einer neuen Behörde passieren keine Zufallsereignisse. */
+  eventGraceSeconds: 60,
+} as const;
+
+/** Skandal-Meter (GDD 6.1). Der Skandal ist ein Anteil von 0 bis 1. */
+export const SCANDAL = {
+  /**
+   * Anstieg pro Sekunde, wenn die sichtbare Verbrennung genau der Rate entspricht,
+   * die nötig ist, um den Haushaltsansatz bis Silvester abfließen zu lassen.
+   */
+  gainPerSecond: 0.004,
+  /** Natürliches Abklingen pro Sekunde. */
+  decayPerSecond: 0.002,
+  /** Gewicht der Sichtbarkeit 1 (niedrig), 2 (mittel), 3 (hoch). */
+  visibilityWeight: { 1: 0.2, 2: 0.6, 3: 1 } as Record<1 | 2 | 3, number>,
+  /** Untergrenzen der Stufen Lokalpresse, Hauptstadtpresse. Ab 1,0: Untersuchungsausschuss. */
+  levelThresholds: [0.3, 0.6] as const,
+  /** Multiplikator auf alle Kanäle je Stufe: ruhig, Lokalpresse, Hauptstadtpresse. */
+  levelMultipliers: [1, 0.9, 0.75] as const,
+  inquirySeconds: 120,
+  inquiryMultiplier: 0.5,
+  /** Skandal nach dem Untersuchungsausschuss. */
+  afterInquiry: 0.5,
+  /** „Erinnerungslücke geltend machen“: Kosten in Vorgängen, halbiert die Restdauer. */
+  memoryGapFiles: 20,
+} as const;
+
+/** Gegenmaßnahmen gegen den Skandal. Kosten steigen mit jeder Nutzung im selben Jahr. */
+export const COUNTERMEASURES = {
+  costGrowth: 1.5,
+  /** Gutachten „Wirtschaftlichkeit bestätigt“: Anteil am Haushaltsansatz, mindestens … */
+  reportBudgetShare: 0.08,
+  reportMinCost: 1_000,
+  reportEffect: 0.2,
+  /** Arbeitskreis gründen: Vorgänge, friert den Anstieg ein. */
+  workingGroupFiles: 25,
+  workingGroupSeconds: 60,
+} as const;
+
+/** Rechnungshof-Prüfung (GDD 6.2). */
+export const AUDIT = {
+  chancePerSecond: 1 / 300,
+  /** Je Skandal-Anteil steigt die Wahrscheinlichkeit: × (1 + Faktor × Skandal). */
+  scandalFactor: 2,
+  deadlineSeconds: 30,
+  cooldownSeconds: 90,
+  shredFiles: 15,
+  shredRisk: 0.2,
+  shredScandal: 0.15,
+  counterReportBudgetShare: 0.1,
+  counterReportMinCost: 2_000,
+  postponeFiles: 10,
+  postponeSeconds: 120,
+  reprimandScandal: 0.2,
+  /** Jede Rüge kürzt den nächsten Haushaltsansatz um diesen Anteil. */
+  reprimandBudgetCut: 0.05,
+} as const;
+
+/** Effizienz-Unfälle (GDD 6.3). */
+export const ACCIDENT = {
+  chancePerSecond: 1 / 240,
+  cooldownSeconds: 60,
+  /** Anteil der Kanalrate, der statt verbrannt eingespart wird (fließt in die Kasse zurück). */
+  savingsShare: 0.5,
+  /** Nach dieser Zeit erledigt sich der Unfall von selbst (wichtig fürs Idle-Spiel). */
+  autoFixSeconds: 60,
+} as const;
+
+/** Fördermittelbescheid (der „goldene Keks“, GDD 5). */
+export const GRANT = {
+  chancePerSecond: 1 / 150,
+  visibleSeconds: 12,
+  cooldownSeconds: 45,
+  rushMultiplier: 7,
+  rushSeconds: 30,
+  /** Nachbewilligung: Anteil am Haushaltsansatz. */
+  budgetShare: 0.1,
+  /** Vorgänge-Regen: so viele Sekunden Vorgänge-Erzeugung auf einmal, mindestens … */
+  filesSeconds: 120,
+  filesMin: 20,
+} as const;
+
+/** Sondermittel bei leerer Kasse (GDD 2.2). */
+export const SPECIAL_FUNDS = {
+  /** Beantragbar, sobald die Kasse unter diesen Anteil des Ansatzes fällt. */
+  availableBelowShare: 0.02,
+  files: 30,
+  costGrowth: 1.5,
+  /** Bewilligt wird dieser Anteil des Haushaltsansatzes. */
+  budgetShare: 0.2,
+  scandal: 0.1,
 } as const;
 
 export const MONTHS_PER_YEAR = 12;
