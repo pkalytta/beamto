@@ -10,8 +10,9 @@ import {
 } from './synth';
 
 /*
- * Hintergrundmusik (GDD 12.1): Warteschleifen-Loops von Kevin MacLeod unter CC BY 4.0,
- * in den Einstellungen wählbar. Fehlt eine Datei oder lässt sie sich nicht abspielen,
+ * Hintergrundmusik (GDD 12.1): Warteschleifen-Stücke von Kevin MacLeod unter CC BY 4.0.
+ * Standard: alle Stücke im Wechsel in zufälliger Reihenfolge; in den Einstellungen lässt sich
+ * auch ein einzelnes Stück als Endlosschleife festlegen. Lässt sich keine Datei abspielen,
  * läuft eine selbst erzeugte Fahrstuhl-Melodie als Ersatz.
  */
 
@@ -96,6 +97,59 @@ export function isMusicTrackId(value: unknown): value is MusicTrackId {
 /** Das Stück zur Kennung; Unbekanntes ergibt das Standardstück. */
 export function musicTrack(id: unknown): MusicTrack {
   return TRACKS[isMusicTrackId(id) ? id : DEFAULT_MUSIC_TRACK_ID];
+}
+
+/** Einstellung „alle Stücke im Wechsel, zufällige Reihenfolge“. */
+export const MUSIC_SHUFFLE = 'shuffle';
+
+/** Musikauswahl: alle Stücke im Wechsel oder ein festes Stück in Dauerschleife. */
+export type MusicChoice = typeof MUSIC_SHUFFLE | MusicTrackId;
+
+export const DEFAULT_MUSIC_CHOICE: MusicChoice = MUSIC_SHUFFLE;
+
+export function isMusicChoice(value: unknown): value is MusicChoice {
+  return value === MUSIC_SHUFFLE || isMusicTrackId(value);
+}
+
+/**
+ * Zufällige Reihenfolge ohne Wiederholung: Jedes Stück kommt einmal dran, dann wird neu gemischt.
+ * Über die Grenze zweier Runden hinweg kommt dasselbe Stück nie zweimal hintereinander.
+ */
+export class ShufflePlaylist<T> {
+  private queue: T[] = [];
+  private last: T | null = null;
+
+  constructor(
+    private readonly items: readonly T[],
+    private readonly random: () => number,
+  ) {}
+
+  /** Das nächste Stück. */
+  next(): T {
+    if (this.queue.length === 0) this.queue = this.shuffled();
+    const item = this.queue.shift();
+    if (item === undefined) throw new Error('Leere Wiedergabeliste');
+    this.last = item;
+    return item;
+  }
+
+  /** Merkt ein Stück als gerade gespielt (z. B. beim Wechsel aus der Dauerschleife). */
+  markPlayed(item: T): void {
+    this.queue = this.queue.filter((i) => i !== item);
+    this.last = item;
+  }
+
+  private shuffled(): T[] {
+    const list = [...this.items];
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.min(Math.floor(this.random() * (i + 1)), i);
+      [list[i], list[j]] = [list[j] as T, list[i] as T];
+    }
+    if (list.length > 1 && list[0] === this.last) {
+      [list[0], list[list.length - 1]] = [list[list.length - 1] as T, list[0] as T];
+    }
+    return list;
+  }
 }
 
 /** Vollständige URL der Musikdatei oder null. */
@@ -347,13 +401,19 @@ export type MusicMode = 'idle' | 'file' | 'procedural';
 export interface MusicPlayerOptions {
   /** URL der Musikdatei, null = gleich die Ersatzmelodie. */
   readonly url: string | null;
+  /** Datei endlos wiederholen (Standard) oder nur einmal abspielen. */
+  readonly loop?: boolean;
+  /** Die Datei ist zu Ende gespielt (nur ohne Wiederholung). */
+  readonly onEnded?: () => void;
+  /** Die Datei lässt sich nicht abspielen. Ohne Angabe läuft stattdessen die Ersatzmelodie. */
+  readonly onError?: () => void;
   /** Erzeugt das Audio-Element (für Tests austauschbar). */
   readonly createElement?: (url: string) => HTMLAudioElement;
   /** Pause beim schrittweisen Rechnen der Ersatzmelodie. Standard: setTimeout. */
   readonly pause?: YieldFn;
 }
 
-/** Spielt die Musik als Loop mit Einblenden und Absenken (Ducking) während Modals. */
+/** Spielt ein Musikstück mit Einblenden und Absenken (Ducking) während Modals. */
 export class MusicPlayer {
   /** Was gerade läuft. 'procedural' = Ersatzmelodie, weil die Datei fehlt oder nicht abspielbar ist. */
   readonly mode = signal<MusicMode>('idle');
@@ -363,8 +423,9 @@ export class MusicPlayer {
   private element: HTMLAudioElement | null = null;
   private elementSource: MediaElementAudioSourceNode | null = null;
   private loopSource: AudioBufferSourceNode | null = null;
+  private loop: boolean;
   private started = false;
-  private fellBack = false;
+  private failed = false;
   private disposed = false;
 
   constructor(
@@ -372,6 +433,7 @@ export class MusicPlayer {
     output: AudioNode,
     private readonly options: MusicPlayerOptions,
   ) {
+    this.loop = options.loop ?? true;
     this.duck = ctx.createGain();
     this.fade = ctx.createGain();
     this.fade.gain.value = 0;
@@ -384,7 +446,13 @@ export class MusicPlayer {
     if (this.started) return;
     this.started = true;
     if (this.options.url) this.startFile(this.options.url);
-    else this.fallback();
+    else this.startMelody();
+  }
+
+  /** Schaltet die Wiederholung der Datei um, ohne das Stück neu zu starten. */
+  setLoop(loop: boolean): void {
+    this.loop = loop;
+    if (this.element) this.element.loop = loop;
   }
 
   /** Senkt die Musik ab (true) oder hebt sie wieder an (false). */
@@ -406,30 +474,40 @@ export class MusicPlayer {
     let el: HTMLAudioElement;
     try {
       el = this.options.createElement ? this.options.createElement(url) : new Audio(url);
-      el.loop = true;
+      el.loop = this.loop;
       el.preload = 'auto';
       this.elementSource = this.ctx.createMediaElementSource(el);
       this.elementSource.connect(this.fade);
     } catch {
-      this.fallback();
+      this.fail();
       return;
     }
     this.element = el;
-    el.addEventListener('error', () => this.fallback(), { once: true });
+    el.addEventListener('error', () => this.fail(), { once: true });
+    el.addEventListener('ended', () => {
+      if (this.failed || this.disposed || this.loop) return;
+      this.options.onEnded?.();
+    });
     el.play().then(
       () => {
-        if (this.fellBack || this.disposed) return;
+        if (this.failed || this.disposed) return;
         this.fadeIn();
         this.mode.value = 'file';
       },
-      () => this.fallback(),
+      () => this.fail(),
     );
   }
 
-  /** Wechselt auf die selbst erzeugte Warteschleife. */
-  private fallback(): void {
-    if (this.fellBack || this.disposed) return;
-    this.fellBack = true;
+  /** Die Datei spielt nicht: aufräumen und melden oder auf die Ersatzmelodie wechseln. */
+  private fail(): void {
+    if (this.failed || this.disposed) return;
+    this.failed = true;
+    this.releaseElement();
+    if (this.options.onError) this.options.onError();
+    else this.startMelody();
+  }
+
+  private releaseElement(): void {
     if (this.element) {
       this.element.pause();
       this.element.removeAttribute('src');
@@ -437,7 +515,10 @@ export class MusicPlayer {
     }
     this.elementSource?.disconnect();
     this.elementSource = null;
+  }
 
+  /** Spielt die selbst erzeugte Warteschleife (immer als Endlosschleife). */
+  private startMelody(): void {
     void renderElevatorLoopInSteps(LOOP_SAMPLE_RATE, this.options.pause).then((samples) => {
       if (this.disposed) return;
       const buffer = this.ctx.createBuffer(1, samples.length, LOOP_SAMPLE_RATE);
@@ -455,9 +536,9 @@ export class MusicPlayer {
 
   /** Hält alles an und gibt die Knoten frei. */
   dispose(): void {
+    if (this.disposed) return;
     this.disposed = true;
-    this.element?.pause();
-    this.elementSource?.disconnect();
+    this.releaseElement();
     this.loopSource?.stop();
     this.loopSource?.disconnect();
     this.fade.disconnect();

@@ -9,19 +9,23 @@ import {
   type CueSnapshot,
 } from '../src/audio/cues';
 import {
+  DEFAULT_MUSIC_CHOICE,
   DEFAULT_MUSIC_TRACK_ID,
   DUCK_LEVEL,
   elevatorLoopNotes,
+  isMusicChoice,
   isMusicTrackId,
   LOOP_BARS,
   LOOP_SAMPLE_RATE,
   LOOP_SECONDS,
+  MUSIC_SHUFFLE,
   MUSIC_TRACK_IDS,
   MUSIC_TRACKS,
   musicTrack,
   MusicPlayer,
   noteVoices,
   renderElevatorLoop,
+  ShufflePlaylist,
   trackUrl,
 } from '../src/audio/music';
 import {
@@ -154,6 +158,32 @@ class MemoryStorage {
   setItem(key: string, value: string): void {
     this.items.set(key, value);
   }
+}
+
+/** Attrappe für ein Audio-Element: merkt sich Ereignis-Empfänger und kann sie auslösen. */
+class FakeAudioElement {
+  loop = false;
+  preload = '';
+  readonly listeners = new Map<string, (() => void)[]>();
+  readonly play = vi.fn(() => this.playResult());
+  readonly pause = vi.fn();
+  readonly removeAttribute = vi.fn();
+  constructor(
+    readonly url: string,
+    private readonly playResult: () => Promise<void> = () => Promise.resolve(),
+  ) {}
+  addEventListener(type: string, listener: () => void): void {
+    this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
+  }
+  emit(type: string): void {
+    for (const listener of this.listeners.get(type) ?? []) listener();
+  }
+}
+
+/** Zahlenfolge als Zufall (wiederholt sich). */
+function sequence(...values: number[]): () => number {
+  let i = 0;
+  return () => values[i++ % values.length] ?? 0;
 }
 
 function peak(samples: Float32Array): number {
@@ -315,7 +345,7 @@ describe('Audio-Einstellungen', () => {
       musicVolume: 0.1,
       sfxVolume: 0.9,
       muted: true,
-      musicTrack: 'covert-affair' as const,
+      music: 'covert-affair' as const,
     };
     expect(saveAudioSettings(storage, s)).toBe(true);
     expect(storage.items.has(AUDIO_SETTINGS_KEY)).toBe(true);
@@ -331,7 +361,7 @@ describe('Audio-Einstellungen', () => {
       musicVolume: 1,
       sfxVolume: 0,
       muted: false,
-      musicTrack: DEFAULT_MUSIC_TRACK_ID,
+      music: DEFAULT_MUSIC_CHOICE,
     });
     const throwing = {
       getItem: () => {
@@ -345,25 +375,36 @@ describe('Audio-Einstellungen', () => {
     expect(saveAudioSettings(throwing, DEFAULT_AUDIO_SETTINGS)).toBe(false);
   });
 
-  it('Musikauswahl: bekannte Stücke bleiben, Unbekanntes wird zum Standard', () => {
-    expect(DEFAULT_AUDIO_SETTINGS.musicTrack).toBe('elevator');
-    expect(parseAudioSettings('{"musicTrack":"airport-lounge"}').musicTrack).toBe('airport-lounge');
-    expect(parseAudioSettings('{"musicTrack":"covert-affair"}').musicTrack).toBe('covert-affair');
+  it('Musikauswahl: Standard ist der Wechsel, feste Stücke bleiben, Unbekanntes wird zum Standard', () => {
+    expect(DEFAULT_MUSIC_CHOICE).toBe(MUSIC_SHUFFLE);
+    expect(DEFAULT_AUDIO_SETTINGS.music).toBe('shuffle');
+    expect(parseAudioSettings('{"music":"shuffle"}').music).toBe('shuffle');
+    expect(parseAudioSettings('{"music":"airport-lounge"}').music).toBe('airport-lounge');
+    // Ältere Einstellungen mit festem Stück behalten es.
+    expect(parseAudioSettings('{"musicTrack":"covert-affair"}').music).toBe('covert-affair');
+    expect(parseAudioSettings('{"musicTrack":"elevator"}').music).toBe('elevator');
+    // Die neue Angabe hat Vorrang vor der alten.
+    expect(parseAudioSettings('{"music":"shuffle","musicTrack":"elevator"}').music).toBe('shuffle');
+    expect(parseAudioSettings('{"music":"techno","musicTrack":"elevator"}').music).toBe('elevator');
     for (const raw of [
+      '{"music":"techno"}',
+      '{"music":3}',
       '{"musicTrack":"techno"}',
-      '{"musicTrack":3}',
       '{"musicTrack":null}',
       '{}',
     ]) {
-      expect(parseAudioSettings(raw).musicTrack).toBe('elevator');
+      expect(parseAudioSettings(raw).music).toBe('shuffle');
     }
     // Ältere Einstellungen ohne Musikauswahl behalten ihre Werte.
     expect(parseAudioSettings('{"musicVolume":0.2,"sfxVolume":0.4,"muted":true}')).toEqual({
       musicVolume: 0.2,
       sfxVolume: 0.4,
       muted: true,
-      musicTrack: 'elevator',
+      music: 'shuffle',
     });
+    expect(isMusicChoice('shuffle')).toBe(true);
+    expect(isMusicChoice('covert-affair')).toBe(true);
+    expect(isMusicChoice('zufall')).toBe(false);
   });
 
   it('Regler wirken quadratisch auf die Verstärkung', () => {
@@ -572,6 +613,96 @@ describe('Musik', () => {
   });
 });
 
+describe('Wiedergabeliste', () => {
+  it('spielt jedes Stück einmal je Runde, gemischt nach dem Zufall', () => {
+    const list = new ShufflePlaylist(['a', 'b', 'c', 'd'], sequence(0.1, 0.7, 0.4, 0.9, 0.2, 0.5));
+    for (let round = 0; round < 5; round++) {
+      const played = [list.next(), list.next(), list.next(), list.next()];
+      expect([...played].sort()).toEqual(['a', 'b', 'c', 'd']);
+    }
+  });
+
+  it('ist mit gleichem Zufall reproduzierbar und beginnt zufällig', () => {
+    const order = (random: () => number) => {
+      const list = new ShufflePlaylist(MUSIC_TRACK_IDS, random);
+      return [list.next(), list.next(), list.next()];
+    };
+    expect(order(sequence(0.3, 0.6))).toEqual(order(sequence(0.3, 0.6)));
+    const firsts = new Set([0, 0.25, 0.5, 0.75, 0.99].map((r) => order(() => r)[0]));
+    expect(firsts.size).toBeGreaterThan(1);
+  });
+
+  it('wiederholt über die Rundengrenze hinweg kein Stück direkt', () => {
+    for (const random of [() => 0, () => 0.5, () => 0.999, sequence(0.2, 0.8, 0.4)]) {
+      const list = new ShufflePlaylist(MUSIC_TRACK_IDS, random);
+      let last = list.next();
+      for (let i = 0; i < 60; i++) {
+        const next = list.next();
+        expect(next).not.toBe(last);
+        last = next;
+      }
+    }
+  });
+
+  it('merkt sich ein von außen gespieltes Stück', () => {
+    const list = new ShufflePlaylist(['a', 'b'], () => 0);
+    list.markPlayed('a');
+    expect(list.next()).toBe('b');
+    expect(list.next()).toBe('a');
+    const single = new ShufflePlaylist(['solo'], () => 0.5);
+    expect([single.next(), single.next()]).toEqual(['solo', 'solo']);
+  });
+});
+
+describe('MusicPlayer im Wechsel', () => {
+  it('spielt ohne Wiederholung einmal durch und meldet das Ende', async () => {
+    const element = new FakeAudioElement('./audio/da.mp3');
+    const onEnded = vi.fn();
+    const player = new MusicPlayer(asContext(new FakeContext()), new FakeNode() as never, {
+      url: element.url,
+      loop: false,
+      onEnded,
+      createElement: () => element as unknown as HTMLAudioElement,
+    });
+    player.start();
+    expect(element.loop).toBe(false);
+    await vi.waitFor(() => expect(player.mode.value).toBe('file'));
+    element.emit('ended');
+    expect(onEnded).toHaveBeenCalledTimes(1);
+
+    // In der Dauerschleife gibt es kein Ende; nach dem Freigeben auch nicht.
+    player.setLoop(true);
+    expect(element.loop).toBe(true);
+    element.emit('ended');
+    player.setLoop(false);
+    player.dispose();
+    element.emit('ended');
+    expect(onEnded).toHaveBeenCalledTimes(1);
+  });
+
+  it('meldet einen Fehler einmal, statt die Ersatzmelodie zu spielen', async () => {
+    const ctx = new FakeContext();
+    const element = new FakeAudioElement('./audio/fehlt.mp3', () =>
+      Promise.reject(new Error('404')),
+    );
+    const onError = vi.fn();
+    const player = new MusicPlayer(asContext(ctx), new FakeNode() as never, {
+      url: element.url,
+      loop: false,
+      onError,
+      createElement: () => element as unknown as HTMLAudioElement,
+    });
+    player.start();
+    element.emit('error');
+    await vi.waitFor(() => expect(onError).toHaveBeenCalled());
+    await Promise.resolve();
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(element.pause).toHaveBeenCalled();
+    expect(player.mode.value).toBe('idle');
+    expect(ctx.buffers).toHaveLength(0);
+  });
+});
+
 // --- Steuerung -------------------------------------------------------------------
 
 describe('AudioController', () => {
@@ -658,7 +789,7 @@ describe('AudioController', () => {
       musicVolume: 0.2,
       sfxVolume: 0.8,
       muted: true,
-      musicTrack: 'elevator',
+      music: 'shuffle',
     });
     const before = ctx.sources.length;
     expect(audio.play('stamp')).toBe(false);
@@ -667,52 +798,137 @@ describe('AudioController', () => {
     expect(audio.play('stamp')).toBe(true);
   });
 
-  it('wechselt das Musikstück, speichert die Wahl und spielt das neue sofort', async () => {
+  function musicSetup(settings: string | null, random: () => number, failing: string[] = []) {
     const storage = new MemoryStorage();
-    storage.setItem(AUDIO_SETTINGS_KEY, '{"musicTrack":"airport-lounge"}');
-    const elements: { url: string; pause: ReturnType<typeof vi.fn> }[] = [];
+    if (settings) storage.setItem(AUDIO_SETTINGS_KEY, settings);
+    const elements: FakeAudioElement[] = [];
     const audio = new AudioController({
       storage,
       createContext: () => asContext(new FakeContext()),
       musicUrl: (track) => `/amt/${track.file ?? ''}`,
       createMusicElement: (url) => {
-        const element = {
-          url,
-          loop: false,
-          preload: '',
-          addEventListener: vi.fn(),
-          play: vi.fn(() => Promise.resolve()),
-          pause: vi.fn(),
-          removeAttribute: vi.fn(),
-        };
+        const element = new FakeAudioElement(url, () =>
+          failing.some((f) => url.includes(f))
+            ? Promise.reject(new Error('404'))
+            : Promise.resolve(),
+        );
         elements.push(element);
         return element as unknown as HTMLAudioElement;
       },
       pause: () => new Promise<void>(() => undefined),
+      random,
     });
-    expect(audio.settings.value.musicTrack).toBe('airport-lounge');
+    const urls = () => elements.map((e) => e.url.replace('/amt/audio/', ''));
+    return { storage, audio, elements, urls };
+  }
+
+  it('spielt standardmäßig alle Stücke nacheinander in zufälliger Reihenfolge', async () => {
+    const { audio, elements, urls } = musicSetup(null, sequence(0.1, 0.8, 0.5, 0.3));
+    expect(audio.settings.value.music).toBe('shuffle');
+    audio.unlock();
+    expect(elements).toHaveLength(1);
+    expect(elements[0]?.loop).toBe(false);
+    await vi.waitFor(() => expect(audio.musicMode.value).toBe('file'));
+    expect(urls()[0]).toBe(musicTrack(audio.nowPlaying.value).file?.replace('audio/', ''));
+
+    // Jedes Stück läuft bis zum Ende, dann kommt das nächste.
+    for (let i = 1; i < 9; i++) {
+      elements.at(-1)?.emit('ended');
+      expect(elements).toHaveLength(i + 1);
+      expect(elements[i - 1]?.pause).toHaveBeenCalled();
+      await vi.waitFor(() => expect(audio.musicMode.value).toBe('file'));
+    }
+    const played = urls();
+    for (let round = 0; round < 3; round++) {
+      expect(new Set(played.slice(round * 3, round * 3 + 3)).size).toBe(3);
+    }
+    for (let i = 1; i < played.length; i++) expect(played[i]).not.toBe(played[i - 1]);
+  });
+
+  it('beginnt mit gleichem Zufall mit demselben Stück, mit anderem mit einem anderen', () => {
+    const first = (r: number) => {
+      const { audio, urls } = musicSetup(null, () => r);
+      audio.unlock();
+      return urls()[0];
+    };
+    expect(first(0.2)).toBe(first(0.2));
+    expect(new Set([0, 0.4, 0.9].map(first)).size).toBeGreaterThan(1);
+  });
+
+  it('überspringt nicht abspielbare Stücke, erst ohne jedes Stück kommt die Ersatzmelodie', async () => {
+    const some = musicSetup(null, () => 0, ['covert-affair', 'airport-lounge']);
+    some.audio.unlock();
+    await vi.waitFor(() => expect(some.audio.nowPlaying.value).toBe('elevator'));
+    expect(some.urls().at(-1)).toBe('local-forecast-elevator.mp3');
+
+    const none = musicSetup(null, () => 0.5, ['.mp3']);
+    none.audio.unlock();
+    await vi.waitFor(() => expect(none.elements).toHaveLength(3));
+    expect(new Set(none.urls()).size).toBe(3);
+    expect(none.audio.nowPlaying.value).toBeNull();
+    // Danach wird die Ersatzmelodie vorausgerechnet (bleibt hier in der Pause), kein weiterer Versuch.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(none.elements).toHaveLength(3);
+    expect(none.elements.every((e) => e.pause.mock.calls.length > 0)).toBe(true);
+  });
+
+  it('ein festes Stück läuft in Dauerschleife, alte Einstellungen behalten ihr Stück', async () => {
+    const { audio, elements, urls } = musicSetup('{"musicTrack":"airport-lounge"}', () => 0);
+    expect(audio.settings.value.music).toBe('airport-lounge');
+    audio.unlock();
+    expect(urls()).toEqual(['airport-lounge.mp3']);
+    expect(elements[0]?.loop).toBe(true);
+    await vi.waitFor(() => expect(audio.nowPlaying.value).toBe('airport-lounge'));
+  });
+
+  it('fällt bei einem festen, nicht abspielbaren Stück auf die Ersatzmelodie zurück', async () => {
+    const { audio, elements } = musicSetup('{"music":"covert-affair"}', () => 0, ['covert']);
+    audio.unlock();
+    await vi.waitFor(() => expect(elements[0]?.pause).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(elements).toHaveLength(1);
+    expect(audio.nowPlaying.value).toBeNull();
+  });
+
+  it('wechselt die Auswahl, speichert sie und startet nur neu, wenn nötig', async () => {
+    const { storage, audio, elements, urls } = musicSetup('{"music":"airport-lounge"}', () => 0);
 
     // Vor dem Entsperren nur merken, noch nichts laden.
-    audio.setMusicTrack('covert-affair');
+    audio.setMusicChoice('covert-affair');
     expect(elements).toHaveLength(0);
     audio.unlock();
-    expect(elements.map((e) => e.url)).toEqual(['/amt/audio/covert-affair.mp3']);
-    await vi.waitFor(() => expect(audio.musicMode.value).toBe('file'));
+    expect(urls()).toEqual(['covert-affair.mp3']);
+    await vi.waitFor(() => expect(audio.nowPlaying.value).toBe('covert-affair'));
 
-    audio.setMusicTrack('elevator');
-    expect(elements.map((e) => e.url)).toEqual([
-      '/amt/audio/covert-affair.mp3',
-      '/amt/audio/local-forecast-elevator.mp3',
-    ]);
+    // Anderes festes Stück: sofort wechseln.
+    audio.setMusicChoice('elevator');
+    expect(urls()).toEqual(['covert-affair.mp3', 'local-forecast-elevator.mp3']);
     expect(elements[0]?.pause).toHaveBeenCalled();
-    expect(JSON.parse(storage.getItem(AUDIO_SETTINGS_KEY) ?? '{}').musicTrack).toBe('elevator');
-    await vi.waitFor(() => expect(audio.musicMode.value).toBe('file'));
+    expect(JSON.parse(storage.getItem(AUDIO_SETTINGS_KEY) ?? '{}').music).toBe('elevator');
+    await vi.waitFor(() => expect(audio.nowPlaying.value).toBe('elevator'));
 
-    // Gleiches Stück oder Unbekanntes: kein Neustart.
-    audio.setMusicTrack('elevator');
-    audio.setMusicTrack('techno' as never);
+    // Gleiche Wahl oder Unbekanntes: nichts passiert.
+    audio.setMusicChoice('elevator');
+    audio.setMusicChoice('techno' as never);
     expect(elements).toHaveLength(2);
-    expect(audio.settings.value.musicTrack).toBe('elevator');
+    expect(audio.settings.value.music).toBe('elevator');
+
+    // Zu „alle im Wechsel“: das laufende Stück spielt zu Ende, dann kommt ein anderes.
+    audio.setMusicChoice('shuffle');
+    expect(elements).toHaveLength(2);
+    expect(elements[1]?.loop).toBe(false);
+    elements[1]?.emit('ended');
+    expect(elements).toHaveLength(3);
+    expect(urls()[2]).not.toBe('local-forecast-elevator.mp3');
+    await vi.waitFor(() => expect(audio.nowPlaying.value).not.toBeNull());
+
+    // Das gerade laufende Stück festlegen: kein Neustart, nur Dauerschleife.
+    const current = audio.nowPlaying.value;
+    if (!current) throw new Error('Es läuft nichts');
+    audio.setMusicChoice(current);
+    expect(elements).toHaveLength(3);
+    expect(elements[2]?.loop).toBe(true);
+    expect(JSON.parse(storage.getItem(AUDIO_SETTINGS_KEY) ?? '{}').music).toBe(current);
   });
 
   it('Einstellungsfenster raschelt und gibt sich beim Schließen wieder frei', () => {

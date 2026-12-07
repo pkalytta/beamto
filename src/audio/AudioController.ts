@@ -3,10 +3,14 @@ import type { GameController } from '../game';
 import type { GameState } from '../core/state';
 import { crackleChance, diffCues, takeSnapshot, varyRate, type CueSnapshot } from './cues';
 import {
-  isMusicTrackId,
+  isMusicChoice,
+  MUSIC_SHUFFLE,
+  MUSIC_TRACK_IDS,
   musicTrack,
   MusicPlayer,
+  ShufflePlaylist,
   trackUrl,
+  type MusicChoice,
   type MusicMode,
   type MusicTrack,
   type MusicTrackId,
@@ -32,7 +36,7 @@ export interface AudioControllerOptions {
   readonly createMusicElement?: (url: string) => HTMLAudioElement;
   /** Uhr in ms für die Drosselung. Standard: performance.now. */
   readonly now?: () => number;
-  /** Zufall für Knistern und Tonhöhen. Standard: Math.random. */
+  /** Zufall für Knistern, Tonhöhen und die Reihenfolge der Musik. Standard: Math.random. */
   readonly random?: () => number;
   /** Pause beim schrittweisen Vorausrechnen der Klänge. Standard: setTimeout. */
   readonly pause?: YieldFn;
@@ -67,6 +71,8 @@ export class AudioController {
   readonly unlocked = signal(false);
   /** Was als Musik läuft: Datei, Ersatzmelodie oder (noch) nichts. */
   readonly musicMode = signal<MusicMode>('idle');
+  /** Das Musikstück, das gerade als Datei läuft (null: noch nichts oder Ersatzmelodie). */
+  readonly nowPlaying = signal<MusicTrackId | null>(null);
 
   private readonly storage: SettingsStorage | null;
   private readonly createContext: () => AudioContext | null;
@@ -81,6 +87,9 @@ export class AudioController {
   private sfx: SfxPlayer | null = null;
   private music: MusicPlayer | null = null;
   private stopMusicMode: (() => void) | null = null;
+  private readonly playlist: ShufflePlaylist<MusicTrackId>;
+  /** Stücke, die im Wechsel nacheinander nicht abspielbar waren. */
+  private failedInRow = 0;
 
   /** Offene Fenster, die die Musik absenken (Einstellungen). */
   private openDialogs = 0;
@@ -93,6 +102,7 @@ export class AudioController {
     this.musicUrl = options.musicUrl ?? ((track) => trackUrl(track));
     this.now = options.now ?? (() => performance.now());
     this.random = options.random ?? Math.random;
+    this.playlist = new ShufflePlaylist(MUSIC_TRACK_IDS, this.random);
     this.settings.value = loadAudioSettings(this.storage);
   }
 
@@ -114,11 +124,25 @@ export class AudioController {
     this.setMuted(!this.settings.value.muted);
   }
 
-  /** Wählt die Warteschleifenmusik. Läuft schon Musik, wird sofort gewechselt. */
-  setMusicTrack(id: MusicTrackId): void {
-    if (!isMusicTrackId(id) || id === this.settings.value.musicTrack) return;
-    this.update({ musicTrack: id });
-    if (this.music) this.startMusic();
+  /**
+   * Wählt die Warteschleifenmusik: alle Stücke im Wechsel oder ein festes Stück.
+   * Läuft schon Musik, gilt die Wahl sofort. Läuft das gewählte Stück bereits, spielt es ohne
+   * Neustart weiter (beim Wechsel zu „alle Stücke“ bis zum Ende, dann folgt das nächste).
+   */
+  setMusicChoice(choice: MusicChoice): void {
+    if (!isMusicChoice(choice) || choice === this.settings.value.music) return;
+    this.update({ music: choice });
+    if (!this.music) return;
+    const playing = this.nowPlaying.value;
+    if (choice === MUSIC_SHUFFLE && playing) {
+      this.playlist.markPlayed(playing);
+      this.failedInRow = 0;
+      this.music.setLoop(false);
+    } else if (choice !== MUSIC_SHUFFLE && choice === playing) {
+      this.music.setLoop(true);
+    } else {
+      this.startMusic();
+    }
   }
 
   private update(patch: Partial<AudioSettings>): void {
@@ -167,13 +191,47 @@ export class AudioController {
     this.unlocked.value = true;
   }
 
-  /** Hält die laufende Musik an und startet das eingestellte Stück. */
+  /** Hält die laufende Musik an und startet die eingestellte Auswahl. */
   private startMusic(): void {
+    const choice = this.settings.value.music;
+    if (choice === MUSIC_SHUFFLE) {
+      this.failedInRow = 0;
+      this.playNext();
+      return;
+    }
+    const track = musicTrack(choice);
+    const url = this.musicUrl(track);
+    if (url) this.playMusic(track, url);
+    else this.playMusic(null, null);
+  }
+
+  /**
+   * Nächstes Stück im Wechsel. Lässt sich keins der Stücke abspielen,
+   * läuft die Ersatzmelodie in Dauerschleife.
+   */
+  private playNext(): void {
+    while (this.failedInRow < MUSIC_TRACK_IDS.length) {
+      const track = musicTrack(this.playlist.next());
+      const url = this.musicUrl(track);
+      if (url) {
+        this.playMusic(track, url);
+        return;
+      }
+      this.failedInRow++;
+    }
+    this.playMusic(null, null);
+  }
+
+  /** Spielt ein Stück (oder ohne Datei die Ersatzmelodie) und ersetzt die laufende Musik. */
+  private playMusic(track: MusicTrack | null, url: string | null): void {
     if (!this.ctx || !this.musicGain) return;
     this.stopMusicMode?.();
     this.music?.dispose();
     const music = new MusicPlayer(this.ctx, this.musicGain, {
-      url: this.musicUrl(musicTrack(this.settings.value.musicTrack)),
+      url,
+      loop: this.settings.value.music !== MUSIC_SHUFFLE,
+      onEnded: () => this.onTrackEnded(music),
+      onError: () => this.onTrackFailed(music),
       ...(this.options.pause ? { pause: this.options.pause } : {}),
       ...(this.options.createMusicElement
         ? { createElement: this.options.createMusicElement }
@@ -182,9 +240,28 @@ export class AudioController {
     this.music = music;
     this.stopMusicMode = music.mode.subscribe((mode) => {
       this.musicMode.value = mode;
+      this.nowPlaying.value = mode === 'file' && track ? track.id : null;
+      if (mode === 'file') this.failedInRow = 0;
     });
     music.start();
     this.updateDuck();
+  }
+
+  private onTrackEnded(player: MusicPlayer): void {
+    if (player !== this.music) return;
+    if (this.settings.value.music === MUSIC_SHUFFLE) this.playNext();
+    else this.startMusic();
+  }
+
+  /** Datei spielt nicht: im Wechsel das nächste Stück versuchen, sonst die Ersatzmelodie. */
+  private onTrackFailed(player: MusicPlayer): void {
+    if (player !== this.music) return;
+    if (this.settings.value.music === MUSIC_SHUFFLE) {
+      this.failedInRow++;
+      this.playNext();
+    } else {
+      this.playMusic(null, null);
+    }
   }
 
   /** Spielt einen Effekt, sofern entsperrt, nicht stumm und nicht gedrosselt. */

@@ -3,7 +3,7 @@
  * damit Export, Import und „Behörde auflösen“ die Lautstärke nicht anfassen.
  */
 
-import { DEFAULT_MUSIC_TRACK_ID, isMusicTrackId, type MusicTrackId } from './music';
+import { DEFAULT_MUSIC_CHOICE, isMusicChoice, isMusicTrackId, type MusicChoice } from './music';
 
 export const AUDIO_SETTINGS_KEY = 'amt-fuer-mittelabfluss/audio';
 
@@ -13,8 +13,8 @@ export interface AudioSettings {
   /** Lautstärke der Effekte (0 bis 1). */
   readonly sfxVolume: number;
   readonly muted: boolean;
-  /** Gewählte Warteschleifenmusik. */
-  readonly musicTrack: MusicTrackId;
+  /** Warteschleifenmusik: alle Stücke im Wechsel ('shuffle') oder ein festes Stück. */
+  readonly music: MusicChoice;
 }
 
 /** Standard: leise (GDD 12.1). */
@@ -22,7 +22,7 @@ export const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
   musicVolume: 0.3,
   sfxVolume: 0.5,
   muted: false,
-  musicTrack: DEFAULT_MUSIC_TRACK_ID,
+  music: DEFAULT_MUSIC_CHOICE,
 };
 
 export interface SettingsStorage {
@@ -51,8 +51,18 @@ export function parseAudioSettings(raw: string | null): AudioSettings {
     musicVolume: clamp01(d.musicVolume, DEFAULT_AUDIO_SETTINGS.musicVolume),
     sfxVolume: clamp01(d.sfxVolume, DEFAULT_AUDIO_SETTINGS.sfxVolume),
     muted: typeof d.muted === 'boolean' ? d.muted : DEFAULT_AUDIO_SETTINGS.muted,
-    musicTrack: isMusicTrackId(d.musicTrack) ? d.musicTrack : DEFAULT_AUDIO_SETTINGS.musicTrack,
+    music: parseMusicChoice(d),
   };
+}
+
+/**
+ * Musikauswahl lesen. Ältere Einstellungen kannten nur ein festes Stück (`musicTrack`):
+ * Das bleibt gewählt. Fehlt die Angabe, laufen alle Stücke im Wechsel.
+ */
+function parseMusicChoice(d: Record<string, unknown>): MusicChoice {
+  if (isMusicChoice(d.music)) return d.music;
+  if (isMusicTrackId(d.musicTrack)) return d.musicTrack;
+  return DEFAULT_AUDIO_SETTINGS.music;
 }
 
 export function loadAudioSettings(storage: SettingsStorage | null): AudioSettings {
