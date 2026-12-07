@@ -1,6 +1,7 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { audio as defaultAudio, type AudioController } from '../audio/AudioController';
-import { MUSIC_TRACKS } from '../audio/music';
+import { MUSIC_SHUFFLE, MUSIC_TRACKS, musicTrack, type MusicChoice } from '../audio/music';
 import type { GameController } from '../game';
 
 type Notice = { kind: 'ok' | 'error'; text: string } | null;
@@ -323,22 +324,27 @@ function AudioTab({ audio }: { audio: AudioController }) {
       </fieldset>
       <fieldset class="bevel-inset flex flex-col gap-2 p-2">
         <legend class="px-1">Warteschleifenmusik</legend>
+        <MusicOption
+          choice={MUSIC_SHUFFLE}
+          selected={s.music}
+          onSelect={(c) => audio.setMusicChoice(c)}
+        >
+          <span class="flex-1">Alle Stücke im Wechsel (zufällig)</span>
+        </MusicOption>
         {MUSIC_TRACKS.map((track) => (
-          <label key={track.id} class="flex flex-wrap items-center gap-x-2">
-            <input
-              type="radio"
-              name="music-track"
-              value={track.id}
-              class="bevel-inset h-4 w-4 shrink-0 appearance-none bg-white checked:bg-pc-title"
-              checked={s.musicTrack === track.id}
-              onChange={() => audio.setMusicTrack(track.id)}
-            />
+          <MusicOption
+            key={track.id}
+            choice={track.id}
+            selected={s.music}
+            onSelect={(c) => audio.setMusicChoice(c)}
+          >
             <span class="flex-1">„{track.title}“</span>
             <span class="text-pc-dark">
               {track.description}, {track.duration}
             </span>
-          </label>
+          </MusicOption>
         ))}
+        <NowPlaying audio={audio} />
       </fieldset>
       <p class="text-base leading-5 text-pc-dark">
         {audio.unlocked.value
@@ -346,6 +352,44 @@ function AudioTab({ audio }: { audio: AudioController }) {
           : 'Der Ton startet mit der ersten Eingabe (Vorgabe des Browsers).'}
       </p>
     </>
+  );
+}
+
+function MusicOption({
+  choice,
+  selected,
+  onSelect,
+  children,
+}: {
+  choice: MusicChoice;
+  selected: MusicChoice;
+  onSelect: (choice: MusicChoice) => void;
+  children: ComponentChildren;
+}) {
+  return (
+    <label class="flex flex-wrap items-center gap-x-2">
+      <input
+        type="radio"
+        name="music-track"
+        value={choice}
+        class="bevel-inset h-4 w-4 shrink-0 appearance-none bg-white checked:bg-pc-title"
+        checked={selected === choice}
+        onChange={() => onSelect(choice)}
+      />
+      {children}
+    </label>
+  );
+}
+
+/** Zeigt, welches Stück gerade dudelt. */
+function NowPlaying({ audio }: { audio: AudioController }) {
+  const playing = audio.nowPlaying.value;
+  const mode = audio.musicMode.value;
+  if (!playing && mode !== 'procedural') return null;
+  return (
+    <p class="border-t-2 border-pc-shadow pt-2 text-base leading-5 text-pc-dark">
+      Läuft gerade: {playing ? `„${musicTrack(playing).title}“` : 'Ersatz-Warteschleife'}
+    </p>
   );
 }
 

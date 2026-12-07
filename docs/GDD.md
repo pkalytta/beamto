@@ -748,10 +748,11 @@ Der erste Entwurf aus Stitch (Hauptbildschirm) liegt unter [`docs/stitch/`](stit
   werden später schrittweise durch handgepixelte Sprites ersetzt, sobald sich der Stil gefestigt hat.
 - **Soundeffekte:** kurze, selbst erzeugte Effekte (z. B. mit jsfxr): Ofen-Knistern, Stempel-Wumms, Faxgerät,
   Rechnungshof-Gong, Kasse leer.
-- **Musik:** eine dudelige Behörden- und Warteschleifenmusik als Loop, von **Kevin MacLeod (incompetech.com)**. Die
+- **Musik:** dudelige Behörden- und Warteschleifenmusik von **Kevin MacLeod (incompetech.com)**. Die
   Stücke stehen unter **CC BY 4.0**; Pflicht ist eine Namensnennung mit Titel, Autor, Quelle und Lizenz (im Spiel unter
-  „Dienstvorschrift → Mitwirkende“ und in der README). Zur Wahl stehen „Local Forecast - Elevator“ (Standard),
-  „Airport Lounge“ und „Covert Affair“.
+  „Dienstvorschrift → Mitwirkende“ und in der README). Im Spiel sind „Local Forecast - Elevator“, „Airport Lounge“ und
+  „Covert Affair“. Standard: alle Stücke im Wechsel in zufälliger Reihenfolge (jedes einmal, dann neu gemischt, nie
+  zweimal hintereinander); alternativ läuft ein festgelegtes Stück in Dauerschleife.
 - Lautstärke für Musik und Effekte getrennt einstellbar, standardmäßig leise; beim ersten Start stumm, bis man klickt
   (Autoplay-Regeln der Browser).
 

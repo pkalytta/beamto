@@ -4,10 +4,35 @@ Ein Beamten-Simulator als Idle-Game im Browser. Du fängst als Referent:in im fi
 **Bundesamt für Mittelabfluss** an, und dein Budget muss bis zum 31.12. weg.
 Isometrische Pixel-Grafik, bissige Politsatire, Behördendeutsch.
 
-**Stand:** Meilenstein M0 (Projekt-Setup) ist fertig. Rang 1 ist rudimentär spielbar:
-Geldscheine verbrennen, Kanäle kaufen und genehmigen, Jahresabschluss mit neuem Haushaltsansatz.
+**Stand:** Rang 1 (Referent:in) ist komplett spielbar (Meilensteine M0 bis M7, siehe
+[GDD, Abschnitt 13](docs/GDD.md#13-umfang-und-meilensteine)). In Arbeit ist M8: Beförderung und Organigramm.
 
-![Stand M0](docs/screenshots/m0-desktop.png)
+<img src="docs/screenshots/mobile-iphone13-kanaele.png" alt="Dienstzimmer und Ausgabenkanäle auf dem Smartphone" width="300">
+
+## Was es schon gibt
+
+- **Haushaltsjahr in 12 Minuten:** Jeder Monat dauert eine Minute. Am 31.12. folgt der Jahresabschluss mit
+  Mittelabflussquote und neuem Haushaltsansatz. Wer alles ausgibt, bekommt mehr; ein Haushaltsrest wird gekürzt.
+  Die **Bedarfsanmeldung** sorgt dafür, dass der Ansatz mit der Behörde wächst. Ist die Kasse leer, herrscht
+  Haushaltssperre.
+- **Geldscheine verbrennen** per Stempel oder Klick auf den Ofen.
+- **8 Ausgabenkanäle** vom Papierkorb-Feuer bis zu ungenutzten Software-Lizenzen. Jeder Kauf zählt schon als Abfluss.
+  Die Sachbearbeitung erzeugt **Vorgänge**; jeder Kauf braucht einen **Vergabevermerk** (Vorgänge je 150 €), große
+  Kanäle zusätzlich eine einmalige **Genehmigung**.
+- **Dezemberfieber:** Im Dezember verbrennen alle Kanäle doppelt so schnell.
+- **Gegenkräfte:** Skandal-Meter mit Presse-Stufen und **Untersuchungsausschuss** (samt Erinnerungslücke),
+  Gegenmaßnahmen (Gutachten, Arbeitskreis), **Rechnungshof-Prüfungen** als amtliches Schreiben mit Frist,
+  **Effizienz-Unfälle**, bei denen ein Kanal versehentlich spart, und der **Fördermittelbescheid** mit Abfluss-Rausch,
+  Zusatzmitteln oder Vorgängen. **Sondermittel** gibt es, wenn die Kasse fast leer ist (gegen Vorgänge und etwas Skandal).
+- **Anträge & Upgrades:** 18 dauerhafte Verbesserungen für Rang 1.
+- **Verdienstorden** (19 Erfolge, jeder bringt +1 % Verbrennung) und die **Personalakte** mit Statistik.
+- **Einarbeitungs-Mappe** als kurzes Tutorial für die ersten Schritte.
+- **Eilmeldungen-Ticker** mit über 180 Vorlagen, die auf das Spielgeschehen reagieren.
+- **Dienstschluss:** Offline läuft das Amt mit 25 % weiter (bis zu 8 h), Bericht bei der Rückkehr.
+- **Speichern** automatisch alle 30 Sekunden und beim Verlassen der Seite, dazu **Export und Import** als Code.
+- **Mobil:** Szene oben fest, Reiterleiste unten (Kanäle, Haushalt, Presse, Akte).
+- **Ton:** selbst erzeugte Soundeffekte und Warteschleifenmusik. Standard: alle Stücke im Wechsel in zufälliger
+  Reihenfolge; ein einzelnes Stück lässt sich auch festlegen.
 
 ## Entwicklung
 
@@ -22,32 +47,54 @@ npm run dev
 ```
 
 Dann http://localhost:5173 öffnen. Im Dev-Server steht der Spielzustand zum Ausprobieren als `window.game` in der Browser-Konsole bereit,
-z. B. `game.state.elapsedInYear = 11 * 60` springt in den Dezember.
+z. B. `game.state.elapsedInYear = 11 * 60` springt in den Dezember. Der Ton steckt in `window.audio`.
 
-| Befehl            | Zweck                                                                   |
-| ----------------- | ----------------------------------------------------------------------- |
-| `npm run dev`     | Dev-Server mit Hot Reload                                               |
-| `npm test`        | Unit-Tests (Vitest) für den Spielkern                                   |
-| `npm run lint`    | ESLint                                                                  |
-| `npm run format`  | Prettier                                                                |
-| `npm run check`   | Alles, was die CI prüft                                                 |
-| `npm run build`   | Produktions-Build nach `dist/`                                          |
-| `npm run preview` | Produktions-Build lokal ansehen                                         |
-| `npm run sim`     | Balancing-Simulation mit Bots (siehe [BALANCING.md](docs/BALANCING.md)) |
+| Befehl              | Zweck                                                      |
+| ------------------- | ---------------------------------------------------------- |
+| `npm run dev`       | Dev-Server mit Hot Reload                                  |
+| `npm test`          | Unit-Tests (Vitest)                                        |
+| `npm run lint`      | ESLint                                                     |
+| `npm run format`    | Prettier                                                   |
+| `npm run typecheck` | TypeScript für Spiel und Skripte                           |
+| `npm run check`     | Alles, was die CI prüft: Lint, Format, Typen, Tests        |
+| `npm run build`     | Produktions-Build nach `dist/`                             |
+| `npm run preview`   | Produktions-Build lokal ansehen                            |
+| `npm run sim`       | Balancing-Simulation mit Bots (`idle`, `greedy`, `active`) |
+
+### Balancing-Simulation
+
+Die Bots spielen ganze Haushaltsjahre durch den echten Spielkern, deterministisch je Seed. Details und Ergebnisse
+stehen in [BALANCING.md](docs/BALANCING.md).
+
+```bash
+npm run sim                                    # 3 Strategien × Seeds 1–3 × 6 Jahre
+npm run sim -- --seeds 7 --summary             # nur die Median-Tabelle über Seeds 1–7
+npm run sim -- --set BALANCE.eurosPerFile=200  # Konstante nur für diesen Lauf ändern
+npm run sim -- --what-if unitRetention=0.8     # Regel, die es im Kern (noch) nicht gibt
+npm run sim -- --preset alt                    # alte Konstanten zum Vergleich
+npm run sim -- --markdown                      # Tabellen für die Doku
+```
+
+`--set`, `--what-if` und `--preset` ändern nur den laufenden Prozess, nie `src/`.
 
 ## Aufbau
 
 ```
 src/
+├─ core/      Spielkern: Zustand, Kalender, Wirtschaft, Ereignisse, Skandal, Speichern, Offline
+│             (rein und deterministisch, seedbarer Zufall, ohne Phaser und ohne DOM)
 ├─ content/   Spielinhalte und Balancing-Werte (Daten, keine Logik)
-├─ core/      Spielkern: Zustand, Kalender, Wirtschaft, Simulation, Zahlenformat (ohne Phaser, ohne DOM)
-├─ scene/     Phaser: isometrische Szene
-├─ ui/        Preact: Panels, Formulare, Modals
+├─ scene/     Phaser: isometrisches Dienstzimmer
+├─ ui/        Preact: Panels, Formulare, Modals, mobile Reiter
 ├─ audio/     Soundeffekte (Mini-Synth), Musik und Audio-Steuerung
 ├─ styles/    Tailwind mit den Design-Tokens aus Stitch
-├─ game.ts    Verbindet Kern, Szene und UI
+├─ game.ts    Verbindet Kern, Szene und UI (Spielschleife, Autosave)
 └─ main.tsx   Einstiegspunkt
+scripts/
+├─ sim.ts     Balancing-Simulation (Kommandozeile)
+└─ sim/       Bots, Presets, Überschreiben von Konstanten
 tests/        Vitest
+public/audio/ Musikdateien
 ```
 
 Der Spielkern darf weder Phaser noch Preact importieren. ESLint prüft das.
@@ -66,12 +113,14 @@ Pushes auf `main` werden per GitHub Actions auf GitHub Pages veröffentlicht
 - „Airport Lounge“ ([incompetech.com](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100806))
 - „Covert Affair“ ([incompetech.com](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100795))
 
-Im Spiel steht die Namensnennung unter „Dienstvorschrift → Mitwirkende“. Das Stück lässt sich in der
-Systemsteuerung unter „Audio → Warteschleifenmusik“ wählen (Standard: „Local Forecast - Elevator“).
+Im Spiel steht die Namensnennung unter „Dienstvorschrift → Mitwirkende“. In der Systemsteuerung unter
+„Audio → Warteschleifenmusik“ laufen standardmäßig alle Stücke im Wechsel (zufällige Reihenfolge, jedes Stück einmal,
+dann neu gemischt); alternativ läuft ein festgelegtes Stück in Dauerschleife.
 
 Die Musikdateien liegen unter `public/audio/` (`local-forecast-elevator.mp3`, `airport-lounge.mp3`,
 `covert-affair.mp3`; Mono, 64 kbit/s). Pfade, Titel und Quellen stehen in `src/audio/music.ts`
-(`MUSIC_TRACKS`). Fehlt eine Datei, spielt das Spiel eine selbst erzeugte Ersatz-Warteschleife.
+(`MUSIC_TRACKS`). Lässt sich ein Stück nicht abspielen, kommt das nächste; geht keins, spielt das Spiel eine selbst
+erzeugte Ersatz-Warteschleife.
 
 **Soundeffekte:** selbst erzeugt im Browser mit einem kleinen Synthesizer nach dem Vorbild von jsfxr
 (`src/audio/synth.ts`, `src/audio/sfx.ts`).
@@ -83,10 +132,16 @@ Die Musikdateien liegen unter `public/audio/` (`local-forecast-elevator.mp3`, `a
 Ton gibt es erst nach dem ersten Klick oder Tastendruck (Autoplay-Regeln der Browser). Lautstärke für Musik und
 Effekte, Musikauswahl sowie Stummschaltung stehen in der Systemsteuerung unter „Audio“ und werden getrennt vom Spielstand gespeichert.
 
+## Satire
+
+Alle Behörden, Figuren, Orte und Schlagzeilen sind erfunden. Das Spiel nennt keine echten Personen, keine echten
+Parteien und keine Hoheitszeichen (Leitplanken in [GDD, Abschnitt 1.2](docs/GDD.md#12-satire-leitplanken)).
+
 ## Dokumentation
 
-- [Game Design Document](docs/GDD.md): Spielprinzip, Ressourcen, Inhalte, Karriere, Organigramm
+- [Game Design Document](docs/GDD.md): Spielprinzip, Ressourcen, Inhalte, Karriere, Organigramm, Meilensteine
 - [Technisches Konzept](docs/TECH.md): Stack, Architektur, Projektstruktur
-- [Balancing](docs/BALANCING.md): Bot-Simulation, Befunde und Vorschläge für Rang 1
+- [Balancing](docs/BALANCING.md): Bot-Simulation, Befunde und übernommene Werte für Rang 1
 - [UI-Briefing für Google Stitch](docs/STITCH.md): Design-System und Prompts
 - [Stitch-Exporte](docs/stitch/): Entwürfe aus Stitch
+- [Screenshots](docs/screenshots/)
