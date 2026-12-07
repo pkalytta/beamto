@@ -452,7 +452,9 @@ function FirmCard({ game, firm }: { game: GameController; firm: ConsultingFirmDe
       class={`paper flex flex-col p-2 font-body ${running ? 'opacity-70' : ''}`}
       data-firm={firm.id}
     >
-      <p class="font-display text-base leading-5">{firm.name}</p>
+      <p class="font-display text-base leading-5">
+        <Digits text={firm.name} />
+      </p>
       <p class="mb-1 text-sm leading-4 text-pc-dark italic">
         <Digits text={firm.tagline} class="font-pc text-base leading-3" />
       </p>

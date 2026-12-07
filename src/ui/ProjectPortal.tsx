@@ -614,7 +614,9 @@ function VendorDialog({
 function VendorCard({ vendor, onPick }: { vendor: VendorDef; onPick: () => void }) {
   return (
     <li class="paper flex flex-col p-2" data-vendor={vendor.id}>
-      <p class="font-display text-base leading-5">{vendor.name}</p>
+      <p class="font-display text-base leading-5">
+        <Digits text={vendor.name} />
+      </p>
       <p class="mb-1 text-sm leading-4 text-pc-dark italic">
         <Digits text={vendor.tagline} class="font-pc text-base leading-3" />
       </p>

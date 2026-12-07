@@ -3,6 +3,7 @@ import { formatMoney, formatNumber } from '../core/format';
 import { canBuyUpgrade, describeEffect, listUpgrades, type UpgradeResult } from '../core/upgrades';
 import type { GameController } from '../game';
 import { HelpTip } from './HelpTip';
+import { Digits } from './Digits';
 
 const REASONS: Partial<Record<UpgradeResult, string>> = {
   'too-expensive': 'Kassenbestand reicht nicht',
@@ -91,7 +92,9 @@ function UpgradeForm({ game, id, tilt }: { game: GameController; id: UpgradeId; 
       </p>
       <h3 class="mt-1 leading-5">
         <span class="block text-sm">Antrag auf</span>
-        <span class="font-display text-base">{def.name}</span>
+        <span class="font-display text-base">
+          <Digits text={def.name} />
+        </span>
       </h3>
       <p class="mt-1 text-sm opacity-80">{def.flavor}</p>
 

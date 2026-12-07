@@ -252,7 +252,9 @@ export function NodeCard({
         aria-hidden="true"
       />
       <header class="flex items-start justify-between gap-2">
-        <h3 class="font-display text-base leading-5">{def.name}</h3>
+        <h3 class="font-display text-base leading-5">
+          <Digits text={def.name} />
+        </h3>
         <span
           class="flex shrink-0 items-center gap-1 border-2 border-ink bg-ember px-1 font-pc text-xl leading-5 text-ink tabular-nums"
           title={`Kosten: ${def.cost} ${seilschaftenWord(def.cost)}`}

@@ -4,6 +4,7 @@ import { ORDER_BONUS } from '../content/balance';
 import { formatPercent } from '../core/format';
 import type { GameController } from '../game';
 import { OrderMedal } from './medals';
+import { Digits } from './Digits';
 
 /** So lange bleibt ein Toast „Verliehen“ stehen. */
 const TOAST_MS = 5000;
@@ -33,7 +34,9 @@ export function OrderToast({ game }: { game: GameController }) {
         <OrderMedal order={order} class="h-[75px] w-12 shrink-0" />
         <span class="min-w-0">
           <span class="block text-sm text-ink-blue">{ORDER_TIER_NAMES[order.tier]}</span>
-          <span class="block font-display text-base leading-5">{order.name}</span>
+          <span class="block font-display text-base leading-5">
+            <Digits text={order.name} />
+          </span>
           <span class="mt-1 block text-sm leading-4">{order.flavor}</span>
           <span class="mt-1 block font-pc text-base leading-4 text-stamp-green">
             +{formatPercent(ORDER_BONUS.ratePerOrder, 0)} auf alle Raten

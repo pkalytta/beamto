@@ -109,7 +109,9 @@ function ChannelRow({
       {selected && <SelectedMarker />}
       <div class="min-w-0">
         <div class="flex flex-wrap items-center gap-1">
-          <span class="font-display text-base leading-5">{def.name}</span>
+          <span class="font-display text-base leading-5">
+            <Digits text={def.name} />
+          </span>
           {owned > 0 && (
             <span class="border border-ink bg-folder-beige px-1 font-pc text-xl leading-5 tabular-nums">
               ×{owned}
