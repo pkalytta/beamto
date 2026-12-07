@@ -108,17 +108,19 @@ Der eigene **Verantwortungsbereich im Bundeshaushalt** wächst mit dem Rang. Das
 | **Mittelabflussquote** | Mittelabfluss ÷ Haushaltsansatz |
 | **Haushaltsrest** | Was am 31.12. übrig ist. Er verfällt und gilt als Schande. |
 
-**Budgetformel (erster Entwurf, wird noch gebalanced):**
+**Budgetformel (nach der ersten Balancing-Runde, siehe [BALANCING.md](BALANCING.md)):**
 
-- Quote ≥ 100 %: `Ansatz_neu = Mittelabfluss × 1,25`
-- Quote < 100 %: `Ansatz_neu = Ansatz_alt × Quote × 0,9`, also eine gekürzte Zuweisung. Das Finanzministerium lobt die „Sparsamkeit“, was im Spiel eine Strafe ist.
+- Quote ≥ 100 %: `Ansatz_neu = Mittelabfluss × 2`. Ein Rest unter 1 € gilt als vollständig abgeflossen.
+- Quote < 100 %: `Ansatz_neu = max(Mittelabfluss, Ansatz_alt × 0,5)`, also eine Kürzung um den Haushaltsrest, höchstens
+  um die Hälfte. Das Finanzministerium lobt die „Sparsamkeit“, was im Spiel eine Strafe ist.
+- Jede Rüge des Rechnungshofs kürzt den neuen Ansatz zusätzlich um 5 %.
 
 **Kasse leer vor Jahresende** (also Haushaltssperre):
 
 - Die Kanäle stehen still. Die Beamten spielen Solitär.
 - Man kann **Sondermittel beantragen** (haushaltsrechtlich überplanmäßige Ausgaben, in späteren Rängen ein
   **Nachtragshaushalt**). Der Stempel erscheint, sobald die Kasse unter 2 % des Ansatzes fällt, und ersetzt dann den
-  Verbrennen-Knopf. Das kostet Vorgänge (jedes Mal ×1,5 teurer), erhöht den Skandal um 10 % und bringt +20 % Budget. Weil der Mittelabfluss dadurch über 100 % steigt, wächst auch der nächste Ansatz.
+  Verbrennen-Knopf. Das kostet Vorgänge (jedes Mal ×1,5 teurer), erhöht den Skandal um 10 % und bringt +10 % Budget. Weil der Mittelabfluss dadurch über 100 % steigt, wächst auch der nächste Ansatz.
 
 Damit entsteht die zentrale Spannung: Die Verbrennungsleistung (€/s) muss mit dem jedes Jahr
 wachsenden Budget mithalten, ohne dass der Skandal explodiert.
@@ -164,6 +166,10 @@ Wird als amtliches Formular angezeigt:
 **Wichtig:** Jeder Kauf zählt als Ausgabe. Einen neuen Kanonenofen zu kaufen ist also bereits Verschwendung.
 Investitionen werden doppelt belohnt.
 
+**Vergabevermerk:** Damit man das Budget nicht am 1. Januar „wegkaufen“ kann, kostet jeder Kauf zusätzlich
+**1 Vorgang je angefangene 250 €** Kaufpreis. Vorgänge sind damit der Engpass beim Ausbau. Zum Jahreswechsel werden
+Akten ausgesondert: **Höchstens 20 Vorgänge** gehen ins neue Jahr.
+
 ---
 
 ## 4. Ausgabenkanäle (die „Generatoren“)
@@ -180,22 +186,22 @@ Jeder Kanal hat:
 ### 4.1 Rang 1: Referent:in (MVP, mit Startwerten)
 
 Verantwortungsbereich „Titel 526 01“. Schauplatz ist das eigene **Dienstzimmer** im BAMA in Bonn, mit Innenhof und Teeküche.
-Startbudget im Jahr 1: **25.000 €**
+Startbudget im Jahr 1: **35.000 €**
 
 | Kanal | Kat. | Preis | €/s | Sichtb. | Genehm. | Gag / Optik |
 |---|---|---|---|---|---|---|
-| **Geldschein verbrennen** (Klick) | – | – | 10 €/Klick | hoch | – | Ein Schein flattert in den Ofen. Upgrades: 20er → 50er → 100er → 500er („Sonderanfertigung“) |
-| **Papierkorb-Feuer** | Büro | 50 € | 2 | hoch | – | Der Rauchmelder ist seit 2014 „in Beschaffung“ |
-| **Kanonenofen im Dienstzimmer** | Büro | 400 € | 12 | mittel | – | Steht neben dem Faxgerät |
-| **Bürosachbearbeitung (A6)** | Personal | 900 € | 15 | niedrig | – | Erzeugt +0,2 Vorgänge/s. Tasse mit Aufschrift „Ich bin nicht zuständig“ |
-| **Dienstreise Bonn–Berlin** | Reisen | 1.500 € | 30 | niedrig | – | Für eine 20-minütige Besprechung, 1. Klasse, mit Übernachtung |
-| **Fortbildung im Tagungshotel** | Personal | 6.000 € | 90 | mittel | – | „Resilienz im Homeoffice“, am See, drei Tage |
-| **Gutachten (klein)** | Beratung | 25.000 € | 300 | niedrig | 50 📁 | Ergebnis: „Weiterer Untersuchungsbedarf“ |
-| **Fachtagung „Verwaltung 2040“** | Öffentl. | 100.000 € | 1.000 | mittel | 200 📁 | Catering, Moderation, Graphic Recording, 14 Teilnehmende |
-| **Software-Lizenzen (ungenutzt)** | IT | 400.000 € | 4.000 | niedrig | 500 📁 | 300 Lizenzen für 12 Mitarbeitende |
+| **Geldschein verbrennen** (Klick) | – | – | 5 €/Klick | hoch | – | Ein Schein flattert in den Ofen. Upgrades: 20er → 50er → 100er → 500er („Sonderanfertigung“) |
+| **Papierkorb-Feuer** | Büro | 50 € | 0,2 | hoch | – | Der Rauchmelder ist seit 2014 „in Beschaffung“ |
+| **Kanonenofen im Dienstzimmer** | Büro | 400 € | 1,2 | mittel | – | Steht neben dem Faxgerät |
+| **Bürosachbearbeitung (A6)** | Personal | 900 € | 1,5 | niedrig | – | Erzeugt +0,05 Vorgänge/s. Tasse mit Aufschrift „Ich bin nicht zuständig“ |
+| **Dienstreise Bonn–Berlin** | Reisen | 1.500 € | 3 | niedrig | – | Für eine 20-minütige Besprechung, 1. Klasse, mit Übernachtung |
+| **Fortbildung im Tagungshotel** | Personal | 6.000 € | 9 | mittel | – | „Resilienz im Homeoffice“, am See, drei Tage |
+| **Gutachten (klein)** | Beratung | 25.000 € | 30 | niedrig | 50 📁 | Ergebnis: „Weiterer Untersuchungsbedarf“ |
+| **Fachtagung „Verwaltung 2040“** | Öffentl. | 100.000 € | 100 | mittel | 200 📁 | Catering, Moderation, Graphic Recording, 14 Teilnehmende |
+| **Software-Lizenzen (ungenutzt)** | IT | 400.000 € | 400 | niedrig | 500 📁 | 300 Lizenzen für 12 Mitarbeitende |
 
 In Rang 1 gibt es noch **kein Organigramm**: Es gibt nur dich. Vorgänge erzeugst du selbst langsam
-(+0,1/s), oder du stellst eine **Bürosachbearbeitung** ein (Personal-Kanal, +0,2 Vorgänge/s).
+(+0,1/s), oder du stellst eine **Bürosachbearbeitung** ein (Personal-Kanal, +0,05 Vorgänge/s).
 
 ### 4.2 Weitere Ränge (Inhalte, Zahlen folgen)
 

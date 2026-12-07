@@ -1,6 +1,6 @@
 /**
  * Benannte Vorschlagspakete aus docs/BALANCING.md, damit sich die Tabellen dort nachrechnen lassen:
- * `npm run sim -- --preset vorschlag`. Sie ändern nur den laufenden Prozess, nie src/.
+ * `npm run sim -- --preset alt`. Sie ändern nur den laufenden Prozess, nie src/.
  */
 import { CHANNELS } from '../../src/content/channels';
 import type { WhatIfRules } from './bot';
@@ -12,30 +12,29 @@ export interface Preset {
   readonly rules: WhatIfRules;
 }
 
-/** Faktor auf alle Kanalraten im Vorschlag: Amortisation in etwa einem Haushaltsjahr statt in 25–100 s. */
+/** Faktor, um den die Kanalraten in der ersten Balancing-Runde gesenkt wurden. */
 const RATE_FACTOR = 0.1;
 
 export const PRESETS: Readonly<Record<string, Preset>> = {
-  bugfix: {
+  /**
+   * Stand vor der ersten Balancing-Runde (zum Vergleich). Den Vergabevermerk kann man nicht abschalten,
+   * daher ist der Vergleich mit „alt“ nur näherungsweise.
+   */
+  alt: {
     description:
-      'Nur der Rundungsfehler beim Jahresabschluss ist behoben (Rest < 1 € gilt als 100 %).',
-    overrides: [],
-    rules: { fixQuotaRounding: true },
-  },
-  vorschlag: {
-    description:
-      'Vorschlag aus docs/BALANCING.md: Vergabevermerk, Aktenaussonderung, Raten ×0,1 und angepasste Konstanten.',
+      'Konstanten vor der ersten Balancing-Runde (ohne Vergabevermerk nur näherungsweise).',
     overrides: [
       ...CHANNELS.map(
-        (c) => `CHANNEL.${c.id}.ratePerUnit=${Math.round(c.ratePerUnit * RATE_FACTOR * 100) / 100}`,
+        (c) =>
+          `CHANNEL.${c.id}.ratePerUnit=${Math.round((c.ratePerUnit / RATE_FACTOR) * 100) / 100}`,
       ),
-      'CHANNEL.sachbearbeitung.filesPerUnit=0.05',
-      'BALANCE.startBudget=35000',
-      'BALANCE.budgetGrowth=2',
-      'BALANCE.clickValue=5',
-      'SPECIAL_FUNDS.budgetShare=0.1',
-      'SCANDAL.gainPerSecond=0.006',
+      'CHANNEL.sachbearbeitung.filesPerUnit=0.2',
+      'BALANCE.startBudget=25000',
+      'BALANCE.budgetGrowth=1.25',
+      'BALANCE.clickValue=10',
+      'SPECIAL_FUNDS.budgetShare=0.2',
+      'SCANDAL.gainPerSecond=0.004',
     ],
-    rules: { fixQuotaRounding: true, eurosPerFile: 250, filesCarryCap: 20 },
+    rules: {},
   },
 };

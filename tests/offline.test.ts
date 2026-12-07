@@ -1,3 +1,4 @@
+import { CHANNEL_BY_ID } from '../src/content/channels';
 import { describe, expect, it } from 'vitest';
 import { BALANCE, OFFLINE, YEAR_SECONDS } from '../src/content/balance';
 import { burnRate, filesRate } from '../src/core/economy';
@@ -63,7 +64,10 @@ describe('Dienstschluss', () => {
     expect(s.yearEnd).not.toBeNull();
     expect(s.yearEnd?.year).toBe(BALANCE.firstYear);
     // Dezemberfieber gilt auch im Homeoffice.
-    expect(r.spent).toBeCloseTo(5 * 2 * BALANCE.decemberMultiplier * 30, 6);
+    expect(r.spent).toBeCloseTo(
+      5 * CHANNEL_BY_ID.papierkorb.ratePerUnit * BALANCE.decemberMultiplier * 30,
+      6,
+    );
 
     // Solange der Abschluss offen ist, passiert offline nichts mehr.
     const before = structuredClone(s);
@@ -114,7 +118,7 @@ describe('Dienstschluss', () => {
     s.accident = { target: 'papierkorb', variant: 0, until: 20 };
     applyOffline(s, 400);
     expect(s.accident).toBeNull();
-    expect(burnRate(s)).toBe(4);
+    expect(burnRate(s)).toBeCloseTo(2 * CHANNEL_BY_ID.papierkorb.ratePerUnit);
   });
 
   it('ist deterministisch', () => {

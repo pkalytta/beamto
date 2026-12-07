@@ -1,3 +1,4 @@
+import { CHANNEL_BY_ID } from '../src/content/channels';
 import { describe, expect, it } from 'vitest';
 import {
   ACCIDENT,
@@ -33,6 +34,7 @@ import { advanceTicks, clickBurn, startNextYear } from '../src/core/simulation';
 import { createInitialState } from '../src/core/state';
 import { quietState } from './helpers';
 
+const OFEN = CHANNEL_BY_ID.kanonenofen.ratePerUnit;
 describe('Zufall', () => {
   it('ist mit gleichem Seed reproduzierbar', () => {
     const a = { rng: 42 };
@@ -69,10 +71,10 @@ describe('Skandal-Meter', () => {
     expect(scandalLevel(s)).toBe(0);
     s.scandal = 0.35;
     expect(scandalLevel(s)).toBe(1);
-    expect(burnRate(s)).toBeCloseTo(12 * SCANDAL.levelMultipliers[1]);
+    expect(burnRate(s)).toBeCloseTo(OFEN * SCANDAL.levelMultipliers[1]);
     s.scandal = 0.7;
     expect(scandalLevel(s)).toBe(2);
-    expect(burnRate(s)).toBeCloseTo(12 * SCANDAL.levelMultipliers[2]);
+    expect(burnRate(s)).toBeCloseTo(OFEN * SCANDAL.levelMultipliers[2]);
   });
 
   it('löst bei 100 % den Untersuchungsausschuss aus und setzt danach auf 50 %', () => {
@@ -128,7 +130,9 @@ describe('Rechnungshof', () => {
     expect(s.scandal).toBeGreaterThan(0);
     advanceTicks(s, YEAR_SECONDS);
     expect(s.yearEnd!.reprimands).toBe(1);
-    expect(s.yearEnd!.nextBudget).toBe(Math.round(31_250 * (1 - AUDIT.reprimandBudgetCut)));
+    expect(s.yearEnd!.nextBudget).toBe(
+      Math.round(BALANCE.startBudget * BALANCE.budgetGrowth * (1 - AUDIT.reprimandBudgetCut)),
+    );
   });
 
   it('lässt sich per Gegengutachten abwenden (zählt als Abfluss)', () => {
@@ -162,11 +166,11 @@ describe('Effizienz-Unfälle', () => {
     const spent = s.spentThisYear;
     startAccident(s, 'kanonenofen');
     expect(burnRate(s)).toBe(0);
-    expect(savingsRate(s)).toBeCloseTo(12 * ACCIDENT.savingsShare);
+    expect(savingsRate(s)).toBeCloseTo(OFEN * ACCIDENT.savingsShare);
     advanceTicks(s, 5);
-    expect(s.spentThisYear).toBeCloseTo(spent - 5 * 12 * ACCIDENT.savingsShare);
+    expect(s.spentThisYear).toBeCloseTo(spent - 5 * OFEN * ACCIDENT.savingsShare);
     expect(fixAccident(s)).toBe(true);
-    expect(burnRate(s)).toBe(12);
+    expect(burnRate(s)).toBeCloseTo(OFEN);
   });
 
   it('erledigen sich nach einer Weile von selbst', () => {
@@ -228,10 +232,11 @@ describe('Sondermittel', () => {
     const s = quietState();
     s.owned.lizenzen = 1;
     s.files = 100;
-    advanceTicks(s, 20); // Kasse leer
+    advanceTicks(s, 120); // Kasse leer
     expect(requestSpecialFunds(s)).toBe('ok');
     advanceTicks(s, YEAR_SECONDS);
-    expect(s.yearEnd!.nextBudget).toBe(Math.round(30_000 * BALANCE.budgetGrowth));
+    const total = BALANCE.startBudget * (1 + SPECIAL_FUNDS.budgetShare);
+    expect(s.yearEnd!.nextBudget).toBe(Math.round(total * BALANCE.budgetGrowth));
     startNextYear(s);
     expect(s.usesThisYear.specialFunds).toBe(0);
   });

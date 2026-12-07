@@ -337,3 +337,32 @@ Detail idle, Seed 1:
 
 Reihenfolge der Umsetzung: R0 sofort (Bug), dann R1 + R2 + Raten ×0,1 gemeinsam (einzeln getestet ergeben sie
 kein stimmiges Spiel), danach die übrigen Konstanten. Nach jedem Schritt `npm run sim -- --seeds 5 --summary`.
+
+## 7. Übernommen (07.12.2026)
+
+Entscheidung: **Vergabevermerk**, Bot-Werte übernehmen, Kürzung **abgefedert**. Umgesetzt im Spielkern:
+
+- R0: Quote mit Toleranz (Rest unter 1 € gilt als 100 %), `quota()` in `src/core/economy.ts`.
+- R1: Vergabevermerk `BALANCE.eurosPerFile = 250`, `purchaseFiles()`, Kauf liefert sonst `'not-enough-files'`.
+- R2: Aktenaussonderung `BALANCE.filesCarryCap = 20` in `startNextYear()`.
+- Alle Konstanten aus 5.2 (Raten ×0,1, Sachbearbeitung 0,05 Vorgänge/s, Startbudget 35.000 €, Wachstum ×2,
+  Klick 5 €, Sondermittel 10 %, Skandal 0,006/s).
+- **Abweichend vom Vorschlag:** Kürzung bei Haushaltsrest ist jetzt `max(Abfluss, Ansatz × 0,5)` statt
+  `Ansatz × Quote × 0,9`. Damit ruiniert ein schwaches erstes Jahr die Folgejahre weniger
+  (Idle 2028: 18.850 € statt 16.965 €).
+
+Die Presets `bugfix` und `vorschlag` gibt es nicht mehr, weil ihr Inhalt jetzt der Normalzustand ist. Für Vergleiche
+gibt es `--preset alt` (alte Konstanten, aber mit Vergabevermerk, also nur näherungsweise).
+
+Ergebnis `npm run sim -- --seeds 5` (Median):
+
+| Strategie | Jahr 1 | Jahr 2 | Jahr 3 | Jahr 4 | Jahr 5 | Jahr 6 |
+|---|---|---|---|---|---|---|
+| idle | 56,7 % | 100 % am 09.06. | 100 % am 10.06. | 100 % am 21.07. | 100 % am 21.09. | 100 % am 02.11. |
+| greedy | 77,4 % | 100 % am 02.05. | 100 % am 18.05. | 100 % am 18.06. | 100 % am 04.09. | 100 % am 14.10. |
+| active | 100 % am 21.10. | 100 % am 19.08. | 100 % am 14.10. | 89,6 % | 98,9 % | 98,6 % |
+
+Weiterhin offen (siehe 6): Nach einem schwachen Jahr ist idle und greedy das gekürzte Budget im Frühsommer los und
+sitzt monatelang in der Haushaltssperre. Kandidaten: Kanäle verlieren zum Jahreswechsel einen Teil ihrer Wirkung
+(„Abschreibung“), oder die Kürzung greift auch auf die Kanäle („Stellenabbau“), oder Upgrades und Beförderung
+setzen genau hier an.

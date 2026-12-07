@@ -1,6 +1,6 @@
 /**
- * Zentrale Balancing-Konstanten. Alle Zahlen sind erste Entwürfe aus dem GDD
- * und werden mit dem Balancing-Bot (M7) nachjustiert.
+ * Zentrale Balancing-Konstanten. Stand nach der ersten Runde mit dem Balancing-Bot
+ * (docs/BALANCING.md, `npm run sim`).
  */
 export const BALANCE = {
   /** Simulationstakt in Sekunden (100 ms). */
@@ -10,17 +10,24 @@ export const BALANCE = {
   /** Erstes Haushaltsjahr im Spiel. */
   firstYear: 2027,
   /** Haushaltsansatz im ersten Jahr (Rang 1, Titel 526 01). */
-  startBudget: 25_000,
+  startBudget: 35_000,
   /** Preissteigerung je gekaufter Einheit eines Kanals. */
   priceGrowth: 1.15,
   /** Euro pro Klick auf „Geldschein verbrennen“. */
-  clickValue: 10,
+  clickValue: 5,
   /** Multiplikator auf alle Kanäle im Dezember (Dezemberfieber). */
   decemberMultiplier: 2,
   /** Budgetwachstum bei vollständigem Mittelabfluss: Ansatz_neu = Abfluss × Faktor. */
-  budgetGrowth: 1.25,
-  /** Kürzung bei Haushaltsrest: Ansatz_neu = Ansatz_alt × Quote × Faktor. */
-  budgetCutFactor: 0.9,
+  budgetGrowth: 2,
+  /**
+   * Kürzung bei Haushaltsrest: Der neue Ansatz ist der tatsächliche Abfluss,
+   * aber mindestens dieser Anteil des alten Ansatzes (also höchstens −50 %).
+   */
+  budgetFloorShare: 0.5,
+  /** Vergabevermerk: Jeder Kauf kostet einen Vorgang je angefangene so viele Euro Kaufpreis. */
+  eurosPerFile: 250,
+  /** Aktenaussonderung: Höchstens so viele Vorgänge gehen ins neue Haushaltsjahr. */
+  filesCarryCap: 20,
   /** Vorgänge pro Sekunde, die die Spieler:in in Rang 1 selbst erzeugt. */
   baseFilesPerSecond: 0.1,
   /** In den ersten Sekunden einer neuen Behörde passieren keine Zufallsereignisse. */
@@ -33,7 +40,7 @@ export const SCANDAL = {
    * Anstieg pro Sekunde, wenn die sichtbare Verbrennung genau der Rate entspricht,
    * die nötig ist, um den Haushaltsansatz bis Silvester abfließen zu lassen.
    */
-  gainPerSecond: 0.004,
+  gainPerSecond: 0.006,
   /** Natürliches Abklingen pro Sekunde. */
   decayPerSecond: 0.002,
   /** Gewicht der Sichtbarkeit 1 (niedrig), 2 (mittel), 3 (hoch). */
@@ -112,7 +119,7 @@ export const SPECIAL_FUNDS = {
   files: 30,
   costGrowth: 1.5,
   /** Bewilligt wird dieser Anteil des Haushaltsansatzes. */
-  budgetShare: 0.2,
+  budgetShare: 0.1,
   scandal: 0.1,
 } as const;
 

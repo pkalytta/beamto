@@ -4,7 +4,7 @@
  */
 import { AUDIT, SCANDAL, YEAR_SECONDS } from '../../src/content/balance';
 import { CHANNEL_BY_ID, CHANNEL_IDS, type ChannelId } from '../../src/content/channels';
-import { burnRate, nextPrice } from '../../src/core/economy';
+import { burnRate, nextPrice, purchaseFiles as corePurchaseFiles } from '../../src/core/economy';
 import {
   answerAudit,
   claimGrant,
@@ -95,8 +95,6 @@ export interface BotActions {
 export interface WhatIfRules {
   /** Jeder Kauf kostet zusätzlich so viele Vorgänge („Vergabevermerk“). */
   readonly filesPerPurchase?: number;
-  /** Zusätzlich ein Vorgang je angefangene so viele Euro Kaufpreis („Wertgrenze“). */
-  readonly eurosPerFile?: number;
   /** Höchstzahl Einheiten je Kanal („Stellenplan“). */
   readonly maxUnits?: number;
   /** Zum Jahreswechsel bleiben höchstens so viele Vorgänge übrig („Aktenaussonderung“). */
@@ -195,9 +193,7 @@ export function chooseChannel(bot: Bot, state: GameState): ChannelId | null {
   const budgetForBuying = state.cash - state.budget * bot.config.reserveShare;
   // Der aktive Bot hält Vorgänge für den Rechnungshof zurück, wenn kein Gegengutachten mehr drin ist.
   const reserve =
-    bot.config.reactive && hasPurchaseFiles(bot.rules) && state.cash < 2 * counterReportCost(state)
-      ? AUDIT_FILE_RESERVE
-      : 0;
+    bot.config.reactive && state.cash < 2 * counterReportCost(state) ? AUDIT_FILE_RESERVE : 0;
   const maxUnits = bot.rules.maxUnits ?? Number.POSITIVE_INFINITY;
   let best: ChannelId | null = null;
   let bestScore = Number.NEGATIVE_INFINITY;
@@ -219,23 +215,17 @@ function buyAll(bot: Bot, state: GameState): void {
   for (let i = 0; i < 500; i++) {
     const id = chooseChannel(bot, state);
     if (!id) return;
-    const files = purchaseFiles(bot.rules, nextPrice(state, id));
+    const extra = bot.rules.filesPerPurchase ?? 0;
     if (buyChannel(state, id) !== 'ok') return;
-    // Nur im Was-wäre-wenn-Lauf: Den Vergabevermerk gibt es im Spielkern nicht.
-    state.files -= files;
+    // Nur im Was-wäre-wenn-Lauf: pauschale Zusatz-Vorgänge über den Vergabevermerk des Kerns hinaus.
+    state.files -= extra;
     bot.actions.purchases += 1;
   }
 }
 
-function hasPurchaseFiles(rules: WhatIfRules): boolean {
-  return (rules.filesPerPurchase ?? 0) > 0 || (rules.eurosPerFile ?? 0) > 0;
-}
-
-/** Vorgänge für einen Kauf nach den Was-wäre-wenn-Regeln (0 im echten Spielkern). */
+/** Vorgänge für einen Kauf: Vergabevermerk des Kerns plus pauschale Was-wäre-wenn-Zusatzkosten. */
 export function purchaseFiles(rules: WhatIfRules, price: number): number {
-  const flat = rules.filesPerPurchase ?? 0;
-  const perEuro = rules.eurosPerFile ? Math.ceil(price / rules.eurosPerFile) : 0;
-  return flat + perEuro;
+  return corePurchaseFiles(price) + (rules.filesPerPurchase ?? 0);
 }
 
 /** Genehmigt den billigsten noch gesperrten Kanal, sobald die Vorgänge reichen. */

@@ -96,6 +96,12 @@ export function quota(spent: number, budget: number): number {
  */
 export function nextBudget(budget: number, spent: number): number {
   const q = quota(spent, budget);
-  const raw = q >= 1 ? spent * BALANCE.budgetGrowth : budget * q * BALANCE.budgetCutFactor;
+  const raw =
+    q >= 1 ? spent * BALANCE.budgetGrowth : Math.max(spent, budget * BALANCE.budgetFloorShare);
   return Math.round(raw);
+}
+
+/** Vergabevermerk: Vorgänge, die ein Kauf zum angegebenen Preis kostet. */
+export function purchaseFiles(price: number): number {
+  return Math.ceil(price / BALANCE.eurosPerFile);
 }

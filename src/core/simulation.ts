@@ -1,6 +1,14 @@
 import { AUDIT, BALANCE, YEAR_SECONDS } from '../content/balance';
 import { CHANNEL_BY_ID, type ChannelId } from '../content/channels';
-import { burnRate, filesRate, nextBudget, nextPrice, quota, savingsRate } from './economy';
+import {
+  burnRate,
+  filesRate,
+  nextBudget,
+  nextPrice,
+  purchaseFiles,
+  quota,
+  savingsRate,
+} from './economy';
 import { clearEvents, expireEvents, tickEvents } from './events';
 import { refund, spend } from './ledger';
 import { addScandal, scandalForClick, updateScandal } from './scandal';
@@ -78,6 +86,7 @@ export function startNextYear(state: GameState): void {
   state.budget = report.nextBudget;
   state.cash = report.nextBudget;
   state.spentThisYear = 0;
+  state.files = Math.min(state.files, BALANCE.filesCarryCap);
   state.elapsedInYear = 0;
   state.reprimandsThisYear = 0;
   state.peakScandalThisYear = state.scandal;
@@ -96,7 +105,8 @@ export function clickBurn(state: GameState): number {
   return paid;
 }
 
-export type BuyResult = 'ok' | 'not-approved' | 'too-expensive' | 'year-closed';
+export type BuyResult =
+  'ok' | 'not-approved' | 'too-expensive' | 'not-enough-files' | 'year-closed';
 
 export function needsApproval(state: GameState, id: ChannelId): boolean {
   return (CHANNEL_BY_ID[id].approvalFiles ?? 0) > 0 && !state.approved[id];
@@ -105,15 +115,19 @@ export function needsApproval(state: GameState, id: ChannelId): boolean {
 export function canBuy(state: GameState, id: ChannelId): BuyResult {
   if (state.yearEnd) return 'year-closed';
   if (needsApproval(state, id)) return 'not-approved';
-  if (nextPrice(state, id) > state.cash) return 'too-expensive';
+  const price = nextPrice(state, id);
+  if (price > state.cash) return 'too-expensive';
+  if (purchaseFiles(price) > state.files) return 'not-enough-files';
   return 'ok';
 }
 
-/** Kauft eine Einheit. Der Kaufpreis zählt als Mittelabfluss. */
+/** Kauft eine Einheit. Der Kaufpreis zählt als Mittelabfluss und kostet Vorgänge (Vergabevermerk). */
 export function buyChannel(state: GameState, id: ChannelId): BuyResult {
   const result = canBuy(state, id);
   if (result !== 'ok') return result;
-  spend(state, nextPrice(state, id));
+  const price = nextPrice(state, id);
+  state.files -= purchaseFiles(price);
+  spend(state, price);
   state.owned[id] += 1;
   return 'ok';
 }

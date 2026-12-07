@@ -42,6 +42,7 @@ describe('Balancing-Bot', () => {
 
   it('kauft im ruhigen Spielstand Kanäle und lässt eine Reserve', () => {
     const s = quietState();
+    s.files = 500; // Vergabevermerk: Käufe kosten Vorgänge (der Bot genehmigt auch)
     const bot = createBot('idle');
     botTick(bot, s, BALANCE.tickSeconds);
     expect(bot.actions.purchases).toBeGreaterThan(0);

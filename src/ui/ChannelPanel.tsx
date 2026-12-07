@@ -1,5 +1,5 @@
 import { CHANNELS, type ChannelDef, type ChannelId } from '../content/channels';
-import { channelRate, nextPrice } from '../core/economy';
+import { channelRate, nextPrice, purchaseFiles } from '../core/economy';
 import { formatMoney, formatNumber, formatRate } from '../core/format';
 import { canBuy, needsApproval } from '../core/simulation';
 import type { GameController } from '../game';
@@ -37,7 +37,9 @@ function ChannelRow({ game, def }: { game: GameController; def: ChannelDef }) {
   const locked = needsApproval(s, id);
   const approvalCost = def.approvalFiles ?? 0;
   const price = nextPrice(s, id);
-  const buyable = canBuy(s, id) === 'ok';
+  const status = canBuy(s, id);
+  const buyable = status === 'ok';
+  const files = purchaseFiles(price);
 
   return (
     <li
@@ -64,6 +66,12 @@ function ChannelRow({ game, def }: { game: GameController; def: ChannelDef }) {
               {owned === 0 && ' je Stück'}
             </span>
             <span class="text-ink-blue">{formatMoney(price)}</span>
+            <span
+              class={status === 'not-enough-files' ? 'text-stamp-red' : 'text-ink'}
+              title="Vergabevermerk: Vorgänge für diesen Kauf"
+            >
+              📁{formatNumber(files)}
+            </span>
             <Visibility level={def.visibility} />
           </div>
         )}

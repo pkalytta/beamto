@@ -7,9 +7,9 @@
  *   --set PFAD=ZAHL  Konstante nur für diesen Lauf ändern (mehrfach möglich),
  *                    z. B. --set SCANDAL.gainPerSecond=0.006 --set CHANNEL.papierkorb.basePrice=80
  *   --what-if REGEL  Regel, die es im Kern noch nicht gibt (mehrfach möglich):
- *                    fixRounding · filesPerPurchase=N · eurosPerFile=N · maxUnits=N
+ *                    fixRounding · filesPerPurchase=N · maxUnits=N
  *                    filesCarryCap=N · unitRetention=ANTEIL
- *   --preset NAME    Vorschlagspaket aus scripts/sim/presets.ts (bugfix, vorschlag)
+ *   --preset NAME    Vorschlagspaket aus scripts/sim/presets.ts (alt)
  *   --summary        nur die Zusammenfassung (Median über alle Seeds)
  *   --markdown       Tabellen als Markdown (für docs/BALANCING.md)
  */
@@ -107,7 +107,6 @@ function parseRule(spec: string): WhatIfRules {
     case 'fixRounding':
       return { fixQuotaRounding: true };
     case 'filesPerPurchase':
-    case 'eurosPerFile':
     case 'filesCarryCap':
     case 'unitRetention':
     case 'maxUnits':

@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/content/balance';
 import { CHANNEL_BY_ID } from '../src/content/channels';
-import { burnRate, channelPrice, filesRate, nextBudget, quota } from '../src/core/economy';
+import {
+  burnRate,
+  channelPrice,
+  filesRate,
+  nextBudget,
+  purchaseFiles,
+  quota,
+} from '../src/core/economy';
 import { createInitialState } from '../src/core/state';
 
 describe('Wirtschaft', () => {
@@ -15,37 +22,46 @@ describe('Wirtschaft', () => {
   it('summiert die Verbrennungsrate aller Kanäle', () => {
     const s = createInitialState();
     expect(burnRate(s)).toBe(0);
-    s.owned.papierkorb = 3; // 3 × 2 €/s
-    s.owned.kanonenofen = 2; // 2 × 12 €/s
-    expect(burnRate(s)).toBe(30);
+    s.owned.papierkorb = 3;
+    s.owned.kanonenofen = 2;
+    expect(burnRate(s)).toBeCloseTo(
+      3 * CHANNEL_BY_ID.papierkorb.ratePerUnit + 2 * CHANNEL_BY_ID.kanonenofen.ratePerUnit,
+    );
   });
 
   it('verdoppelt die Rate im Dezember', () => {
     const s = createInitialState();
     s.owned.papierkorb = 1;
     s.elapsedInYear = 11 * BALANCE.monthSeconds + 1;
-    expect(burnRate(s)).toBe(2 * BALANCE.decemberMultiplier);
+    expect(burnRate(s)).toBeCloseTo(
+      CHANNEL_BY_ID.papierkorb.ratePerUnit * BALANCE.decemberMultiplier,
+    );
   });
 
   it('erzeugt Vorgänge aus der Grundrate und dem Personal', () => {
     const s = createInitialState();
     expect(filesRate(s)).toBeCloseTo(BALANCE.baseFilesPerSecond);
     s.owned.sachbearbeitung = 2;
-    expect(filesRate(s)).toBeCloseTo(BALANCE.baseFilesPerSecond + 0.4);
+    expect(filesRate(s)).toBeCloseTo(
+      BALANCE.baseFilesPerSecond + 2 * (CHANNEL_BY_ID.sachbearbeitung.filesPerUnit ?? 0),
+    );
   });
 
   describe('Budget fürs nächste Jahr', () => {
-    it('wächst bei vollständigem Mittelabfluss um 25 %', () => {
-      expect(nextBudget(25_000, 25_000)).toBe(31_250);
+    it('wächst bei vollständigem Mittelabfluss um den Wachstumsfaktor', () => {
+      expect(nextBudget(25_000, 25_000)).toBe(25_000 * BALANCE.budgetGrowth);
     });
 
     it('wächst bei Mehrausgaben vom tatsächlichen Abfluss aus', () => {
-      expect(nextBudget(25_000, 30_000)).toBe(37_500);
+      expect(nextBudget(25_000, 30_000)).toBe(30_000 * BALANCE.budgetGrowth);
     });
 
-    it('wird bei Haushaltsrest gekürzt', () => {
-      // Quote 80 % → 25.000 × 0,8 × 0,9
-      expect(nextBudget(25_000, 20_000)).toBe(18_000);
+    it('wird bei Haushaltsrest auf den Abfluss gekürzt', () => {
+      expect(nextBudget(25_000, 20_000)).toBe(20_000);
+    });
+
+    it('kürzt höchstens um die Hälfte', () => {
+      expect(nextBudget(25_000, 2_000)).toBe(25_000 * BALANCE.budgetFloorShare);
     });
 
     it('berechnet die Quote', () => {
@@ -58,7 +74,17 @@ describe('Wirtschaft', () => {
 describe('Quote bei Gleitkomma-Drift', () => {
   it('wertet einen Rest unter 1 € als 100 % und kürzt nicht', () => {
     expect(quota(24_999.999999999894, 25_000)).toBe(1);
-    expect(nextBudget(25_000, 24_999.999999999894)).toBe(Math.round(24_999.999999999894 * 1.25));
+    expect(nextBudget(25_000, 24_999.999999999894)).toBe(
+      Math.round(24_999.999999999894 * BALANCE.budgetGrowth),
+    );
     expect(quota(24_998, 25_000)).toBeLessThan(1);
+  });
+});
+
+describe('Vergabevermerk', () => {
+  it('kostet einen Vorgang je angefangene Wertgrenze', () => {
+    expect(purchaseFiles(50)).toBe(1);
+    expect(purchaseFiles(BALANCE.eurosPerFile)).toBe(1);
+    expect(purchaseFiles(BALANCE.eurosPerFile + 1)).toBe(2);
   });
 });
