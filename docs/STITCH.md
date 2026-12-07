@@ -277,7 +277,7 @@ states.
 
 ```
 Same design system. AmtOS 95 desktop screen with an office-blue (#1E3A6E) desktop background
-with pixel icons "Fachverfahren HAUSHALT-PRO", "Spielstand", "Ehrennadeln", "Papierkorb".
+with pixel icons "Fachverfahren HAUSHALT-PRO", "Spielstand", "Verdienstorden", "Papierkorb".
 One open window "HAUSHALT-PRO v3.11 – Mittelabfluss-Statistik" with menu bar
 "Datei Bearbeiten Ansicht ?", tabs "Übersicht | Kanäle | Historie".
 Inside: green-on-black terminal chart of yearly budget growth (bar chart, VT323 labels

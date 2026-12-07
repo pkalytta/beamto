@@ -66,7 +66,7 @@ beamto/
 │  │  ├─ upgrades.ts
 │  │  ├─ events.ts       Event-Texte und -Optionen
 │  │  ├─ headlines.ts    Ticker-Schlagzeilen je Skandal-Stufe
-│  │  └─ achievements.ts Ehrennadeln
+│  │  └─ achievements.ts Verdienstorden
 │  ├─ scene/
 │  │  ├─ BootScene.ts    Assets laden
 │  │  ├─ OfficeScene.ts  Iso-Gebäude, Objekte je Kanal

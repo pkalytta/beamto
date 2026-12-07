@@ -4,14 +4,20 @@ import { formatMoney, formatNumber, formatPercent, formatRate } from '../core/fo
 import type { GameController } from '../game';
 import { CoatOfArms } from './icons';
 
-export function TopBar({ game }: { game: GameController }) {
+export function TopBar({
+  game,
+  onOpenSettings,
+}: {
+  game: GameController;
+  onOpenSettings: () => void;
+}) {
   const s = game.state;
   const month = monthIndex(s.elapsedInYear);
   const q = quota(s.spentThisYear, s.budget);
   const december = isDecember(s.elapsedInYear);
 
   return (
-    <header class="bevel flex flex-wrap items-center gap-3 px-3 py-2">
+    <header class="bevel flex flex-wrap items-center gap-2 px-3 py-2">
       <div class="flex items-center gap-2">
         <div class="border-2 border-pc-dark bg-pc-title p-1">
           <CoatOfArms class="h-8 w-8" />
@@ -53,8 +59,8 @@ export function TopBar({ game }: { game: GameController }) {
         </div>
       </div>
 
-      <div class="bevel-inset min-w-64 bg-pc-face px-3 py-1">
-        <div class="flex justify-between gap-2 font-pc text-xl leading-6">
+      <div class="bevel-inset min-w-56 bg-pc-face px-3 py-1">
+        <div class="flex justify-between gap-2 font-pc text-lg leading-6">
           <span>Mittelabfluss:</span>
           <span class="tabular-nums">
             {formatMoney(s.spentThisYear)} ({formatPercent(q)})
@@ -63,12 +69,22 @@ export function TopBar({ game }: { game: GameController }) {
         <BlockBar share={q} />
       </div>
 
-      <div class="flex flex-wrap items-center gap-2 font-pc text-xl">
-        <span class="paper px-2 py-1 tabular-nums">📁 Vorgänge: {formatNumber(s.files)}</span>
-        <span class="border-2 border-pc-dark bg-night px-2 py-1 text-ember tabular-nums">
+      <div class="flex flex-col gap-1 font-pc text-xl leading-5">
+        <span class="paper px-2 py-0.5 tabular-nums">📁 Vorgänge: {formatNumber(s.files)}</span>
+        <span class="border-2 border-pc-dark bg-night px-2 py-0.5 text-ember tabular-nums">
           🔥 Verbrennung: {formatRate(burnRate(s))}
         </span>
       </div>
+
+      <button
+        type="button"
+        class="bevel ml-auto px-2 py-1 font-pc text-xl leading-6 active:translate-x-px active:translate-y-px"
+        onClick={onOpenSettings}
+        title="Dienstvorschrift: Einstellungen und Spielstand"
+        aria-label="Dienstvorschrift: Einstellungen und Spielstand"
+      >
+        ⚙
+      </button>
     </header>
   );
 }

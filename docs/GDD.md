@@ -1,9 +1,11 @@
 # Amt für Mittelabfluss – Game Design Document
 
-> Version 0.3 · Stand: 07.12.2026 · Status: Entwurf zur Abstimmung
+> Version 0.4 · Stand: 07.12.2026 · Status: Entwurf zur Abstimmung
 > Änderung gegenüber 0.1: Das Spiel spielt komplett in **einer Bundesbehörde**. Prestige ist die **eigene Karriere** darin,
 > das **Organigramm** ist die zentrale Ausbauachse.
 > Änderung in 0.3: Das Organigramm bleibt bei einer Beförderung als Struktur erhalten. Die Zuordnung von Kanälen zu Referaten gibt nur einen Bonus.
+> Änderung in 0.4: Lobby als zweite Gegenkraft, Großprojekte, Haushaltsereignisse und Wahljahre, Einarbeitungs-Mappe,
+> Verdienstorden und Personalakte, Offline-Kalender läuft langsam weiter, Audio- und Grafik-Entscheidungen.
 
 ## 1. Pitch
 
@@ -68,7 +70,7 @@ Mit jedem Rang wächst dein Teil des **Organigramms**, und die Kamera zoomt vom 
 
 - Ein **Haushaltsjahr** hat 12 Monate. Anfangs entspricht **1 Monat 60 Sekunden Echtzeit**, ein Jahr dauert also etwa 12 Minuten.
 - **Dezember = Dezemberfieber:** Alle Kanäle verbrennen doppelt so viel (×2). Die Musik wird hektischer, die Beamten rennen.
-- **31.12., Jahresabschluss:** Das Spiel pausiert und zeigt den *Haushaltsabschlussbericht* (siehe 2.3).
+- **31.12., Jahresabschluss:** Das Spiel pausiert und zeigt den *Haushaltsabschlussbericht* (siehe 2.4).
 
 ### 2.2 Budget und Mittelabflussquote
 
@@ -105,7 +107,22 @@ Der eigene **Verantwortungsbereich im Bundeshaushalt** wächst mit dem Rang. Das
 Damit entsteht die zentrale Spannung: Die Verbrennungsleistung (€/s) muss mit dem jedes Jahr
 wachsenden Budget mithalten, ohne dass der Skandal explodiert.
 
-### 2.3 Jahresabschluss (Haushaltsabschlussbericht)
+### 2.3 Haushaltsereignisse und Wahljahre
+
+Manche Jahre haben einen **Jahresmodifikator**, der beim Jahreswechsel angekündigt wird (Umlaufschreiben „Haushaltsrundschreiben“):
+
+| Ereignis | Wann | Wirkung |
+|---|---|---|
+| **Wahljahr** | alle 4 Jahre | Vor der Wahl: Skandal zählt doppelt („Wahlkampf“), danach Koalitionsvertrag mit einem zufälligen Lieblingskanal (+50 %) |
+| **Vorläufige Haushaltsführung** | nach einer Wahl, zufällig | Bis März sind nur „unabweisbare Ausgaben“ erlaubt: neue Kanäle gesperrt, laufende Kanäle −50 % |
+| **Nachtragshaushalt** | zufällig, ab Rang 2 | Im Sommer gibt es +25 % Budget, das bis Dezember zusätzlich abfließen muss |
+| **Schuldenbremse** | selten | Ansatz −20 %, dafür zählt jede eingesparte Million als Seilschaft (Belohnung fürs Gegenteil) |
+| **Haushaltssperre** | selten, bei hohem Skandal | Für zwei Monate keine Käufe, nur Klicks und bestehende Kanäle |
+| **Jubiläumsjahr** | alle 25 Spieljahre | Festschrift und Festakt als einmalige Riesen-Kanäle |
+
+Alle Ereignisse erscheinen auch im Ticker und in der Personalakte.
+
+### 2.4 Jahresabschluss (Haushaltsabschlussbericht)
 
 Wird als amtliches Formular angezeigt:
 
@@ -189,7 +206,22 @@ Schadensersatz inklusive), Beschaffung eines Sturmgewehrs, das um die Ecke schie
 **neue Bundesämter gründen** (siehe Organigramm). Ganz am Ende steht der **Dyson-Ofen**:
 Das Weltraumprogramm verbrennt das Geld direkt in der Sonne.
 
-### 4.3 Upgrades
+### 4.3 Großprojekte
+
+Großprojekte sind **Mehrjahres-Kanäle**: Man beauftragt sie einmal, danach schlucken sie über mehrere Haushaltsjahre
+Geld. Sie haben Bauabschnitte, und jeder Abschnitt erhöht die Rate. Der Witz: **Fertig werden darf ein Großprojekt nie.**
+Wird es fertig, fällt die Rate weg und es gibt nur eine Einweihungsfeier (einmaliger Abfluss plus Ehrennadel).
+
+- Beispiele (alle erfunden): „Hauptstadtflughafen Berlin-Brandenbau“, „Bundesportal 2.0“, „Tiefbahnhof Stuttgart 31“,
+  „Elbphilharmonie-Nachbau in Bonn“, „E-Akte (Pilotphase, 12. Verlängerung)“.
+- **Mechaniken:**
+  - Ein Fortschrittsbalken wächst automatisch.
+  - Mit Vorgängen (Planänderung, Nachtragsangebot, Brandschutzgutachten) setzt man ihn zurück; jede Verzögerung
+    erhöht Rate und Skandal.
+  - Nach einer Beförderung laufen Großprojekte weiter (als Erblast für die Nachfolge, satirisch passend).
+- Großprojekte sind ab Rang 2 verfügbar und erscheinen als eigene Baustellen in der Iso-Szene.
+
+### 4.4 Upgrades
 
 Upgrades erscheinen als **Formulare**, die man „genehmigt“ (per Stempel-Button). Sie kosten € (und zählen damit als Abfluss)
 und manchmal Vorgänge. Typen:
@@ -218,6 +250,22 @@ Am Anfang klickt man viel, später übernehmen Automatisierung und Entscheidunge
 | **Organigramm umbauen** | siehe Abschnitt 8 |
 
 ---
+
+### 5.1 Einarbeitung (Tutorial)
+
+Neue Spieler:innen bekommen eine **Einarbeitungs-Mappe**: ein Umlaufschreiben „Einarbeitung neuer Bediensteter“
+mit Abzeichnungsfeldern. Jeder Schritt wird abgehakt und abgestempelt:
+
+1. Geldschein im Ofen verbrennen („Erstkontakt mit Haushaltsmitteln“)
+2. Ersten Papierkorb anschaffen
+3. Mittelabflussquote verstehen (Hinweis auf die Leiste oben)
+4. Ersten Kanal mit Genehmigung freischalten (Vorgänge)
+5. Ersten Dezember erleben
+6. Ersten Jahresabschluss abzeichnen
+
+Die Mappe ist jederzeit überspringbar („Kenntnisnahme ohne Lektüre“, eine eigene Ehrennadel) und über die
+Dienstvorschrift erneut aufrufbar. Weitere Mechaniken (Rechnungshof, Skandal, Sondermittel) erklären sich beim ersten
+Auftreten mit einem kurzen Merkblatt.
 
 ## 6. Gegenkräfte
 
@@ -269,6 +317,21 @@ Abfluss, das Geld fließt zurück in die Kasse und senkt die Quote. Man muss es 
 
 ---
 
+### 6.4 Lobby (Gegenkraft mit Nutzen)
+
+Erfundene Interessenverbände machen **Angebote**, die beim Geldausgeben helfen, aber ein zweites Risiko aufbauen: das
+**Lobby-Meter** (neben dem Skandal-Meter, Darstellung als „Besucherliste am Empfang“).
+
+- **Angebote** erscheinen als Visitenkarten oder Präsentkörbe, z. B.:
+  - „Verband der Tagungshotellerie e. V.“: Fachtagungen kosten das Doppelte (mehr Abfluss), Lobby +10 %
+  - „Bundesvereinigung Beratender Berater“: Gutachten sofort genehmigt, Lobby +15 %
+  - „Initiative Digitale Souveränität (gesponsert von Lizenzhaus AG)“: Lizenzkanal +50 % für ein Jahr, Lobby +20 %
+  - „Parlamentarischer Abend“: ein Jahr lang weniger Skandal, Lobby +25 %
+- Das Lobby-Meter **sinkt langsam** und mit Gegenmaßnahmen („Lobbyregister-Eintrag“, „Compliance-Schulung“).
+- **Bei 100 %: „Lobbyaffäre“.** Skandal +50 %, alle Lobby-Boni entfallen, und ein Kanal wird für ein Jahr gesperrt.
+- Später (Endgame) sind die Drehtür-Angebote eine Brücke zum Postgame „Ruhestand“.
+- Alle Verbände und Firmen sind erfunden; Namen echter Verbände werden nicht verwendet.
+
 ## 7. Prestige: Beförderung („Wegloben“)
 
 Man bleibt immer im **selben Bundesamt** und steigt darin auf. Voraussetzung ist eine
@@ -292,6 +355,10 @@ Bei der **Beförderung** übernimmt ein:e Nachfolger:in den alten Bereich und st
 | 4 | Vizepräsident:in | B6 | Ein Gebäudeflügel, Parkplatz, Kantine |
 | 5 | Präsident:in | B8 | Der ganze Campus am Dienstsitz Bonn plus ein Fenster nach Berlin |
 | 6 | Staatssekretär:in | B11 | Das Regierungsviertel mit beiden Dienstsitzen und neuen Bundesämtern |
+
+Die Beförderung richtet sich **nach Leistung, nicht nach Zeit**: Es gibt kein Zeitziel pro Rang. Die Beurteilungsstufen
+sind feste Schwellen des Lebenszeit-Abflusses im Rang. Wie schnell man sie erreicht, hängt allein von der Spielweise ab.
+Der Balancing-Bot misst die Dauer nur zur Kontrolle (Richtwert für Rang 1: unter einer Stunde aktiv gespielt).
 
 Wer will, kann auch früh befördert werden (weniger Seilschaften), um schneller voranzukommen.
 Nach Rang 6 folgt das **Postgame „Ruhestand“**: Mit Aufsichtsratsposten und Beraterverträgen spielt man als
@@ -425,22 +492,49 @@ wird über das ganze Spiel zu einem wachsenden, persönlichen Bauwerk.
 
 ## 9. Offline: „Dienstschluss“
 
-Wenn man nicht spielt, ist Dienstschluss: **Der Kalender steht still**, es wird kein Geld verbrannt.
-So kann man das Haushaltsjahr nicht offline verpassen.
+Wenn man nicht spielt, ist Dienstschluss: **Der Kalender läuft langsam weiter.** Die Abwesenheit wird mit **25 %
+Effizienz** als Spielzeit nachgerechnet. Kalender, Verbrennung und Vorgänge laufen also mit einem Viertel der normalen
+Geschwindigkeit. Die Rate pro Kalendertag bleibt gleich, die Quote bleibt damit fair.
 
-- Das Personal arbeitet im **Homeoffice mit 25 % Effizienz** und erzeugt nur Vorgänge.
-- Das Offline-Maximum liegt bei 8 h und lässt sich mit dem Upgrade „Vertrauensarbeitszeit“ verlängern.
-- Bei Rückkehr erscheint eine Meldung: *„Willkommen zurück. Während Ihrer Abwesenheit wurden im Homeoffice 3.412 Vorgänge erzeugt. 2 Mitarbeitende waren nicht erreichbar.“*
-
-*(Offene Designfrage: Ob das Idle-Gefühl ausreicht, prüfen wir nach dem ersten Prototyp.)*
+- Das Offline-Maximum liegt bei 8 h Abwesenheit und lässt sich mit dem Upgrade „Vertrauensarbeitszeit“ verlängern.
+- **Am 31.12. hält die Uhr an.** Der Jahresabschluss wartet, bis man zurück ist; offline wird kein neues Jahr begonnen.
+- Offline gibt es **keine Ereignisse** (Prüfungen, Unfälle, Fördermittel). Der Skandal sinkt nur. Laufende Fristen
+  ruhen, damit niemand im Urlaub gerügt wird.
+- Bei Rückkehr erscheint der **Dienstschluss-Bericht**: *„Willkommen zurück. Während Ihrer Abwesenheit wurden im
+  Homeoffice 3.412 Vorgänge erzeugt. 2 Mitarbeitende waren nicht erreichbar.“*
+- Technische Details stehen in [TECH.md](TECH.md), Abschnitt 6.1.
 
 ---
 
-## 10. Meta: Ehrennadeln (Achievements)
+## 10. Meta: Verdienstorden und Personalakte
 
-Beispiele: „Erste Million verbrannt“, „Im Graubuch erwähnt“, „Ein Fax gesendet“, „100 Mal Bonn–Berlin gependelt“,
-„Jahr mit genau 100,00 % abgeschlossen“, „U-Ausschuss überstanden“, „Fachverfahren 10 Jahre in Entwicklung“,
-„Fünf Umorganisationen in einem Jahr“, „Weggelobt“. Jede Ehrennadel gibt +1 % auf alle Raten.
+### 10.1 Verdienstorden (Erfolge)
+
+Erfolge heißen **Verdienstorden** und hängen als Orden-Leiste in der Personalakte. Stufen: Ehrennadel (Bronze),
+Verdienstmedaille (Silber), Verdienstkreuz am Bande (Gold). Alle Orden sind erfunden; es gibt keine Abbildungen echter
+staatlicher Orden.
+
+Beispiele:
+
+- „Goldene Schaufel“: 1 Mio. € in einem einzigen Dezember verbrannt
+- „Punktlandung“: ein Jahr mit genau 100,00 % abgeschlossen
+- „Teflon-Beamt:in“: einen U-Ausschuss überstanden, ohne Erinnerungslücke
+- „Kenntnisnahme ohne Lektüre“: die Einarbeitung übersprungen
+- „Ewige Baustelle“: ein Großprojekt 10 Jahre lang nicht fertiggestellt
+- „Pendler:in des Jahres“: 100 Dienstreisen Bonn–Berlin
+- „Im Graubuch erwähnt“, „Ein Fax gesendet“, „Fünf Umorganisationen in einem Jahr“, „Weggelobt“
+
+Jeder Orden gibt +1 % auf alle Raten.
+
+### 10.2 Personalakte (Statistik)
+
+Eine **Personalakte** als Aktenmappe mit Reitern:
+
+- **Lebenslauf:** jedes Haushaltsjahr als Zeile (Ansatz, Abfluss, Quote, Rügen, Skandal-Höchststand, Ereignis des Jahres)
+- **Beurteilungen:** alle Beförderungen mit Datum und Beurteilungstext
+- **Vermerke:** Graubuch-Erwähnungen, U-Ausschüsse, Lobbyaffären (rot eingestempelt)
+- **Orden:** die Verdienstorden-Leiste
+- **Rekorde:** höchster Jahresabfluss, schnellste Beförderung, meiste Rügen (dieselben Werte nutzt später das Scoreboard)
 
 ---
 
@@ -470,19 +564,33 @@ Der erste Entwurf aus Stitch (Hauptbildschirm) liegt unter [`docs/stitch/`](stit
 
 ---
 
+### 12.1 Grafik und Audio
+
+- **Grafik:** Wir zeichnen weiterhin **programmatisch** (Pixel-Formen per Code, keine externen Assets). Einzelne Objekte
+  werden später schrittweise durch handgepixelte Sprites ersetzt, sobald sich der Stil gefestigt hat.
+- **Soundeffekte:** kurze, selbst erzeugte Effekte (z. B. mit jsfxr): Ofen-Knistern, Stempel-Wumms, Faxgerät,
+  Rechnungshof-Gong, Kasse leer.
+- **Musik:** eine dudelige Behörden- und Warteschleifenmusik als Loop, von **Kevin MacLeod (incompetech.com)**. Die
+  Stücke stehen unter **CC BY 4.0**; Pflicht ist eine Namensnennung mit Titel, Autor, Quelle und Lizenz (im Spiel unter
+  „Dienstvorschrift → Mitwirkende“ und in der README).
+- Lautstärke für Musik und Effekte getrennt einstellbar, standardmäßig leise; beim ersten Start stumm, bis man klickt
+  (Autoplay-Regeln der Browser).
+
 ## 13. Umfang und Meilensteine
 
 | Meilenstein | Inhalt |
 |---|---|
 | **M0 Setup** ✅ | Vite, TypeScript, Phaser, Lint, Deploy auf GitHub Pages |
-| **M1 Simulation** | Headless-Spielkern (Kalender, Budget, Kanäle, Quote), Unit-Tests |
-| **M2 Spielbar (hässlich)** | Simples DOM-UI: Klick, Kanäle kaufen, Jahresabschluss |
-| **M3 Iso-Szene** | Dienstzimmer mit Platzhalter-Sprites, Kanäle sichtbar |
-| **M4 Gegenkräfte** | Skandal, Ticker, Rechnungshof, Effizienz-Unfälle, Fördermittelbescheid |
-| **M5 Persistenz** | Speichern und Laden, Export und Import, Dienstschluss-Offline |
+| **M1 Simulation** ✅ | Headless-Spielkern (Kalender, Budget, Kanäle, Quote), Unit-Tests |
+| **M2 Spielbar (hässlich)** ✅ | Simples DOM-UI: Klick, Kanäle kaufen, Jahresabschluss |
+| **M3 Iso-Szene** ✅ | Dienstzimmer mit Platzhalter-Sprites, Kanäle sichtbar |
+| **M4 Gegenkräfte** ✅ | Skandal, Ticker, Rechnungshof, Effizienz-Unfälle, Fördermittelbescheid |
+| **M5 Persistenz** ✅ | Speichern und Laden, Export und Import, Dienstschluss-Offline |
 | **M6 UI aus Stitch** | Designs von Stitch ins Spiel übernehmen |
-| **M7 Rang 1 komplett** | Upgrades, Balancing, Ehrennadeln, Sound |
+| **M7 Rang 1 komplett** | Upgrades, Balancing, Einarbeitungs-Mappe, Verdienstorden, Personalakte, Sound und Musik |
 | **M8 Beförderung + Organigramm** | Prestige, Netzwerk-Baum, Rang 2 mit Sachgebieten, Organigramm-Screen, Kamera-Zoom, Wiederbesetzung |
+| **M9 Erweiterungen** | Lobby, Großprojekte, Haushaltsereignisse und Wahljahre, dynamische Eilmeldungen |
+| **M10 Scoreboard** | Eigener Server mit Fun-Bestenliste |
 | danach | Ränge 3–6 mit jeweils neuen OE-Typen, Pixel-Art-Pass, mobiles Feintuning |
 
 **MVP = M0 bis M5 mit Rang 1.**
@@ -491,21 +599,21 @@ Der erste Entwurf aus Stitch (Hauptbildschirm) liegt unter [`docs/stitch/`](stit
 
 ## 14. Offene Punkte
 
-- [ ] Ist die Dienstschluss-Offline-Logik (Kalender steht) gut, oder soll der Kalender langsam weiterlaufen?
-- [ ] Wie lange soll ein Rang dauern? Vorschlag: Rang 1 ca. 1–2 h, später länger.
-- [ ] Sound und Musik: selbst machen, lizenzfrei, oder erst einmal weglassen?
-- [ ] Wer pixelt die Grafiken? (selbst, KI-unterstützt, Asset-Packs als Platzhalter)
+- [x] Offline: Kalender läuft mit 25 % weiter, hält am 31.12. an (siehe 9).
+- [x] Rangdauer: nach Leistung, nicht nach Zeit (siehe 7).
+- [x] Sound: selbst erzeugte Effekte, Musik von Kevin MacLeod unter CC BY 4.0 (siehe 12.1).
+- [x] Grafik: programmatisch, später schrittweise Sprites (siehe 12.1).
 - [ ] Monetarisierung: keine (Hobbyprojekt), oder itch.io mit „Zahl, was du willst“?
 
 ### TODO (Wünsche, noch nicht eingeplant)
 
-- [ ] **Lobby:** Interessenvertretungen als eigene Kraft. Ideen: Verbände, die „Fachtagungen“ sponsern; ein Lobbyregister
-  als Ressource; Kanäle, die nur mit Lobbykontakt freigeschaltet werden; Drehtür-Angebote beim Wegloben. Mögliches
-  Risiko: ein eigenes „Lobby-Meter“ neben dem Skandal. Alle Verbände bleiben erfunden.
-- [ ] **Server mit Scoreboard** (selbst gehostet): Bestenliste z. B. nach „höchstem Jahresabfluss“, „schnellstem
-  Aufstieg zur Staatssekretär:in“ oder „meisten Rügen ohne Entlassung“. Vorbereitung im Client: Der Spielkern ist
-  deterministisch (Seed im Spielstand), daher lassen sich eingereichte Läufe später serverseitig plausibilisieren.
-  Kein Konto nötig, nur ein Pseudonym; keine personenbezogenen Daten außer dem gewählten Namen.
+- [x] **Lobby:** als Gegenkraft mit Nutzen eingeplant (siehe 6.4, M9).
+- [ ] **Server mit Scoreboard** (selbst gehostet, M10), entschieden als **lockere Fun-Liste**:
+  - Pseudonym plus Kennzahlen aus der Personalakte (höchster Jahresabfluss, schnellste Beförderung, meiste Rügen
+    ohne Entlassung, längstes unfertiges Großprojekt).
+  - Nur Plausibilitätsprüfung (Grenzwerte, Rate-Limit); Schummeln wird hingenommen.
+  - Kleiner Server, z. B. Node mit SQLite, als JSON-API; der Client funktioniert ohne Server weiter.
+  - Kein Konto, keine personenbezogenen Daten außer dem gewählten Pseudonym.
 - [ ] **Dynamische, lustige Eilmeldungen:** Ticker-Schlagzeilen aus Vorlagen mit echten Spielwerten statt fester Texte,
   z. B. „BAMA verbrennt {Betrag} – in {Monat}“, „{Kanal}: {Anzahl} Exemplare angeschafft, Nutzung unklar“,
   „Rechnungshof rügt {Kanal} zum {n}. Mal“. Auslöser: Meilensteine (erste Million, 100 % Quote), Käufe, Unfälle,

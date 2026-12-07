@@ -1,23 +1,26 @@
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { GameController } from '../game';
 import { createPhaserGame } from '../scene/createGame';
 import { specialFundsAvailable } from '../core/events';
 import { AuditModal } from './AuditModal';
 import { ChannelPanel } from './ChannelPanel';
 import { AccidentToast, GrantFlyer, RushBanner } from './EventToasts';
+import { SettingsDialog } from './SettingsDialog';
 import { SpecialFundsButton } from './SpecialFundsButton';
 import { SummaryPanel } from './SummaryPanel';
 import { Ticker } from './Ticker';
 import { TopBar } from './TopBar';
+import { WelcomeBackModal } from './WelcomeBackModal';
 import { YearEndModal } from './YearEndModal';
 
 export function App({ game }: { game: GameController }) {
   // Abonniert die UI-Aktualisierung (ca. 10 Hz). Alle Kinder lesen danach direkt aus game.state.
   void game.version.value;
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   return (
     <div class="flex min-h-full flex-col lg:h-full">
-      <TopBar game={game} />
+      <TopBar game={game} onOpenSettings={() => setSettingsOpen(true)} />
       <main class="grid flex-1 grid-cols-1 gap-4 p-4 lg:min-h-0 lg:grid-cols-[360px_1fr_300px] lg:items-stretch">
         <ScenePanel game={game} />
         <ChannelPanel game={game} />
@@ -29,6 +32,8 @@ export function App({ game }: { game: GameController }) {
       </div>
       <AuditModal game={game} />
       <YearEndModal game={game} />
+      <WelcomeBackModal game={game} />
+      {settingsOpen && <SettingsDialog game={game} onClose={() => setSettingsOpen(false)} />}
     </div>
   );
 }
