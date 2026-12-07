@@ -1,11 +1,21 @@
 import { SCANDAL } from '../content/balance';
+import { APPRAISAL_LABELS, rankDef } from '../content/ranks';
+import { appraisal } from '../core/career';
 import { formatMoney, formatPercent } from '../core/format';
 import type { GameController } from '../game';
+import { promotionOffer, type PromotionOffer } from './careerView';
+import { Digits } from './Digits';
+import { CoatOfArms } from './icons';
 
-/** Haushaltsabschlussbericht am 31.12. (Vorab-Version; die Stitch-Gestaltung folgt in M6). */
+/** Haushaltsabschlussbericht am 31.12., bei guter Beurteilung mit Ernennungsurkunde (GDD 7, STITCH.md 4.6). */
 export function YearEndModal({ game }: { game: GameController }) {
   const r = game.state.yearEnd;
   if (!r) return null;
+
+  const s = game.state;
+  const offer = promotionOffer(s);
+  const promotion = offer?.kind === 'offer' ? offer : null;
+  const level = appraisal(s);
 
   const complete = r.quota >= 1 - 1e-9;
   const change = r.budget > 0 ? r.nextBudget / r.budget - 1 : 0;
@@ -19,63 +29,84 @@ export function YearEndModal({ game }: { game: GameController }) {
   ];
   const graubuch = r.peakScandal >= SCANDAL.levelThresholds[1];
 
-  return (
-    <div
-      class="fixed inset-0 z-10 flex items-center justify-center bg-black/60 p-4 max-lg:p-0"
-      role="dialog"
-      aria-modal="true"
+  const report = (
+    <article
+      class={`paper relative w-full p-6 ${promotion ? 'max-lg:shadow-none' : 'sheet max-w-lg'}`}
       aria-labelledby="year-end-title"
     >
-      <article class="paper sheet relative w-full max-w-lg p-6">
-        <p class="text-sm text-ink-blue">Az.: HH-{r.year}/ABSCHLUSS</p>
-        <h2 id="year-end-title" class="font-display text-[24px] leading-7">
-          Haushaltsabschlussbericht <span class="font-pc text-[32px]">{r.year}</span>
-        </h2>
-        <p class="mb-4 text-sm">Bundesamt für Mittelabfluss · Titel 526 01</p>
+      <p class="text-sm text-ink-blue">
+        Az.: HH-<span class="font-pc text-xl leading-4">{r.year}</span>/ABSCHLUSS
+      </p>
+      <h2 id="year-end-title" class="font-display text-[24px] leading-7">
+        Haushaltsabschlussbericht <span class="font-pc text-[32px]">{r.year}</span>
+      </h2>
+      <p class="mb-4 text-sm">
+        Bundesamt für Mittelabfluss · <Digits text={rankDef(s.rank).areaShort} />
+      </p>
 
-        <dl class="relative mb-4">
-          {rows.map(([label, value]) => (
-            <div class="flex items-baseline gap-2 py-1">
-              <dt>{label}</dt>
-              <span class="flex-1 border-b-2 border-dotted border-paper-line" />
-              <dd class="font-bold tabular-nums">{value}</dd>
-            </div>
-          ))}
-          <p
-            class={`pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-12 border-[3px] border-double bg-paper/70 px-3 py-1 text-center font-display text-[24px] leading-7 whitespace-nowrap uppercase ${
-              complete ? 'border-stamp-green text-stamp-green' : 'border-stamp-red text-stamp-red'
-            }`}
-          >
-            {complete ? 'Vollständig abgeflossen' : 'Haushaltsrest – Kürzung'}
-          </p>
-        </dl>
+      <dl class="relative mb-4">
+        {rows.map(([label, value]) => (
+          <div class="flex items-baseline gap-2 py-1">
+            <dt>{label}</dt>
+            <span class="flex-1 border-b-2 border-dotted border-paper-line" />
+            <dd class="font-pc text-xl leading-5 tabular-nums">{value}</dd>
+          </div>
+        ))}
+        <p
+          class={`pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-12 border-[3px] border-double bg-paper/70 px-3 py-1 text-center font-display text-[24px] leading-7 whitespace-nowrap uppercase ${
+            complete ? 'border-stamp-green text-stamp-green' : 'border-stamp-red text-stamp-red'
+          }`}
+        >
+          {complete ? 'Vollständig abgeflossen' : 'Haushaltsrest – Kürzung'}
+        </p>
+      </dl>
 
-        {graubuch && (
-          <p class="mb-4 border-2 border-ink bg-pc-face p-2 text-sm">
-            <span class="mr-2 bg-ink px-1 font-display text-base text-paper uppercase">
-              Graubuch
-            </span>
-            Sie wurden im „Graubuch der Steuerverschwendung“ des Steuerzahlervereins erwähnt.
-            Glückwunsch zur Sichtbarkeit.
-          </p>
+      <p class="mb-4 text-sm">
+        Beitrag zur dienstlichen Beurteilung:{' '}
+        <span class="text-ink-blue italic">„{APPRAISAL_LABELS[level]}“</span>
+        {offer?.kind === 'max-rank' && (
+          <span class="mt-2 block w-fit -rotate-1 border-2 border-dashed border-stamp-red px-2 py-1 text-stamp-red">
+            Stellenplan für Rang <span class="font-pc text-xl leading-4">{s.rank + 1}</span> noch
+            nicht genehmigt. Bitte gedulden Sie sich bis zur nächsten Haushaltsaufstellung.
+          </span>
         )}
+      </p>
 
-        <div class="mb-4 border-2 border-ink bg-folder-beige p-3">
-          <p class="text-sm">Neuer Haushaltsansatz {r.year + 1}:</p>
-          <p class="font-pc text-[32px] leading-8 tabular-nums">
-            {formatMoney(r.nextBudget)}{' '}
-            <span class={change >= 0 ? 'text-stamp-green' : 'text-stamp-red'}>
-              ({change >= 0 ? '+' : '−'}
-              {formatPercent(Math.abs(change), 1)})
-            </span>
-          </p>
-          <p class="mt-1 text-sm text-ink-blue italic">
-            {complete
-              ? 'Bemerkung des Rechnungshofs: Keine Beanstandungen. Bedauerlicherweise.'
-              : 'Bemerkung des Finanzministeriums: Wir danken für Ihre vorbildliche Sparsamkeit.'}
-          </p>
-        </div>
+      {graubuch && (
+        <p class="mb-4 border-2 border-ink bg-pc-face p-2 text-sm">
+          <span class="mr-2 bg-ink px-1 font-display text-base text-paper uppercase">Graubuch</span>
+          Sie wurden im „Graubuch der Steuerverschwendung“ des Steuerzahlervereins erwähnt.
+          Glückwunsch zur Sichtbarkeit.
+        </p>
+      )}
 
+      <div class="mb-4 border-2 border-ink bg-folder-beige p-3">
+        <p class="text-sm">
+          Neuer Haushaltsansatz <span class="font-pc text-xl leading-4">{r.year + 1}</span>
+          {promotion ? ' (bei Verbleib im Amt)' : ''}:
+        </p>
+        <p class="font-pc text-[32px] leading-8 tabular-nums">
+          {formatMoney(r.nextBudget)}{' '}
+          <span class={change >= 0 ? 'text-stamp-green' : 'text-stamp-red'}>
+            ({change >= 0 ? '+' : '−'}
+            {formatPercent(Math.abs(change), 1)})
+          </span>
+        </p>
+        <p class="mt-1 text-sm text-ink-blue italic">
+          {complete
+            ? 'Bemerkung des Rechnungshofs: Keine Beanstandungen. Bedauerlicherweise.'
+            : 'Bemerkung des Finanzministeriums: Wir danken für Ihre vorbildliche Sparsamkeit.'}
+        </p>
+      </div>
+
+      {promotion && (
+        <p class="text-right text-sm text-ink-blue">
+          Anlage: Ernennungsurkunde <span class="font-pc text-xl leading-4 lg:hidden">↓</span>
+          <span class="font-pc text-xl leading-4 max-lg:hidden">→</span>
+        </p>
+      )}
+
+      {!promotion && (
         <div class="flex justify-end">
           <button
             type="button"
@@ -85,7 +116,163 @@ export function YearEndModal({ game }: { game: GameController }) {
             <span>Neues Haushaltsjahr beginnen</span>
           </button>
         </div>
-      </article>
+      )}
+    </article>
+  );
+
+  return (
+    <div
+      class="fixed inset-0 z-10 flex items-center justify-center bg-black/60 p-4 max-lg:p-0"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={promotion ? 'promotion-title' : 'year-end-title'}
+    >
+      {promotion ? (
+        <div class="sheet flex max-h-full w-full max-w-5xl items-start gap-4 overflow-y-auto max-lg:flex-col max-lg:gap-0 max-lg:bg-desk-wood max-lg:p-0">
+          {report}
+          <Ernennungsurkunde game={game} offer={promotion} year={r.year} />
+        </div>
+      ) : (
+        report
+      )}
     </div>
+  );
+}
+
+type Offer = Extract<PromotionOffer, { kind: 'offer' }>;
+
+/** Ernennungsurkunde: Beförderung annehmen oder im Amt bleiben. */
+export function Ernennungsurkunde({
+  game,
+  offer,
+  year,
+}: {
+  game: GameController;
+  offer: Offer;
+  year: number;
+}) {
+  const { to } = offer;
+  const rows: [string, string][] = [
+    ['Neuer Rang', `${to.title}, ${to.grade}`],
+    ['Seilschaften', `+${offer.seilschaften}`],
+    [`Startansatz ${year + 1}`, formatMoney(offer.budget)],
+  ];
+  const staff =
+    offer.units === 0
+      ? ''
+      : offer.keepsStaff
+        ? ' (Stellen bleiben besetzt, dank Vetternwirtschaft)'
+        : ' (Stellen unbesetzt: Wiederbesetzungssperre)';
+
+  return (
+    <article
+      class="paper relative w-full p-3 max-lg:shadow-none"
+      aria-labelledby="promotion-title"
+      data-testid="ernennungsurkunde"
+    >
+      <div class="border-4 border-double border-ink-blue p-4">
+        <header class="flex items-start gap-3">
+          <CoatOfArms class="h-12 w-12 shrink-0" />
+          <div class="min-w-0">
+            <p class="text-sm text-ink-blue">
+              Az.: P-<span class="font-pc text-xl leading-4">526 01/{year}</span>/ERNENNUNG
+            </p>
+            <h2
+              id="promotion-title"
+              class="font-display text-[24px] leading-7 sm:text-[32px] sm:leading-8"
+            >
+              Ernennungsurkunde
+            </h2>
+            <p class="text-sm">Bundesamt für Mittelabfluss · Personalstelle</p>
+          </div>
+        </header>
+
+        <p class="mt-3 text-sm">
+          Im Namen der Verwaltung wird Ihnen mit Wirkung zum{' '}
+          <span class="font-pc text-xl leading-4">1. Januar {year + 1}</span> übertragen:
+        </p>
+        <p class="mt-2 text-center font-display text-[24px] leading-7 text-ink-blue">{to.title}</p>
+        <p class="mb-2 text-center font-pc text-xl leading-5">
+          Besoldungsgruppe {to.grade} · {to.area}
+        </p>
+
+        <p class="text-sm">
+          Dienstliche Beurteilung:{' '}
+          <span class="text-ink-blue italic">„{APPRAISAL_LABELS[offer.appraisal]}“</span>.{' '}
+          {offer.early
+            ? 'Sie werden vorzeitig weggelobt.'
+            : 'Sie werden weggelobt. Die Nachfolge übernimmt Ihren bisherigen Titel.'}
+        </p>
+
+        <dl class="my-2">
+          {rows.map(([label, value]) => (
+            <div class="flex items-baseline gap-2 py-0.5">
+              <dt class="text-sm">
+                <Digits text={label} />
+              </dt>
+              <span class="flex-1 border-b-2 border-dotted border-paper-line" />
+              <dd class="font-pc text-xl leading-5 tabular-nums">{value}</dd>
+            </div>
+          ))}
+        </dl>
+
+        {offer.early && offer.seilschaftenIfOutstanding !== null && (
+          <p class="mb-2 border-2 border-dashed border-stamp-red p-2 text-sm" role="note">
+            <span class="mr-1 font-display text-base text-stamp-red uppercase">Wegloben:</span>
+            weniger Seilschaften. Bei „{APPRAISAL_LABELS[2]}“ (ab{' '}
+            <span class="font-pc text-xl leading-4">{formatMoney(offer.from.appraisal[1])}</span> im
+            Rang) wären es mindestens{' '}
+            <span class="font-pc text-xl leading-4">{offer.seilschaftenIfOutstanding}</span>.
+          </p>
+        )}
+
+        <div class="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
+          <div class="border-2 border-ink bg-folder-beige p-2">
+            <p class="font-display text-base">Geht an die Nachfolge</p>
+            <p>Kanäle, Anträge und Budget übernimmt die Nachfolge. Skandale auch, zum Glück.</p>
+          </div>
+          <div class="border-2 border-ink bg-paper p-2">
+            <p class="font-display text-base">Bleibt Ihnen</p>
+            <p>Verdienstorden, Netzwerk, Personalakte und die Organigramm-Struktur{staff}.</p>
+          </div>
+        </div>
+
+        <div class="mt-3 flex items-end justify-between gap-2">
+          <p class="text-sm">
+            <span class="block font-pc text-xl leading-4 whitespace-nowrap">
+              Bonn, 31.12.{year}
+            </span>
+            <span class="block border-t-2 border-ink pt-0.5 text-ink-blue italic">
+              i. A. Personalstelle
+            </span>
+          </p>
+          <p class="rotate-6 border-[3px] border-double border-stamp-red px-2 font-display text-base whitespace-nowrap text-stamp-red uppercase">
+            Zur Unterschrift
+          </p>
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center justify-end gap-3">
+          <button
+            type="button"
+            class="stamp stamp-blue rotate-1"
+            onClick={() => game.startNextYear()}
+            title="Neues Haushaltsjahr im bisherigen Rang: weiter abfließen lassen, mehr Seilschaften sammeln"
+          >
+            <span>Im Amt bleiben</span>
+          </button>
+          <button
+            type="button"
+            class="stamp stamp-green -rotate-1 px-4 py-2"
+            onClick={() => game.promote()}
+          >
+            <span>Beförderung annehmen</span>
+          </button>
+        </div>
+        <p class="mt-2 text-right text-sm text-ink-blue">
+          Im Amt bleiben heißt weitersammeln: Mit jedem weiteren Euro im Rang wachsen die
+          Seilschaften.
+        </p>
+      </div>
+    </article>
   );
 }

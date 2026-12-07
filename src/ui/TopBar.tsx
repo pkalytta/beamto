@@ -2,9 +2,14 @@ import { daysLeft, dayOfMonth, MONTH_NAMES, monthIndex, isDecember } from '../co
 import { orderCount } from '../core/achievements';
 import { burnRate, quota } from '../core/economy';
 import { formatMoney, formatNumber, formatPercent, formatRate } from '../core/format';
+import { orgAvailable } from '../core/org';
 import { currentTutorialStep } from '../core/tutorial';
+import { rankDef } from '../content/ranks';
 import type { GameController } from '../game';
+import { appraisalView, seilschaftenWord } from './careerView';
 import { CoatOfArms, FolderIcon } from './icons';
+import { SeilschaftIcon } from './NetworkDialog';
+import { akteTab } from './Personalakte';
 
 export function TopBar({
   game,
@@ -19,6 +24,7 @@ export function TopBar({
   const december = isDecember(s.elapsedInYear);
   // Einarbeitung, Schritt „Mittelabflussquote“: Die Leiste wird hervorgehoben.
   const explainQuota = s.tutorial.open && currentTutorialStep(s)?.id === 'quota';
+  const def = rankDef(s.rank);
 
   return (
     <header class="bevel flex flex-wrap items-center gap-2 px-3 py-2">
@@ -29,11 +35,21 @@ export function TopBar({
         <div>
           <div class="flex items-center gap-2">
             <span class="font-display text-base">Bundesamt für Mittelabfluss</span>
-            <span class="border border-pc-dark bg-pc-title px-1 font-display text-base text-white">
-              A13
+            <span
+              class="border border-pc-dark bg-pc-title px-1 font-pc text-xl leading-5 text-white"
+              title={`${def.title}, Besoldungsgruppe ${def.grade}`}
+            >
+              {def.grade}
             </span>
+            <SeilschaftenChip game={game} />
           </div>
-          <p class="font-pc text-base leading-5">Referent:in · Titel 526 01 · Dienstsitz Bonn</p>
+          <div class="flex items-center gap-2 font-pc text-base leading-5">
+            <span title={`${def.title} · ${def.area} · Dienstsitz Bonn`}>
+              {def.title}
+              <span class="hidden 2xl:inline"> · {def.areaShort}</span>
+            </span>
+            <AppraisalChip game={game} />
+          </div>
         </div>
       </div>
 
@@ -69,7 +85,8 @@ export function TopBar({
         }`}
       >
         <div class="flex justify-between gap-2 font-pc text-lg leading-6">
-          <span>Mittelabfluss:</span>
+          <span class="hidden 2xl:inline">Mittelabfluss:</span>
+          <span class="2xl:hidden">Abfluss:</span>
           <span class="tabular-nums">
             {formatMoney(s.spentThisYear)} ({formatPercent(q)})
           </span>
@@ -77,17 +94,43 @@ export function TopBar({
         <BlockBar share={q} />
       </div>
 
+      {/* Unter 2xl nur Symbole statt Beschriftung, damit die Kopfzeile bei 1440 px nicht umbricht. */}
       <div class="flex flex-col gap-1 font-pc text-xl leading-5">
-        <span class="paper px-2 py-0.5 tabular-nums">📁 Vorgänge: {formatNumber(s.files)}</span>
-        <span class="border-2 border-pc-dark bg-night px-2 py-0.5 text-ember tabular-nums">
-          🔥 Verbrennung: {formatRate(burnRate(s))}
+        <span class="paper px-2 py-0.5 tabular-nums" title="Vorgänge">
+          📁 <span class="hidden 2xl:inline">Vorgänge: </span>
+          {formatNumber(s.files)}
+        </span>
+        <span
+          class="border-2 border-pc-dark bg-night px-2 py-0.5 text-ember tabular-nums"
+          title="Verbrennung"
+        >
+          🔥 <span class="hidden 2xl:inline">Verbrennung: </span>
+          {formatRate(burnRate(s))}
         </span>
       </div>
 
+      {orgAvailable(s) && (
+        <button
+          type="button"
+          class="bevel ml-auto flex items-center gap-1 px-2 py-1 active:translate-x-px active:translate-y-px"
+          onClick={() => game.openOrgPlan()}
+          title="Organigramm „ORGA-PLAN 2.0“: Sachgebiete anhängen, Stellen ausschreiben"
+          aria-label="Organigramm öffnen"
+        >
+          <OrgChartIcon class="h-6 w-6" />
+          <span class="hidden pl-1 font-display text-base 2xl:inline">Organigramm</span>
+        </button>
+      )}
+
       <button
         type="button"
-        class="bevel ml-auto flex items-center gap-1 px-2 py-1 active:translate-x-px active:translate-y-px"
-        onClick={() => game.openPersonalakte()}
+        class={`bevel flex items-center gap-1 px-2 py-1 active:translate-x-px active:translate-y-px ${
+          orgAvailable(s) ? '' : 'ml-auto'
+        }`}
+        onClick={() => {
+          akteTab.value = 'lebenslauf';
+          game.openPersonalakte();
+        }}
         title="Personalakte: Lebenslauf, Vermerke, Verdienstorden, Rekorde"
         aria-label="Personalakte öffnen"
       >
@@ -103,7 +146,6 @@ export function TopBar({
           )}
         </span>
         <span class="hidden pl-1 font-display text-base 2xl:inline">Personalakte</span>
-        <span class="pl-1 font-display text-base 2xl:hidden">Akte</span>
       </button>
 
       <button
@@ -119,8 +161,89 @@ export function TopBar({
   );
 }
 
+/** Beurteilung in der Kopfzeile: Mini-Balken bis zur nächsten Stufe. Öffnet die Beurteilungen der Personalakte. */
+function AppraisalChip({ game }: { game: GameController }) {
+  const v = appraisalView(game.state);
+  const title = `Dienstliche Beurteilung: „${v.label}“. Abfluss im Rang ${formatMoney(v.rankSpent)}${
+    v.next ? `, „${v.next.short}“ ab ${formatMoney(v.next.from)}` : ''
+  }.`;
+  return (
+    <button
+      type="button"
+      class="flex items-center gap-1 border border-pc-dark bg-paper px-1 text-ink hover:bg-folder-beige"
+      onClick={() => {
+        akteTab.value = 'beurteilungen';
+        game.openPersonalakte();
+      }}
+      title={title}
+      aria-label={title}
+    >
+      <MiniBar share={v.level >= 2 ? 1 : v.progress} level={v.level} />
+      <span>{v.short}</span>
+    </button>
+  );
+}
+
+/** Verfügbare Seilschaften. Öffnet den Netzwerk-Baum. */
+function SeilschaftenChip({ game }: { game: GameController }) {
+  const n = game.state.seilschaften;
+  const title = `Netzwerk: ${n} ${seilschaftenWord(n)} verfügbar`;
+  return (
+    <button
+      type="button"
+      class="flex items-center gap-1 border border-pc-dark bg-paper px-1 font-pc text-xl leading-5 text-ink hover:bg-folder-beige"
+      onClick={() => game.openNetwork()}
+      title={title}
+      aria-label={title}
+    >
+      <SeilschaftIcon class="h-4 w-4" />
+      <span class="tabular-nums">{n}</span>
+    </button>
+  );
+}
+
+/** Fünf Klötzchen für den Fortschritt zur nächsten Beurteilungsstufe, gefärbt nach Stufe. */
+function MiniBar({ share, level }: { share: number; level: number }) {
+  const blocks = 5;
+  const filled = Math.min(blocks, Math.floor(share * blocks));
+  const color = level >= 2 ? 'bg-ember' : level >= 1 ? 'bg-term-green' : 'bg-money';
+  return (
+    <span class="grid shrink-0 grid-cols-5 gap-px bg-term-bg p-px" aria-hidden="true">
+      {Array.from({ length: blocks }, (_, i) => (
+        <span class={`h-2 w-2 ${i < filled ? color : 'bg-pc-dark'}`} />
+      ))}
+    </span>
+  );
+}
+
+/** Organigramm als Pixel-Icon (12 × 12 Pixel). */
+export function OrgChartIcon({ class: className }: { class?: string }) {
+  return (
+    <svg class={className} viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">
+      <rect x="4" y="0" width="4" height="3" fill="#1E3A6E" />
+      <rect x="5" y="3" width="2" height="2" fill="#2B2420" />
+      <rect x="1" y="5" width="10" height="1" fill="#2B2420" />
+      <rect x="1" y="6" width="1" height="2" fill="#2B2420" />
+      <rect x="10" y="6" width="1" height="2" fill="#2B2420" />
+      <rect x="5" y="6" width="2" height="2" fill="#2B2420" />
+      <rect x="0" y="8" width="3" height="3" fill="#F3EBD8" />
+      <rect x="9" y="8" width="3" height="3" fill="#F3EBD8" />
+      <rect x="4" y="8" width="4" height="3" fill="#F3EBD8" />
+      <rect x="0" y="11" width="12" height="1" fill="#2B2420" />
+    </svg>
+  );
+}
+
 /** Klötzchen-Fortschrittsbalken im AmtOS-Stil. */
-export function BlockBar({ share, blocks = 10 }: { share: number; blocks?: number }) {
+export function BlockBar({
+  share,
+  blocks = 10,
+  label = 'Mittelabflussquote',
+}: {
+  share: number;
+  blocks?: number;
+  label?: string;
+}) {
   const filled = Math.min(blocks, Math.floor(share * blocks));
   return (
     <div
@@ -130,7 +253,7 @@ export function BlockBar({ share, blocks = 10 }: { share: number; blocks?: numbe
       aria-valuenow={Math.round(share * 100)}
       aria-valuemin={0}
       aria-valuemax={100}
-      aria-label="Mittelabflussquote"
+      aria-label={label}
     >
       {Array.from({ length: blocks }, (_, i) => (
         <div class={`h-3 ${i < filled ? 'bg-term-green' : 'bg-pc-dark'}`} />
