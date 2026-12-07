@@ -556,14 +556,40 @@ Eine **Personalakte** als Aktenmappe mit Reitern:
 
 ## 11. Spielwelt und Darstellung (Iso-Szene)
 
-- Das **BAMA-Gebäude** steht im Zentrum, isometrisch, 32×32-Tiles, Integer-Zoom (×2 bis ×4).
-- **Mit jedem Rang zoomt die Kamera eine Ebene heraus** (siehe Tabelle in Abschnitt 7). Das ist das stärkste visuelle Belohnungsmoment.
-- **Jeder Kanal hat einen sichtbaren Ort:** der Papierkorb und der Ofen im Dienstzimmer, ein Koffer mit ICE-Ticket an der Tür,
-  Tagungsstühle im Konferenzraum, der Dienstwagen auf dem Parkplatz, die Kräne am Neubau.
-- **Mehr Einheiten ergeben mehr Details:** mehr Schreibtische, größeres Feuer, mehr Rauch, Gerüste werden höher.
-- **Zustände sind sichtbar:** Im Dezemberfieber rennen alle. Bei Haushaltssperre spielen alle Solitär.
-  Im U-Ausschuss stehen Presse-Kameras vor der Tür.
-- **Interaktion:** Klick auf ein Objekt öffnet die Detailinfo des Kanals. Klick auf den Ofen verbrennt einen Schein.
+- Das **BAMA-Gebäude** steht im Zentrum, isometrisch, Kachel-Footprint 32×16 px (TECH.md Abschnitt 7).
+  Die Pixel-Art entsteht vorerst programmatisch (Canvas, keine externen Assets, keine runden Formen),
+  in einer dunklen Palette mit Glut-Akzenten.
+- **Das Gebäude wächst mit dem Spiel.** Man beginnt allein im **Dienstzimmer Z 4** mit Schreibtisch,
+  Aktenschrank und dem Dienstofen, der immer brennt. Jeder Kauf ergänzt den **Bebauungsplan**
+  (`src/scene/layout.ts`, reine Funktion der gekauften Einheiten):
+  - Räume sind 8×8 Kacheln groß und liegen in einem 4×4-Raster, getrennt durch einen Flur von einer Kachel.
+    Außenwände an den hinteren Gebäudekanten sind hoch und haben Fenster, Innenwände sind niedrig und haben Türöffnungen.
+  - **Personal baut an:** Mit der ersten Bürosachbearbeitung entsteht Büro Z 5, danach alle vier Köpfe ein weiteres
+    (bis Z 9). Jede Sachbearbeitung sitzt sichtbar am eigenen Schreibtisch.
+  - **Jeder Ofen und jeder Papierkorb steht als Objekt in der Welt:** die ersten zwei Öfen und drei Papierkörbe in Z 4,
+    danach Heizräume (HR 1 bis HR 5) mit je 6 Öfen und 12 Papierkörben. Jeder Ofen hat animiertes Feuer und Rauch.
+  - **Die übrigen Kanäle bekommen eigene Räume:** Reisestelle mit Kofferstapel (Dienstreise), Seminarraum mit Stühlen
+    und Flipchart (Fortbildung), Registratur mit Gutachtenstapeln, Konferenzsaal mit Tisch, Leinwand und Gästen
+    (Fachtagung), Serverraum mit blinkenden Racks (Lizenzen).
+  - **Stabil:** Jede Einheit hat einen festen Platz, der nur von ihrer Nummer abhängt. Ein Kauf fügt Objekte hinzu,
+    verschiebt aber nie bestehende. Über der Sichtgrenze eines Raumtyps zeigt ein Schild den Rest („+37 Öfen“).
+- **Zustände sind sichtbar:**
+  - Effizienz-Unfall: Die Objekte des betroffenen Kanals werden grau, Öfen und Papierkörbe erlöschen.
+  - Dezemberfieber und Mittelabfluss-Rausch: größere Flammen, doppelt so viel Rauch.
+  - Presse: Ab Lokalpresse steht ein Fotograf auf dem Vorplatz, ab Hauptstadtpresse ein Ü-Wagen mit
+    mehreren Fotografen (Blitzlicht), im U-Ausschuss zusätzlich eine TV-Kamera.
+  - Noch offen: Im Dezemberfieber rennen alle, bei Haushaltssperre spielen alle Solitär.
+- **Interaktion:** Klick auf jeden Ofen oder Papierkorb verbrennt einen Schein, über dem Objekt steigt „−10 €“ auf.
+  Später: Klick auf andere Objekte öffnet die Detailinfo des Kanals.
+- **Kamera:** Ziehen verschiebt, Mausrad oder Pinch zoomt in ganzzahligen Stufen (×1 bis ×6; nur sehr große Gebäude
+  zusätzlich ×½). Die Kamera passt sich automatisch an das Gebäude an, solange man sie nicht selbst bewegt hat;
+  ein Doppelklick auf eine freie Stelle passt sie wieder ein. `pixelArt` und `roundPixels` sind aktiv.
+- **Mit jedem Rang zoomt die Kamera eine Ebene heraus** (siehe Tabelle in Abschnitt 7). Das ist das stärkste
+  visuelle Belohnungsmoment. Ab Rang 2 folgen Parkplatz mit Dienstwagen, Kantine und Kräne am Neubau.
+
+| Klein | Mittel (Unfall bei den Papierkörben, Lokalpresse) | Groß (Dezemberfieber, Hauptstadtpresse) |
+|---|---|---|
+| ![klein](screenshots/scene-small.png) | ![mittel](screenshots/scene-medium.png) | ![groß](screenshots/scene-large.png) |
 
 ---
 
