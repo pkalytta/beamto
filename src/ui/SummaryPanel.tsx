@@ -4,8 +4,9 @@ import { formatMoney, formatNumber, formatPercent, formatRate } from '../core/fo
 import type { GameController } from '../game';
 import { PressPanel } from './PressPanel';
 import { SpecialFundsButton } from './SpecialFundsButton';
+import { UpgradePanel } from './UpgradePanel';
 
-/** Rechte Spalte: Haushaltsüberwachung, Presse/Skandal, später Upgrades (M7). */
+/** Rechte Spalte: Haushaltsüberwachung, Presse/Skandal, Anträge & Upgrades. */
 export function SummaryPanel({ game }: { game: GameController }) {
   const s = game.state;
   const rows: [string, string][] = [
@@ -50,10 +51,7 @@ export function SummaryPanel({ game }: { game: GameController }) {
 
       <PressPanel game={game} />
 
-      <article class="paper border-dashed p-3 text-sm opacity-80 shadow-none">
-        <h2 class="font-display text-base uppercase">Anträge &amp; Upgrades</h2>
-        <p class="mt-1">In Bearbeitung. Voraussichtliche Fertigstellung: Meilenstein M7.</p>
-      </article>
+      <UpgradePanel game={game} />
     </aside>
   );
 }

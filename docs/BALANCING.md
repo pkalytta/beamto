@@ -332,7 +332,7 @@ Detail idle, Seed 1:
    Upgrades (M7) und die Beförderung (M8) danach kommen. Bis dahin ist `budgetGrowth = 1,6` die sanftere Wahl (Wand erst in Jahr 5, dafür längere Sperren bei idle).
 4. **Skandal und U-Ausschuss** greifen erst mit gebremsten Käufen. Nach Umsetzung von R1 neu messen. Der aktive
    Bot meidet den U-Ausschuss bewusst. Ein „rücksichtsloser“ Bot wäre die nächste sinnvolle Strategie.
-5. **Bot-Grenzen:** kein Offline-Spiel (M5), keine Upgrades, keine Lesepausen. Die aktive Strategie klickt ein ganzes
+5. **Bot-Grenzen:** kein Offline-Spiel (M5), keine Lesepausen; Upgrades erst seit Abschnitt 8 (nur greedy und active). Die aktive Strategie klickt ein ganzes
    Jahr mit 3/s und ist damit eher zu stark.
 
 Reihenfolge der Umsetzung: R0 sofort (Bug), dann R1 + R2 + Raten ×0,1 gemeinsam (einzeln getestet ergeben sie
@@ -366,3 +366,64 @@ Weiterhin offen (siehe 6): Nach einem schwachen Jahr ist idle und greedy das gek
 sitzt monatelang in der Haushaltssperre. Kandidaten: Kanäle verlieren zum Jahreswechsel einen Teil ihrer Wirkung
 („Abschreibung“), oder die Kürzung greift auch auf die Kanäle („Stellenabbau“), oder Upgrades und Beförderung
 setzen genau hier an.
+
+## 8. Anträge & Upgrades (07.12.2026)
+
+18 Upgrades für Rang 1 als „Anträge“ (Liste in GDD 4.4, Daten in `src/content/upgrades.ts`). Ein Antrag kostet € (zählt
+als Mittelabfluss) und Vorgänge und wirkt danach dauerhaft. Wirkungen: Kanalrate ×, Klickwert ×, Vorgänge/s ×,
+Skandal-Anstieg ×, Kanalpreise −10 %, Vergabevermerk −40 %, Dezemberfieber ×3, Dienstschluss +8 h.
+
+**Bot:** `greedy` und `active` haben jetzt `upgrades: true` und bewilligen bei jeder Kaufentscheidung, vor den Kanälen,
+alle bezahlbaren Anträge, die billigsten zuerst. Sie lassen nur aus, was ihnen nichts nützt: Klick-Anträge ohne Klicks
+(greedy), Vertrauensarbeitszeit (die Simulation kennt keinen Dienstschluss). Der aktive Bot behält seine Vorgänge-Reserve
+für den Rechnungshof. `idle` stellt keine Anträge (schaut nur alle 30 s vorbei und kauft das Billigste). Neue Spalte
+„Anträge“ = bis Jahresende bewilligte Upgrades; „Rate“ enthält jetzt die Upgrade-Faktoren.
+
+**Kosten in Vorgängen:** Ein erster Entwurf mit fast reinen €-Kosten war viel zu stark: greedy kaufte im ersten Jahr
+Anträge statt Kanäle und war am 19.02. bei 100 %, active hatte in Jahr 5 schon 3,1 Mio. € Ansatz. Jetzt kosten kleine
+Anträge etwa so viele Vorgänge wie der Vergabevermerk (250 € je Vorgang), große deutlich weniger (Stabsstelle 750 €,
+Catering 1.000 € je Vorgang). So sind die Anträge im ersten Jahr kein billiger Ersatz für Kanäle, ab Jahr 4 aber eine
+Geldsenke, die nicht am Vergabevermerk scheitert.
+
+Ergebnis `npm run sim -- --seeds 5` (Median, in Klammern: Seeds mit 100 %):
+
+| Strategie | Jahr 1 | Jahr 2 | Jahr 3 | Jahr 4 | Jahr 5 | Jahr 6 |
+|---|---|---|---|---|---|---|
+| greedy vorher | 77,4 % | 100 % am 02.05. | 100 % am 18.05. | 100 % am 18.06. | 100 % am 04.09. | 100 % am 14.10. |
+| greedy mit Anträgen | 74,4 % | 100 % am 28.04. | 100 % am 27.03. | 100 % am 19.04. | 100 % am 12.06. | 100 % am 22.05. |
+| active vorher | 100 % (4/5) | 100 % (5/5) | 100 % (4/5) | 89,6 % (1/5) | 98,9 % (2/5) | 98,6 % (2/5) |
+| active mit Anträgen | 100 % (4/5) | 100 % (5/5) | 100 % (5/5) | 100 % (4/5) | 100 % (3/5) | 100 % (5/5) |
+
+`idle` ist unverändert (keine Anträge).
+
+Aktiv, Jahre 4–6 je Seed (Quote, vorher → mit Anträgen):
+
+| Seed | Jahr 4 | Jahr 5 | Jahr 6 |
+|---|---|---|---|
+| 1 | 92,5 % → 100 % | 100 % → 75,5 % | 77,5 % → 100 % |
+| 2 | 89,6 % → 100 % | 98,9 % → 100 % | 100 % → 100 % |
+| 3 | 100 % → 91,4 % | 94,5 % → 100 % | 98,6 % → 100 % |
+| 4 | 77,4 % → 97,5 % | 100 % → 100 % | 80,5 % → 100 % |
+| 5 | 80,0 % → 100 % | 80,4 % → 60,7 % | 100 % → 100 % |
+
+Ansatz des aktiven Bots (Median): Jahr 4 389.450 € → 496.036 €, Jahr 5 436.334 € → 992.072 €,
+Jahr 6 535.006 € → 1,35 Mio. €. Grundrate am Ende von Jahr 6: 275 €/s → 846 €/s, 14 Anträge bewilligt.
+
+**Befund:**
+
+- **Ziel erreicht:** Der aktive Bot hält in Jahr 4–6 im Median 100 %. Jahre unter 100 % in Jahr 4–6: vorher 10 von 15,
+  jetzt 4 von 15. Die Anträge helfen über drei Wege: Vorgänge ×3 (Durchschlag + dreifache Form) und Vergabevermerk −40 %
+  lösen den Engpass bei den Vorgängen, die Rate-Anträge (×1,25, ×1,5, Kanal ×2) heben die Verbrennung, und die teuren
+  Anträge (100.000 bis 250.000 €) sind selbst Abfluss.
+- **Die Wand verschiebt sich, statt zu verschwinden.** Wer 100 % schafft, bekommt den doppelten Ansatz. Ab etwa
+  1 Mio. € reicht es auch mit allen Anträgen nicht mehr (Seed 5, Jahr 5: 60,7 % bei 992.072 €). Das ist der Punkt, an dem
+  in M8 die Beförderung ansetzen soll. Danach erholt sich der Bot (die Kürzung ist auf −50 % begrenzt).
+- **greedy wird schneller, aber nicht reicher.** Er bewilligt im ersten Jahr den „Durchschlag“ (10 Vorgänge) und schafft
+  dadurch 74,4 % statt 77,4 %. Danach erreicht er 100 % früher (Jahr 4 am 19.04. statt 18.06.), sitzt aber länger in
+  der Haushaltssperre (Jahr 3: 550 s statt 449 s). Das verschärft Problem 6.1/6.2 für passive Spielweisen. Kandidaten:
+  ein teurer Antrag, der in der Sperre den Ansatz erhöht („Nachtragshaushalt“), oder Anträge, deren Preis mit dem
+  Ansatz wächst.
+- **Skandal:** Der aktive Bot hat in Jahr 4–6 weniger Skandal (Spitze 13 % statt 16 % in Jahr 4), weil „Sonstiges“
+  (−30 %) früh kommt und die Klicks gegenüber dem großen Ansatz kaum noch zählen.
+- **Laufzeit der Simulation:** `npm run sim -- --seeds 5` dauert jetzt etwa 5 s statt 1 s (die Modifikatoren werden in
+  jedem Tick über alle Anträge berechnet). Für ein Werkzeug ist das noch in Ordnung.

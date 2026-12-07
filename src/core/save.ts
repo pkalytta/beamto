@@ -1,5 +1,6 @@
 import { BALANCE, YEAR_SECONDS } from '../content/balance';
 import { CHANNEL_IDS, type ChannelId } from '../content/channels';
+import { UPGRADE_IDS, type UpgradeId } from '../content/upgrades';
 import { createInitialState, type GameState, type YearEndReport } from './state';
 
 /*
@@ -154,6 +155,16 @@ function channelRecord<T>(
   >;
 }
 
+/** Bewilligte Upgrades. Fehlt das Feld (ältere Spielstände), ist nichts bewilligt. */
+function upgradeRecord(value: unknown): Record<UpgradeId, boolean> {
+  const raw = isRecord(value) ? value : {};
+  // Nur bekannte Upgrades übernehmen, unbekannte fallen weg.
+  return Object.fromEntries(UPGRADE_IDS.map((id) => [id, raw[id] === true])) as Record<
+    UpgradeId,
+    boolean
+  >;
+}
+
 function yearEndReport(value: unknown): YearEndReport | null {
   if (!isRecord(value)) return null;
   const year = amount(value.year, NaN, BALANCE.firstYear);
@@ -225,6 +236,7 @@ function sanitizeState(raw: RawState): GameState {
       typeof v === 'boolean' ? v : fb,
     ),
     clicks: count(raw.clicks, base.clicks),
+    upgrades: upgradeRecord(raw.upgrades),
     scandal: clamp(amount(raw.scandal, base.scandal), 0, 1),
     peakScandalThisYear: clamp(amount(raw.peakScandalThisYear, base.peakScandalThisYear), 0, 1),
     scandalFrozenUntil: moment(raw.scandalFrozenUntil),

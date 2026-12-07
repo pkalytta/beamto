@@ -2,10 +2,11 @@ import { AUDIT, BALANCE, YEAR_SECONDS } from '../content/balance';
 import { CHANNEL_BY_ID, type ChannelId } from '../content/channels';
 import {
   burnRate,
+  clickValue,
   filesRate,
   nextBudget,
   nextPrice,
-  purchaseFiles,
+  nextPurchaseFiles,
   quota,
   savingsRate,
 } from './economy';
@@ -97,10 +98,11 @@ export function startNextYear(state: GameState): void {
 /** Klick auf „Geldschein verbrennen“. Liefert den verbrannten Betrag (0, wenn die Kasse leer ist). */
 export function clickBurn(state: GameState): number {
   if (state.yearEnd) return 0;
-  const paid = spend(state, BALANCE.clickValue);
+  const value = clickValue(state);
+  const paid = spend(state, value);
   if (paid > 0) {
     state.clicks += 1;
-    addScandal(state, (scandalForClick(state) * paid) / BALANCE.clickValue);
+    addScandal(state, (scandalForClick(state) * paid) / value);
   }
   return paid;
 }
@@ -117,7 +119,7 @@ export function canBuy(state: GameState, id: ChannelId): BuyResult {
   if (needsApproval(state, id)) return 'not-approved';
   const price = nextPrice(state, id);
   if (price > state.cash) return 'too-expensive';
-  if (purchaseFiles(price) > state.files) return 'not-enough-files';
+  if (nextPurchaseFiles(state, id) > state.files) return 'not-enough-files';
   return 'ok';
 }
 
@@ -125,9 +127,8 @@ export function canBuy(state: GameState, id: ChannelId): BuyResult {
 export function buyChannel(state: GameState, id: ChannelId): BuyResult {
   const result = canBuy(state, id);
   if (result !== 'ok') return result;
-  const price = nextPrice(state, id);
-  state.files -= purchaseFiles(price);
-  spend(state, price);
+  state.files -= nextPurchaseFiles(state, id);
+  spend(state, nextPrice(state, id));
   state.owned[id] += 1;
   return 'ok';
 }

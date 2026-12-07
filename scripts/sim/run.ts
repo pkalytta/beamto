@@ -50,6 +50,8 @@ export interface YearRow {
   readonly rateAtEnd: number;
   readonly filesAtEnd: number;
   readonly owned: Readonly<Record<ChannelId, number>>;
+  /** Bis zum Jahresende bewilligte Anträge (insgesamt, nicht nur in diesem Jahr). */
+  readonly upgrades: number;
   readonly nextBudget: number;
 }
 
@@ -79,6 +81,7 @@ const ZERO_ACTIONS: BotActions = {
   reports: 0,
   workingGroups: 0,
   memoryGaps: 0,
+  upgrades: 0,
 };
 
 function diffActions(now: BotActions, before: BotActions): BotActions {
@@ -166,6 +169,7 @@ export function runCampaign(options: CampaignOptions): YearRow[] {
       rateAtEnd: rateWithoutModifiers(state),
       filesAtEnd: state.files,
       owned: { ...state.owned },
+      upgrades: Object.values(state.upgrades).filter(Boolean).length,
       nextBudget: end.nextBudget,
     });
     startNextYear(state);

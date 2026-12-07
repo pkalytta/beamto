@@ -1,9 +1,10 @@
-import { BALANCE, COUNTERMEASURES, SCANDAL } from '../content/balance';
+import { COUNTERMEASURES, SCANDAL } from '../content/balance';
 import { HEADLINES } from '../content/texts';
-import { requiredRate, visibleRate } from './economy';
+import { clickValue, requiredRate, visibleRate } from './economy';
 import { spend } from './ledger';
 import { pick } from './rng';
 import { pushNews, type GameState } from './state';
+import { scandalGainFactor } from './upgrades';
 
 /*
  * Skandal-Meter (GDD 6.1). Sichtbare Verschwendung treibt den Skandal,
@@ -30,7 +31,7 @@ export function addScandal(state: GameState, amount: number): void {
 
 /** Skandal-Zuwachs für `euros` sichtbar verbranntes Geld mit Sichtbarkeitsgewicht `weight`. */
 export function scandalForSpending(state: GameState, euros: number, weight: number): number {
-  return (SCANDAL.gainPerSecond * euros * weight) / requiredRate(state);
+  return (SCANDAL.gainPerSecond * euros * weight * scandalGainFactor(state)) / requiredRate(state);
 }
 
 /**
@@ -114,5 +115,5 @@ export function inquirySecondsLeft(state: GameState): number {
 
 /** Klicks verbrennen sichtbar (Sichtbarkeit hoch). */
 export function scandalForClick(state: GameState): number {
-  return scandalForSpending(state, BALANCE.clickValue, SCANDAL.visibilityWeight[3]);
+  return scandalForSpending(state, clickValue(state), SCANDAL.visibilityWeight[3]);
 }

@@ -76,6 +76,20 @@ export function formatRate(value: number, unit = '€/s'): string {
   return `${body}${NBSP}${unit}`;
 }
 
+const factorFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
+
+/** Multiplikator: ×2 · ×1,25 */
+export function formatFactor(factor: number): string {
+  return `×${factorFormat.format(factor)}`;
+}
+
+/** Faktor als prozentuale Änderung: 0,7 → −30 % · 1,15 → +15 % */
+export function formatChange(factor: number): string {
+  const pct = Math.round((factor - 1) * 100);
+  const sign = pct < 0 ? '−' : '+';
+  return `${sign}${integer.format(Math.abs(pct))}${NBSP}%`;
+}
+
 /** Quote als Prozent: 26,3 % (Anteil 0,263). */
 export function formatPercent(share: number, decimals: 0 | 1 | 2 = 1): string {
   const fmt = decimals === 2 ? twoDecimals : decimals === 1 ? oneDecimal : integer;

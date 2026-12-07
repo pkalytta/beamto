@@ -184,6 +184,7 @@ const YEAR_HEADER = [
   'Sonderm.',
   'Klicks',
   'Rate',
+  'Anträge',
   'Kanäle',
 ];
 
@@ -206,6 +207,7 @@ function yearCells(r: YearRow): string[] {
     String(r.actions.specialFunds),
     String(r.actions.clicks),
     plain(formatRate(r.rateAtEnd)),
+    String(r.upgrades),
     ownedText(r.owned),
   ];
 }
@@ -229,6 +231,7 @@ const SUMMARY_HEADER = [
   'Rügen',
   'U-A.',
   'Rate',
+  'Anträge',
 ];
 
 function summaryCells(strategy: StrategyName, rows: YearRow[]): string[] {
@@ -253,6 +256,7 @@ function summaryCells(strategy: StrategyName, rows: YearRow[]): string[] {
       .toFixed(1)
       .replace('.', ','),
     plain(formatRate(m((r) => r.rateAtEnd))),
+    String(m((r) => r.upgrades)),
   ];
 }
 
@@ -301,7 +305,9 @@ function main(): void {
   out.push(
     '',
     'Sperre = Sekunden mit leerer Kasse · Dez. = Anteil des Abflusses im Dezember · ' +
-      'U-A. = Untersuchungsausschüsse · Bescheide = geklickt/erschienen · Rate = Grundrate ohne Modifikatoren',
+      'U-A. = Untersuchungsausschüsse · Bescheide = geklickt/erschienen · ' +
+      'Rate = Grundrate mit Upgrades, ohne Dezember, Skandal, Rausch und Unfall · ' +
+      'Anträge = bis Jahresende bewilligte Upgrades',
     `Kanäle: ${CHANNEL_IDS.map((id) => `${SHORT[id]}=${id}`).join(', ')}`,
   );
   console.log(out.join('\n'));

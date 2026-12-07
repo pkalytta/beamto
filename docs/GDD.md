@@ -245,14 +245,44 @@ Wird es fertig, fällt die Rate weg und es gibt nur eine Einweihungsfeier (einma
 
 ### 4.4 Upgrades
 
-Upgrades erscheinen als **Formulare**, die man „genehmigt“ (per Stempel-Button). Sie kosten € (und zählen damit als Abfluss)
-und manchmal Vorgänge. Typen:
+Upgrades heißen im Spiel **„Anträge“**. Sie erscheinen in der rechten Spalte als **Formblätter** („Formblatt BAMA U 07,
+Antrag auf …“), die man per Stempel **„Bewilligen“** genehmigt. Bewilligte Anträge stehen darunter mit dem Stempel
+**„BEWILLIGT“**. Sie kosten € (und zählen damit wie Kanalkäufe als **Mittelabfluss**) und Vorgänge. Ein Antrag wird
+einmal bewilligt und wirkt danach dauerhaft (bis zur Beförderung, M8).
 
-- **Kanal-Multiplikator:** z. B. „Brennstoffverordnung (Novelle)“, die Öfen verbrennen ×2
-- **Synergien:** „Reisekostenrichtlinie (großzügige Auslegung)“: jede Fortbildung macht Dienstreisen um +1 % stärker
-- **Klick-Upgrades:** größere Scheine, „Zweihandverbrennung“, „Sammelverbrennung per Umlaufmappe“
-- **Bürokratie-Upgrades:** mehr Vorgänge („Formular in dreifacher Ausfertigung“: Vorgänge ×3)
-- **Skandal-Upgrades:** niedrigere Sichtbarkeit („Ausgabe als ‚Sonstiges‘ verbuchen“)
+- **Sichtbarkeit:** Die Liste zeigt nicht alles auf einmal, sondern nur Anträge, deren Voraussetzungen erfüllt sind:
+  alle, die gerade bezahlbar sind, dazu die **zwei nächsten** (nach Preis) als Ausblick. Voraussetzung ist entweder ein
+  vorheriger Antrag oder ein Mindestbestand eines Kanals.
+- **Wirkungsarten:** Kanalrate × (einzelne Kanäle oder alle), Euro je Klick ×, Vorgänge/s ×, Skandal-Anstieg ×,
+  Preisnachlass auf Kanäle, Vorgänge je Kauf × (Vergabevermerk), Bonus auf das Dezemberfieber, längerer Dienstschluss.
+  Faktoren mehrerer Anträge werden multipliziert.
+- **Datenquelle:** `src/content/upgrades.ts`, Logik in `src/core/upgrades.ts`. Die Kosten in Vorgängen liegen bei
+  kleinen Anträgen etwa beim Vergabevermerk (250 € je Vorgang), bei großen deutlich darunter (bis 1.000 € je Vorgang).
+  So sind die teuren Anträge ab Jahr 4 eine Geldsenke, die nicht am Vergabevermerk scheitert (siehe BALANCING.md, 8).
+
+| Nr. | Antrag auf … | Kosten | Voraussetzung | Wirkung |
+|---|---|---|---|---|
+| U 01 | Ausgabe größerer Scheine | 750 € · 3 V. | – | Euro je Klick ×2 |
+| U 02 | Normung des Papierkorbs (Großbauform) | 1.500 € · 6 V. | 5 Papierkörbe | Papierkorb-Feuer ×2 |
+| U 03 | Formulare mit Durchschlag | 2.500 € · 10 V. | – | Vorgänge ×1,5 |
+| U 04 | Novellierung der Brennstoffverordnung | 4.000 € · 15 V. | 3 Kanonenöfen | Kanonenofen ×2 |
+| U 05 | Verbuchung als „Sonstiges“ | 6.000 € · 25 V. | – | Skandal-Anstieg −30 % |
+| U 06 | Einführung der Zweihandverbrennung | 8.000 € · 30 V. | U 01 | Euro je Klick ×2 |
+| U 07 | Vertrauensarbeitszeit | 10.000 € · 40 V. | – | Dienstschluss +8 h (16 h statt 8 h) |
+| U 08 | Großzügige Auslegung der Reisekostenrichtlinie | 12.000 € · 40 V. | 3 Dienstreisen | Dienstreise ×2 |
+| U 09 | Rahmenvertrag für Bürobedarf und Verwandtes | 15.000 € · 50 V. | – | Kanalpreise −10 % |
+| U 10 | Ausfertigung in dreifacher Form | 20.000 € · 60 V. | U 03 | Vorgänge ×2 (mit U 03 zusammen ×3) |
+| U 11 | Haushaltsvermerk „gegenseitig deckungsfähig“ | 25.000 € · 70 V. | – | Alle Kanäle ×1,25 |
+| U 12 | Freihändige Vergabe | 30.000 € · 80 V. | – | Vorgänge je Kauf −40 %, aber Skandal-Anstieg +15 % |
+| U 13 | Fortbildungsoffensive „Lebenslanges Lernen“ | 40.000 € · 100 V. | 2 Fortbildungen | Fortbildung ×2 |
+| U 14 | Erlass zur Mittelbindung im vierten Quartal | 60.000 € · 120 V. | – | Dezemberfieber ×3 statt ×2 |
+| U 15 | Sammelverbrennung per Umlaufmappe | 80.000 € · 150 V. | U 06 | Euro je Klick ×2,5 (zusammen ×10: 50 € je Schein) |
+| U 16 | Anschlussgutachten von Amts wegen | 100.000 € · 150 V. | 2 Gutachten | Gutachten ×2 |
+| U 17 | Einrichtung einer Stabsstelle Mittelabflusssteuerung | 150.000 € · 200 V. | U 11 | Alle Kanäle ×1,5 |
+| U 18 | Cateringrichtlinie „Wertschätzung“ | 250.000 € · 250 V. | 1 Fachtagung | Fachtagung ×2 |
+
+Noch nicht umgesetzt (Ideen für spätere Ränge): **Synergien** wie „jede Fortbildung macht Dienstreisen um +1 %
+stärker“, „Hausinterne Ausschreibung“ (Wiederbesetzung automatisch, siehe 8.6), „Leitungsspanne erweitern“ (siehe 8.3).
 
 ---
 
