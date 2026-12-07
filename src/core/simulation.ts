@@ -20,6 +20,7 @@ import { refund, spend } from './ledger';
 import { addScandal, scandalForClick, updateScandal } from './scandal';
 import { addNote, type GameState, type YearEndReport } from './state';
 import { networkCarryOver } from './network';
+import { tickProjects } from './projects';
 
 /*
  * Alle Funktionen hier und in events.ts/scandal.ts verändern den übergebenen Zustand direkt.
@@ -49,6 +50,7 @@ export function advance(state: GameState, seconds: number, options: AdvanceOptio
   updateScandal(state, dt, offline || wanted <= 0 ? 0 : paid / wanted);
   if (offline) expireEvents(state);
   else tickEvents(state, dt);
+  tickProjects(state, dt, offline);
 
   const before = state.playTime;
   state.elapsedInYear += dt;

@@ -13,6 +13,7 @@ import { MobileTabBar, mobileTab } from './MobileNav';
 import { MobileTopBar } from './MobileTopBar';
 import { NetworkDialog } from './NetworkDialog';
 import { PressPanel } from './PressPanel';
+import { IncidentToast, ProjectPortal } from './ProjectPortal';
 import { OrderToast } from './OrderToast';
 import { OrgPlan } from './OrgPlan';
 import { Personalakte, PersonalakteContent } from './Personalakte';
@@ -69,6 +70,7 @@ export function App({ game }: { game: GameController }) {
       <MobileTabBar game={game} />
       <div class="fixed inset-x-2 top-[calc(env(safe-area-inset-top)+60px)] z-10 flex justify-center lg:inset-x-auto lg:top-auto lg:right-4 lg:bottom-16 lg:block">
         <AccidentToast game={game} />
+        <IncidentToast game={game} />
       </div>
       <TutorialCard game={game} />
       <AuditModal game={game} />
@@ -77,6 +79,7 @@ export function App({ game }: { game: GameController }) {
       {settingsOpen && <SettingsDialog game={game} onClose={() => setSettingsOpen(false)} />}
       <Personalakte game={game} />
       <OrgPlan game={game} />
+      <ProjectPortal game={game} />
       <NetworkDialog game={game} />
       <OrderToast game={game} />
       <HintNote game={game} />

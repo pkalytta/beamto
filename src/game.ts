@@ -249,6 +249,11 @@ export class GameController {
     return this.act(() => claimMemoryGap(this.state));
   }
 
+  /** Aktion aus einem eigenen UI-Modul (z. B. Projekte): ändert den Zustand, prüft Orden, meldet ans UI. */
+  run<T>(fn: (state: GameState) => T): T {
+    return this.act(() => fn(this.state));
+  }
+
   // --- Einarbeitung, Personalakte, Verdienstorden (M7) -----------------------
 
   /** Einarbeitungs-Schritt „Mittelabflussquote“ abzeichnen. */

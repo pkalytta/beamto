@@ -48,6 +48,7 @@ import {
 } from '../../src/core/simulation';
 import type { GameState } from '../../src/core/state';
 import { buyUpgrade } from '../../src/core/upgrades';
+import { botProjects } from './projectBot';
 
 export type StrategyName = 'idle' | 'greedy' | 'active';
 
@@ -202,6 +203,7 @@ export function botTick(bot: Bot, state: GameState, dt: number): void {
     bot.nextDecisionAt = state.playTime + config.decisionSeconds;
     if (config.approve) approveNext(bot, state);
     if (config.upgrades) buyUpgrades(bot, state);
+    botProjects(bot, state);
     buyAll(bot, state);
   }
 }

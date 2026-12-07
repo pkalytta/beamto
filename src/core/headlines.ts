@@ -91,6 +91,8 @@ export interface HeadlineParams {
   readonly anzahl?: number;
   readonly betrag?: number;
   readonly n?: number;
+  /** Name eines Projekts oder Altsystems (GDD 4.3, 4.3a). */
+  readonly projekt?: string;
 }
 
 /** Wählt eine Vorlage: passend zu Auslöser und Stufe, möglichst nicht kürzlich verwendet. */
@@ -163,6 +165,8 @@ function resolve(
       return params.betrag === undefined ? undefined : formatMoney(params.betrag);
     case 'n':
       return params.n === undefined ? undefined : formatNumber(params.n);
+    case 'projekt':
+      return params.projekt;
     default:
       return undefined;
   }
