@@ -80,8 +80,9 @@ Schatten nur als harter Versatz (4 px, keine Unschärfe). Alle Maße sind Vielfa
 | Formular-Fließtext | **Courier Prime** | 16 / 14 px |
 | PC-Fenster, Terminal, Ticker | **VT323** | 20 / 16 px |
 
-> **Lesbarkeit:** Pixelify Sans nur in **16, 24 oder 32 px** verwenden. Im ersten Stitch-Entwurf wirkt sie bei 14 px
-> verwaschen, und das „G“ sieht dort wie ein „B“ aus („Bemeindeverwaltung“).
+> **Lesbarkeit:** Pixelify Sans nur im **normalen Schnitt (400)** und in **16, 24 oder 32 px** verwenden.
+> Im Fettschnitt (700) sieht das große „G“ wie ein „B“ aus („Bemeindeverwaltung“, „BENEHMIBEN“).
+> Hervorhebung entsteht über Größe, Farbe und Stempelrahmen, nicht über Fettdruck.
 
 ### 2.3 Formen und Effekte
 
@@ -137,7 +138,7 @@ game scene: #23262B.
 
 Rules: NO rounded corners, NO gradients, NO blurred shadows – only hard 4px offset shadows.
 2px solid borders. Spacing in multiples of 4px. Crisp, pixelated look. Fonts: Pixelify Sans
-(headings, numbers, buttons), Courier Prime (form text), VT323 (PC windows, ticker).
+in REGULAR weight only, never bold (headings, numbers, buttons), Courier Prime (form text), VT323 (PC windows, ticker).
 Use a fictional coat of arms (a burning banknote on a file binder) – never real state eagles.
 
 First screen: the MAIN GAME SCREEN, desktop 1440x900, as described next.

@@ -152,6 +152,7 @@ Startbudget im Jahr 1: **25.000 €**
 | **Geldschein verbrennen** (Klick) | – | – | 10 €/Klick | hoch | – | Ein Schein flattert in den Ofen. Upgrades: 20er → 50er → 100er → 500er („Sonderanfertigung“) |
 | **Papierkorb-Feuer** | Büro | 50 € | 2 | hoch | – | Der Rauchmelder ist seit 2014 „in Beschaffung“ |
 | **Kanonenofen im Dienstzimmer** | Büro | 400 € | 12 | mittel | – | Steht neben dem Faxgerät |
+| **Bürosachbearbeitung (A6)** | Personal | 900 € | 15 | niedrig | – | Erzeugt +0,2 Vorgänge/s. Tasse mit Aufschrift „Ich bin nicht zuständig“ |
 | **Dienstreise Bonn–Berlin** | Reisen | 1.500 € | 30 | niedrig | – | Für eine 20-minütige Besprechung, 1. Klasse, mit Übernachtung |
 | **Fortbildung im Tagungshotel** | Personal | 6.000 € | 90 | mittel | – | „Resilienz im Homeoffice“, am See, drei Tage |
 | **Gutachten (klein)** | Beratung | 25.000 € | 300 | niedrig | 50 📁 | Ergebnis: „Weiterer Untersuchungsbedarf“ |
@@ -471,7 +472,7 @@ Der erste Entwurf aus Stitch (Hauptbildschirm) liegt unter [`docs/stitch/`](stit
 
 | Meilenstein | Inhalt |
 |---|---|
-| **M0 Setup** | Vite, TypeScript, Phaser, Lint, Deploy auf GitHub Pages |
+| **M0 Setup** ✅ | Vite, TypeScript, Phaser, Lint, Deploy auf GitHub Pages |
 | **M1 Simulation** | Headless-Spielkern (Kalender, Budget, Kanäle, Quote), Unit-Tests |
 | **M2 Spielbar (hässlich)** | Simples DOM-UI: Klick, Kanäle kaufen, Jahresabschluss |
 | **M3 Iso-Szene** | Dienstzimmer mit Platzhalter-Sprites, Kanäle sichtbar |

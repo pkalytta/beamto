@@ -1,0 +1,137 @@
+@import 'tailwindcss';
+
+/*
+ * Design-Tokens aus dem Stitch-Design-System (docs/stitch/design-system.md).
+ * Keine Rundungen, keine Verläufe, nur harte Schatten. Abstände im 4-px-Raster (Tailwind-Standard).
+ */
+@theme {
+  /* Amtsstube */
+  --color-paper: #f3ebd8;
+  --color-paper-line: #cdbf9f;
+  --color-folder-beige: #d9c49a;
+  --color-folder-green: #3f6b4f;
+  --color-folder-green-dark: #2a4a36;
+  --color-ink: #2b2420;
+  --color-ink-blue: #24408e;
+  --color-stamp-red: #b8322a;
+  --color-stamp-green: #2f7a44;
+  --color-desk-wood: #6b4a2f;
+
+  /* AmtOS 95 */
+  --color-pc-face: #c3c3c3;
+  --color-pc-highlight: #ffffff;
+  --color-pc-shadow: #808080;
+  --color-pc-dark: #3a3a3a;
+  --color-pc-title: #1e3a6e;
+  --color-pc-title-inactive: #7a8599;
+  --color-term-bg: #0e140f;
+  --color-term-green: #46e06a;
+
+  /* Spiel-Akzente */
+  --color-fire: #f07a22;
+  --color-ember: #ffcf3f;
+  --color-money: #7faf5a;
+  --color-scandal: #d7263d;
+  --color-files: #c9a227;
+  --color-night: #23262b;
+
+  /* Schriften: Pixelify Sans nur im Schnitt 400 und in 16/24/32 px (im Fettschnitt sieht das G wie ein B aus). */
+  --font-display: 'Pixelify Sans', monospace;
+  --font-body: 'Courier Prime', monospace;
+  --font-pc: 'VT323', monospace;
+
+  --radius-*: initial;
+  --shadow-hard: 4px 4px 0 rgba(0, 0, 0, 0.35);
+}
+
+@layer base {
+  html,
+  body,
+  #app {
+    height: 100%;
+  }
+  body {
+    margin: 0;
+    background: var(--color-desk-wood);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: none;
+    font-smooth: never;
+  }
+  canvas {
+    image-rendering: pixelated;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+@layer components {
+  /* Stempel-Button: doppelter Rand in Stempelfarbe, leicht gedreht, rastet beim Drücken ein. */
+  .stamp {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 16px;
+    line-height: 20px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    border: 3px double currentColor;
+    background: var(--color-paper);
+    padding: 4px 8px;
+    transition: transform 80ms steps(2, end);
+  }
+  .stamp:not(:disabled):hover {
+    background: currentColor;
+  }
+  .stamp:not(:disabled):hover > * {
+    color: var(--color-paper);
+  }
+  .stamp:not(:disabled):active {
+    transform: translate(2px, 2px) rotate(0deg);
+  }
+  .stamp:disabled {
+    color: var(--color-pc-shadow);
+    background: var(--color-pc-face);
+  }
+  .stamp-red {
+    color: var(--color-stamp-red);
+  }
+  .stamp-green {
+    color: var(--color-stamp-green);
+  }
+  .stamp-blue {
+    color: var(--color-ink-blue);
+  }
+
+  /* Papierformular */
+  .paper {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    border: 2px solid var(--color-ink);
+    box-shadow: var(--shadow-hard);
+  }
+
+  /* Grüne Umlaufmappe */
+  .folder {
+    background: var(--color-folder-green);
+    border: 2px solid var(--color-folder-green-dark);
+    box-shadow: var(--shadow-hard);
+  }
+
+  /* AmtOS-95-Bevel: außen hell oben links, dunkel unten rechts */
+  .bevel {
+    background: var(--color-pc-face);
+    border: 2px solid;
+    border-color: var(--color-pc-highlight) var(--color-pc-shadow) var(--color-pc-shadow)
+      var(--color-pc-highlight);
+    outline: 1px solid var(--color-pc-dark);
+  }
+  .bevel-inset {
+    border: 2px solid;
+    border-color: var(--color-pc-shadow) var(--color-pc-highlight) var(--color-pc-highlight)
+      var(--color-pc-shadow);
+  }
+}

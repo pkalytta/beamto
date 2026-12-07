@@ -6,11 +6,11 @@
 
 | Bereich | Wahl | Begründung |
 |---|---|---|
-| Sprache | **TypeScript** (strict) | Typsichere Spielinhalte und Formeln |
-| Build | **Vite** | Schneller Dev-Server mit HMR, einfaches statisches Deployment |
-| Szene | **Phaser 3** (neueste 3.x) | Iso-Szene, Sprites, Animationen, Input, Kamera |
-| UI | **DOM-Overlay mit Preact + @preact/signals** (Empfehlung) | Stitch liefert HTML und Tailwind, das lässt sich fast 1:1 in Komponenten übernehmen. Klein (~4 KB). |
-| CSS | **Tailwind CSS v4** mit eigenen Design-Tokens | Stitch exportiert Tailwind, die Tokens kommen aus [STITCH.md](STITCH.md) |
+| Sprache | **TypeScript 5.9** (strict) | Typsichere Spielinhalte und Formeln |
+| Build | **Vite 8** | Schneller Dev-Server mit HMR, einfaches statisches Deployment |
+| Szene | **Phaser 3.90** | Iso-Szene, Sprites, Animationen, Input, Kamera |
+| UI | **DOM-Overlay mit Preact 11 + @preact/signals** | Stitch liefert HTML und Tailwind, das lässt sich fast 1:1 in Komponenten übernehmen. Klein (~4 KB). |
+| CSS | **Tailwind CSS 4** mit eigenen Design-Tokens | Stitch exportiert Tailwind, die Tokens kommen aus [STITCH.md](STITCH.md) |
 | Tests | **Vitest** | Spielkern und Balancing headless testen |
 | Qualität | ESLint + Prettier | |
 | Deploy | **GitHub Pages** über GitHub Actions | Kostenlos und statisch |
@@ -99,8 +99,8 @@ beamto/
   Alle Rechnungen mit Geld laufen über `core/economy.ts`. Sollte das Endgame noch größer werden,
   tauschen wir dort auf `break_eternity.js`.
 - **Formatierung** mit deutschen Kurzformen:
-  `1.234 €`, `12,3 Tsd. €`, `4,56 Mio. €`, `7,8 Mrd. €`, `1,2 Bio. €`, `3,4 Brd. €`, `5,6 Trio. €`,
-  ab da `1,23 × 10²¹ €`. Basis ist `Intl.NumberFormat('de-DE')`.
+  unter 1 Mio. ausgeschrieben (`18.420 €`), darüber `4,56 Mio. €`, `7,80 Mrd. €`, `1,20 Bio. €`, `3,40 Brd. €`, `5,60 Trio. €`,
+  ab 10²¹ `1,23 × 10²¹ €`. Es wird abgerundet, damit nie „1.000,00 Mio.“ erscheint. Basis ist `Intl.NumberFormat('de-DE')`.
 
 ## 6. Speichern
 
@@ -146,10 +146,16 @@ Damit sehen wir objektiv, ob Kurven zu steil oder zu flach sind.
 - **Keine Hoheitszeichen** (Bundesadler, Landeswappen), stattdessen ein eigenes Fantasie-Wappen.
 - Keine realen Personen, keine Partei-Logos.
 
-## 11. Nächste Schritte (M0)
+## 11. Meilenstein M0 (erledigt)
 
-1. Vite-, TypeScript- und Phaser-Projekt anlegen, Ordnerstruktur wie oben
-2. ESLint, Prettier und Vitest einrichten
-3. GitHub-Actions-Workflow für Pages
-4. `core/` mit Kalender und Budget und den ersten Tests
-5. Leere OfficeScene mit Iso-Raster und einem klickbaren Platzhalter-Ofen
+- [x] Vite-, TypeScript- und Phaser-Projekt mit Preact und Tailwind
+- [x] ESLint (inkl. Regel: `core/` und `content/` dürfen weder Phaser noch Preact importieren), Prettier, Vitest
+- [x] GitHub Actions: CI für jeden Push, Deployment auf Pages bei Push auf `main`
+- [x] `core/` mit Kalender, Budget, Kanälen, Genehmigungen, Jahresabschluss und 32 Tests
+- [x] OfficeScene: Dienstzimmer als Iso-Raster, klickbarer Platzhalter-Ofen, Rauch, Feuer wächst mit den Kanälen
+- [x] Erstes DOM-UI: Statusleiste, Kanalliste, Haushaltsüberwachung, Ticker, Jahresabschluss-Dialog
+
+Abweichungen von der Planung:
+- `src/game.ts` (Controller zwischen Kern, Szene und UI) und `src/core/simulation.ts` (alle Zustandsänderungen)
+  ersetzen vorerst `core/loop.ts`.
+- Pixelify Sans wird nur im Schnitt 400 verwendet. Im Fettschnitt sieht das „G“ wie ein „B“ aus.

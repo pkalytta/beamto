@@ -1,0 +1,94 @@
+import { daysLeft, dayOfMonth, MONTH_NAMES, monthIndex, isDecember } from '../core/calendar';
+import { burnRate, quota } from '../core/economy';
+import { formatMoney, formatNumber, formatPercent, formatRate } from '../core/format';
+import type { GameController } from '../game';
+import { CoatOfArms } from './icons';
+
+export function TopBar({ game }: { game: GameController }) {
+  const s = game.state;
+  const month = monthIndex(s.elapsedInYear);
+  const q = quota(s.spentThisYear, s.budget);
+  const december = isDecember(s.elapsedInYear);
+
+  return (
+    <header class="bevel flex flex-wrap items-center gap-3 px-3 py-2">
+      <div class="flex items-center gap-2">
+        <div class="border-2 border-pc-dark bg-pc-title p-1">
+          <CoatOfArms class="h-8 w-8" />
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-display text-base">Bundesamt für Mittelabfluss</span>
+            <span class="border border-pc-dark bg-pc-title px-1 font-display text-base text-white">
+              A13
+            </span>
+          </div>
+          <p class="font-pc text-base leading-5">Referent:in · Titel 526 01 · Dienstsitz Bonn</p>
+        </div>
+      </div>
+
+      <div class="paper flex items-stretch">
+        <div
+          class={`flex min-w-16 flex-col items-center justify-center border-r-2 border-ink px-2 text-white ${
+            december ? 'animate-pulse bg-fire' : 'bg-stamp-red'
+          }`}
+        >
+          <span class="font-display text-base uppercase">{MONTH_NAMES[month]}</span>
+          <span class="font-display text-[32px] leading-8 tabular-nums">
+            {dayOfMonth(s.year, s.elapsedInYear)}
+          </span>
+        </div>
+        <div class="flex flex-col justify-center px-2 text-sm">
+          <span>Haushaltsjahr {s.year}</span>
+          <span class="text-ink-blue">
+            {december ? 'Dezemberfieber! ×2' : `Noch ${daysLeft(s.year, s.elapsedInYear)} Tage`}
+          </span>
+        </div>
+      </div>
+
+      <div class="border-2 border-pc-dark bg-term-bg px-3 py-1">
+        <div class="font-pc text-base text-term-green">HAUSHALTSMITTEL</div>
+        <div class="font-display text-[24px] leading-7 text-money tabular-nums">
+          {formatMoney(s.cash)}
+        </div>
+      </div>
+
+      <div class="bevel-inset min-w-64 bg-pc-face px-3 py-1">
+        <div class="flex justify-between gap-2 font-pc text-xl leading-6">
+          <span>Mittelabfluss:</span>
+          <span class="tabular-nums">
+            {formatMoney(s.spentThisYear)} ({formatPercent(q)})
+          </span>
+        </div>
+        <BlockBar share={q} />
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 font-pc text-xl">
+        <span class="paper px-2 py-1 tabular-nums">📁 Vorgänge: {formatNumber(s.files)}</span>
+        <span class="border-2 border-pc-dark bg-night px-2 py-1 text-ember tabular-nums">
+          🔥 Verbrennung: {formatRate(burnRate(s))}
+        </span>
+      </div>
+    </header>
+  );
+}
+
+/** Klötzchen-Fortschrittsbalken im AmtOS-Stil. */
+function BlockBar({ share, blocks = 10 }: { share: number; blocks?: number }) {
+  const filled = Math.min(blocks, Math.floor(share * blocks));
+  return (
+    <div
+      class="mt-1 grid gap-1 border border-pc-dark bg-term-bg p-1"
+      style={{ gridTemplateColumns: `repeat(${blocks}, 1fr)` }}
+      role="progressbar"
+      aria-valuenow={Math.round(share * 100)}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-label="Mittelabflussquote"
+    >
+      {Array.from({ length: blocks }, (_, i) => (
+        <div class={`h-3 ${i < filled ? 'bg-term-green' : 'bg-pc-dark'}`} />
+      ))}
+    </div>
+  );
+}

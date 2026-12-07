@@ -21,5 +21,5 @@ Gut:
 Nachbessern:
 - Texte auf Bundesbehörde umstellen (neuer Prompt 4.1).
 - Das Skandal-Meter zeigt nur farbige Zonen und keine echte Füllhöhe.
-- Pixelify Sans in 14 px ist schlecht lesbar (siehe Hinweis in [../STITCH.md](../STITCH.md)).
+- Pixelify Sans im Fettschnitt ist schlecht lesbar: Das „G“ sieht wie ein „B“ aus. Nur Schnitt 400 verwenden (siehe [../STITCH.md](../STITCH.md)).
 - Unter dem Layout bleibt bei 1440×900 viel leere Holzfläche. Die Iso-Szene sollte die volle Höhe nutzen.
