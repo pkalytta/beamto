@@ -2,6 +2,8 @@ import { UPGRADE_BY_ID, UPGRADE_IDS, type UpgradeId } from '../content/upgrades'
 import { formatMoney, formatNumber } from '../core/format';
 import { canBuyUpgrade, describeEffect, listUpgrades, type UpgradeResult } from '../core/upgrades';
 import type { GameController } from '../game';
+import { SEEN_DETAIL } from './attention';
+import { AttentionDot, seenOnInteraction, useAttention } from './AttentionDot';
 import { HelpTip } from './HelpTip';
 import { Digits } from './Digits';
 
@@ -83,9 +85,11 @@ function UpgradeForm({ game, id, tilt }: { game: GameController; id: UpgradeId; 
   const def = UPGRADE_BY_ID[id];
   const status = canBuyUpgrade(s, id);
   const reason = REASONS[status];
+  const fresh = useAttention(game, ['antraege'], SEEN_DETAIL, id);
 
   return (
-    <li class="paper p-2">
+    <li class="paper relative p-2" {...seenOnInteraction(game, ['antraege'], SEEN_DETAIL, id)}>
+      {fresh.length > 0 && <AttentionDot items={fresh} />}
       <p class="flex justify-between border-b border-paper-line text-sm text-ink-blue">
         <span>Formblatt BAMA</span>
         <span class="font-pc text-xl leading-5">{formNumber(id)}</span>

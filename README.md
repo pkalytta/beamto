@@ -72,6 +72,8 @@ Beförderung, Netzwerk-Baum und Organigramm (Meilensteine M0 bis M9 und M11 Teil
 - **Dienstschluss:** Offline läuft das Amt mit 25 % weiter (bis zu 8 h), Bericht bei der Rückkehr.
 - **Speichern** automatisch alle 30 Sekunden und beim Verlassen der Seite, dazu **Export und Import** als Code.
 - **Mobil:** Szene oben fest, Reiterleiste unten (Kanäle, Haushalt, Presse, Akte).
+- **Hinweis-Punkte:** kleine rote Punkte an Knöpfen, Karten und Reitern, wo es Neues gibt (Projekt live, Seilschaften
+  ausgebbar, neuer Kanal, neuer Orden …). Verschwinden beim Ansehen, gemerkt je Gerät, abschaltbar.
 - **Ton:** selbst erzeugte Soundeffekte und Warteschleifenmusik. Standard: alle Stücke im Wechsel in zufälliger
   Reihenfolge; ein einzelnes Stück lässt sich auch festlegen.
 

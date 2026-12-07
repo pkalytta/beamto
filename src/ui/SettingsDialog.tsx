@@ -4,6 +4,7 @@ import { audio as defaultAudio, type AudioController } from '../audio/AudioContr
 import { MUSIC_SHUFFLE, MUSIC_TRACKS, musicTrack, type MusicChoice } from '../audio/music';
 import { HINT_IDS } from '../content/help';
 import type { GameController } from '../game';
+import { attention } from './attentionStore';
 
 type Notice = { kind: 'ok' | 'error'; text: string } | null;
 type Tab = 'spielstand' | 'audio' | 'mitwirkende';
@@ -44,6 +45,7 @@ export function SettingsDialog({
   const [notice, setNotice] = useState<Notice>(null);
   const lastSaved = game.lastSavedAt.value;
   const hints = game.hintSettings.value;
+  const dots = attention.settings.value;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -240,6 +242,19 @@ export function SettingsDialog({
                   <span>
                     Umlaufzettel beim ersten Kontakt mit neuen Systemen (Organigramm, Netzwerk, Rang
                     2, Rechnungshof, U-Ausschuss)
+                  </span>
+                </label>
+                <label class="flex items-start gap-2">
+                  <input
+                    type="checkbox"
+                    class="mt-1 h-4 w-4 shrink-0"
+                    checked={dots.enabled}
+                    onChange={(e) => attention.setEnabled(game, e.currentTarget.checked)}
+                    data-setting="hinweis-punkte"
+                  />
+                  <span>
+                    Hinweis-Punkte an Knöpfen, Karten und Reitern, wo es Neues gibt (Projekt fertig,
+                    Seilschaften ausgebbar, neuer Kanal …)
                   </span>
                 </label>
                 <div class="flex flex-wrap items-center gap-3">

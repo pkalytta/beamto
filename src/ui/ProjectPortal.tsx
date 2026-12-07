@@ -1,4 +1,5 @@
 import { signal } from '@preact/signals';
+import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { audio as defaultAudio, type AudioController } from '../audio/AudioController';
 import {
@@ -33,6 +34,8 @@ import {
 import { projectsSavingsBaseRate } from '../core/projectRates';
 import type { BauProject, ItProject } from '../core/projectState';
 import type { GameController } from '../game';
+import { SEEN_DETAIL, SEEN_ENTRY, type AttentionScope } from './attention';
+import { AttentionDot, attentionSuffix, useAttention, useSeenWhile } from './AttentionDot';
 import { Digits } from './Digits';
 import { HelpTip } from './HelpTip';
 import {
@@ -79,8 +82,10 @@ export function ProjectCard({ game }: { game: GameController }) {
   const s = game.state;
   const rows = activeRows(s);
   const legacy = s.projects.legacy.length;
+  const fresh = useAttention(game, ['projekte'], SEEN_ENTRY);
   return (
-    <article class="paper p-3" aria-label="Projekte" data-project-card>
+    <article class="paper relative p-3" aria-label="Projekte" data-project-card>
+      {fresh.length > 0 && <AttentionDot items={fresh} />}
       <header class="mb-2 flex items-center justify-between gap-2 border-b-2 border-paper-line pb-1">
         <h2 class="flex items-center gap-2 font-display text-base uppercase">
           Projekte
@@ -122,6 +127,7 @@ export function ProjectCard({ game }: { game: GameController }) {
           type="button"
           class="stamp stamp-blue"
           onClick={() => openProjectPortal(game)}
+          title={fresh.length > 0 ? attentionSuffix(fresh).trim() : undefined}
           data-open-projects
         >
           <span>Projekt-Portal öffnen</span>
@@ -132,6 +138,36 @@ export function ProjectCard({ game }: { game: GameController }) {
 }
 
 // --- Fenster -----------------------------------------------------------------
+
+/** Reiter des Portals, mit Hinweis-Punkt bei Neuem (Zuschlag offen, live gegangen, neu im Katalog). */
+function PortalTabButton({
+  game,
+  id,
+  selected,
+  onSelect,
+  children,
+}: {
+  game: GameController;
+  id: PortalTab;
+  selected: boolean;
+  onSelect: () => void;
+  children: ComponentChildren;
+}) {
+  const fresh = useAttention(game, [`projekte.${id}` as AttentionScope], SEEN_DETAIL);
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={selected}
+      class={`bevel relative px-2 font-pc text-lg leading-6 max-lg:flex-1 max-lg:px-1 max-lg:text-base ${selected ? 'bg-white' : ''}`}
+      onClick={onSelect}
+      data-portal-tab={id}
+    >
+      {children}
+      {fresh.length > 0 && !selected && <AttentionDot items={fresh} />}
+    </button>
+  );
+}
 
 export function ProjectPortal({
   game,
@@ -149,6 +185,9 @@ function PortalWindow({ game, audio }: { game: GameController; audio: AudioContr
   const [tab, setTab] = useState<PortalTab>('laufend');
   const [vendorFor, setVendorFor] = useState<number | null>(null);
   const [confirmAbort, setConfirmAbort] = useState<number | null>(null);
+  // Hinweis-Punkte: Geöffnet ist das Portal gesehen, der aktive Reiter auch im Einzelnen.
+  useSeenWhile(game, ['projekte'], SEEN_ENTRY);
+  useSeenWhile(game, [`projekte.${tab}` as AttentionScope], SEEN_DETAIL);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -199,18 +238,16 @@ function PortalWindow({ game, audio }: { game: GameController; audio: AudioContr
 
         <nav class="flex gap-1 px-2 pt-1" role="tablist" aria-label="Portal-Reiter">
           {PORTAL_TABS.map((t) => (
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === t.id}
-              class={`bevel px-2 font-pc text-lg leading-6 max-lg:flex-1 max-lg:px-1 max-lg:text-base ${tab === t.id ? 'bg-white' : ''}`}
-              onClick={() => setTab(t.id)}
-              data-portal-tab={t.id}
+            <PortalTabButton
+              game={game}
+              id={t.id}
+              selected={tab === t.id}
+              onSelect={() => setTab(t.id)}
             >
               <span class="max-lg:hidden">{t.label}</span>
               <span class="lg:hidden">{t.short}</span>
               {counts[t.id] !== null && ` (${num(counts[t.id] ?? 0)})`}
-            </button>
+            </PortalTabButton>
           ))}
         </nav>
 

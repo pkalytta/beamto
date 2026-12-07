@@ -190,3 +190,26 @@
     animation: none;
   }
 }
+
+/* Hinweis-Punkt: ploppt beim Erscheinen einmal auf, in harten Stufen (kein Dauerblinken). */
+@keyframes attention-pop {
+  0% {
+    transform: scale(0);
+  }
+  60% {
+    transform: scale(1.5);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.attention-pop {
+  animation: attention-pop 240ms steps(3, end) 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .attention-pop {
+    animation: none;
+  }
+}

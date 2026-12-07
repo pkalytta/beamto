@@ -4,6 +4,15 @@ import { useRef } from 'preact/hooks';
 import { scandalLevel } from '../core/economy';
 import { specialFundsAvailable } from '../core/events';
 import type { GameController } from '../game';
+import { SEEN_TAB, type AttentionScope } from './attention';
+import { attention } from './attentionStore';
+import {
+  AttentionDot,
+  attentionText,
+  useAttention,
+  useIsDesktop,
+  useSeenWhile,
+} from './AttentionDot';
 
 /**
  * Reiter der mobilen Ansicht (GDD 12.2). Unterhalb von `lg` zeigt die Reiterleiste immer nur einen Bereich.
@@ -21,6 +30,14 @@ const TABS: { id: MobileTab; label: string; icon: () => JSX.Element }[] = [
   { id: 'akte', label: 'Akte', icon: FolderIcon },
 ];
 
+/** Welche Hinweis-Punkte zu welchem Reiter gehören. */
+const TAB_SCOPES: Record<MobileTab, readonly AttentionScope[]> = {
+  kanaele: ['kanaele'],
+  haushalt: ['politik', 'projekte', 'beratung', 'antraege'],
+  presse: ['lobby'],
+  akte: ['akte'],
+};
+
 /** Feste Reiterleiste am unteren Rand (nur mobil). Tap-Flächen mindestens 44 px. */
 export function MobileTabBar({ game }: { game: GameController }) {
   // Signale lesen: @preact/signals rendert diese Komponente sonst nur bei Änderungen von mobileTab neu.
@@ -28,16 +45,27 @@ export function MobileTabBar({ game }: { game: GameController }) {
   const s = game.state;
   const active = mobileTab.value;
 
+  const desktop = useIsDesktop();
+  const enabled = attention.settings.value.enabled;
+
   // Presse: Punkt, sobald die Skandal-Stufe über die zuletzt gesehene steigt.
   const level = scandalLevel(s);
   const seenLevel = useRef(level);
   if (active === 'presse' || level < seenLevel.current) seenLevel.current = level;
+
+  // Hinweis-Punkte: Der aktive Reiter gilt als angesehen (nur mobil, auf dem Desktop ist die Leiste verborgen).
+  useSeenWhile(game, TAB_SCOPES[active], SEEN_TAB, !desktop);
+  const kanaele = useAttention(game, TAB_SCOPES.kanaele, SEEN_TAB);
+  const haushalt = useAttention(game, TAB_SCOPES.haushalt, SEEN_TAB);
+  const presse = useAttention(game, TAB_SCOPES.presse, SEEN_TAB);
+  const akte = useAttention(game, TAB_SCOPES.akte, SEEN_TAB);
   const badges: Record<MobileTab, boolean> = {
-    kanaele: false,
-    haushalt: specialFundsAvailable(s),
-    presse: level > seenLevel.current,
-    akte: false,
+    kanaele: kanaele.length > 0,
+    haushalt: haushalt.length > 0 || (enabled && specialFundsAvailable(s)),
+    presse: presse.length > 0 || (enabled && level > seenLevel.current),
+    akte: akte.length > 0,
   };
+  const items = { kanaele, haushalt, presse, akte };
 
   return (
     <nav
@@ -57,17 +85,12 @@ export function MobileTabBar({ game }: { game: GameController }) {
             aria-current={selected ? 'page' : undefined}
             onClick={() => (mobileTab.value = id)}
           >
-            <Icon />
+            <span class="relative">
+              <Icon />
+              {badges[id] && !selected && <AttentionDot silent />}
+            </span>
             <span>{label}</span>
-            {badges[id] && !selected && (
-              <>
-                <span
-                  class="absolute top-1 left-[calc(50%+8px)] h-3 w-3 border-2 border-ink bg-scandal"
-                  aria-hidden="true"
-                />
-                <span class="sr-only"> (neu)</span>
-              </>
-            )}
+            {badges[id] && !selected && <span class="sr-only"> ({attentionText(items[id])})</span>}
           </button>
         );
       })}
