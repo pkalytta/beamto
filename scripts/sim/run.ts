@@ -5,7 +5,7 @@
 import { AUDIT, BALANCE } from '../../src/content/balance';
 import { CHANNEL_IDS, type ChannelId } from '../../src/content/channels';
 import { isDecember } from '../../src/core/calendar';
-import { burnRate, nextBudget, quota } from '../../src/core/economy';
+import { capacityRate, nextBudget, quota } from '../../src/core/economy';
 import { advance, startNextYear } from '../../src/core/simulation';
 import { createInitialState, type GameState, type YearEndReport } from '../../src/core/state';
 import {
@@ -141,7 +141,11 @@ export function runCampaign(options: CampaignOptions): YearRow[] {
     if (!end) throw new Error('Jahresabschluss fehlt');
     if (rules.fixQuotaRounding && end.quota < 1 && end.rest < 0.5) {
       const cut = Math.max(1 - AUDIT.reprimandBudgetCut * end.reprimands, 0.5);
-      end = { ...end, quota: 1, nextBudget: Math.round(nextBudget(end.budget, end.budget) * cut) };
+      end = {
+        ...end,
+        quota: 1,
+        nextBudget: Math.round(nextBudget(end.budget, end.budget, capacityRate(state)) * cut),
+      };
       state.yearEnd = end;
     }
     rows.push({
@@ -166,7 +170,7 @@ export function runCampaign(options: CampaignOptions): YearRow[] {
       inquiries,
       grantsShown,
       actions: diffActions(bot.actions, actionsBefore),
-      rateAtEnd: rateWithoutModifiers(state),
+      rateAtEnd: capacityRate(state),
       filesAtEnd: state.files,
       owned: { ...state.owned },
       upgrades: Object.values(state.upgrades).filter(Boolean).length,
@@ -185,19 +189,6 @@ function applyYearChangeRules(state: GameState, rules: WhatIfRules): void {
     for (const id of CHANNEL_IDS)
       state.owned[id] = Math.floor(state.owned[id] * rules.unitRetention);
   }
-}
-
-/** Grundrate aller Kanäle in €/s (ohne Dezember, Skandal, Rausch und Unfälle). */
-function rateWithoutModifiers(state: GameState): number {
-  const copy: GameState = {
-    ...state,
-    elapsedInYear: 0,
-    scandal: 0,
-    inquiry: null,
-    rushUntil: 0,
-    accident: null,
-  };
-  return burnRate(copy);
 }
 
 /** Prüft Plausibilitätsbedingungen des Spielstands. Liefert die verletzten Bedingungen. */

@@ -87,6 +87,21 @@ export function savingsRate(state: GameState): number {
   return target ? baseChannelRate(state, target) * ACCIDENT.savingsShare : 0;
 }
 
+/**
+ * Grundrate aller Kanäle in €/s: mit Upgrades und Orden, aber ohne Dezemberfieber,
+ * Skandal, Rausch und Unfälle. Grundlage der Bedarfsanmeldung.
+ */
+export function capacityRate(state: GameState): number {
+  return burnRate({
+    ...state,
+    elapsedInYear: 0,
+    scandal: 0,
+    inquiry: null,
+    rushUntil: 0,
+    accident: null,
+  });
+}
+
 /** Sichtbare Verbrennung in €/s, gewichtet nach Sichtbarkeit der Kanäle. */
 export function visibleRate(state: GameState): number {
   return CHANNEL_IDS.reduce(
@@ -120,14 +135,16 @@ export function quota(spent: number, budget: number): number {
 
 /**
  * Haushaltsansatz des Folgejahres (GDD 2.2):
- * - Quote ≥ 100 %: Abfluss × Wachstumsfaktor
- * - Quote < 100 %: Ansatz × Quote × Kürzungsfaktor
+ * - Quote ≥ 100 %: Abfluss × Wachstumsfaktor, mindestens die Bedarfsanmeldung
+ *   (Grundrate `capacity` in €/s × Jahreslänge × `capacityBudgetFactor`)
+ * - Quote < 100 %: der tatsächliche Abfluss, höchstens aber −50 % (abgefederte Kürzung)
  */
-export function nextBudget(budget: number, spent: number): number {
+export function nextBudget(budget: number, spent: number, capacity = 0): number {
   const q = quota(spent, budget);
-  const raw =
+  const rule =
     q >= 1 ? spent * BALANCE.budgetGrowth : Math.max(spent, budget * BALANCE.budgetFloorShare);
-  return Math.round(raw);
+  const demand = capacity * YEAR_SECONDS * BALANCE.capacityBudgetFactor;
+  return Math.round(Math.max(rule, demand));
 }
 
 /** Vergabevermerk: Vorgänge, die ein Kauf zum angegebenen Preis kostet (`factor` aus Upgrades). */

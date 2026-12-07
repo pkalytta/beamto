@@ -427,3 +427,50 @@ Jahr 6 535.006 € → 1,35 Mio. €. Grundrate am Ende von Jahr 6: 275 €/s �
   (−30 %) früh kommt und die Klicks gegenüber dem großen Ansatz kaum noch zählen.
 - **Laufzeit der Simulation:** `npm run sim -- --seeds 5` dauert jetzt etwa 5 s statt 1 s (die Modifikatoren werden in
   jedem Tick über alle Anträge berechnet). Für ein Werkzeug ist das noch in Ordnung.
+
+## 9. Zweite Runde: Bedarfsanmeldung (07.12.2026)
+
+**Ausgangslage** (`npm run sim -- --seeds 7`, Median): Das Spiel war zu leicht, und wer passiv spielt, saß monatelang in
+der Haushaltssperre. idle und greedy waren ab Jahr 2 schon zwischen März und August bei 100 % und saßen danach 250 bis
+560 s mit leerer Kasse herum. active schaffte Jahr 1 schon am 19.09.
+
+**Befund:** Etwa 55 bis 65 % des Abflusses sind Käufe (Kanäle und Anträge), nicht die laufende Verbrennung der Kanäle.
+Zu Jahresbeginn ist die Kasse voll, und die Bots kaufen sofort alles, was der Vergabevermerk zulässt. Der neue Ansatz
+(`Abfluss × 2`) hinkt der Grundrate hinterher, vor allem nach einem verfehlten ersten Jahr (Kürzung, dann ein viel zu
+leichtes zweites Jahr).
+
+**Neue Regel „Bedarfsanmeldung“:** Der neue Ansatz beträgt mindestens `Grundrate × 720 s × capacityBudgetFactor`. Das
+gilt nach jedem Jahresabschluss, auch nach einem Haushaltsrest. Die Grundrate (`capacityRate()` in
+`src/core/economy.ts`) enthält Upgrades und Orden, aber kein Dezemberfieber, keinen Skandal, keinen Rausch und keine
+Unfälle. Rügen kürzen danach wie bisher um je 5 %.
+
+**Konstanten:**
+
+| Konstante | vorher | jetzt | Wirkung |
+|---|---|---|---|
+| `capacityBudgetFactor` | – | 2,5 | Ansatz wächst mit der Behörde. Bei 1,3 bis 1,8 griff die Regel kaum, weil Käufe den Großteil des Abflusses ausmachen. |
+| `eurosPerFile` | 250 | 150 | Der Vergabevermerk bremst das Kaufen zu Jahresbeginn und verteilt die Käufe übers Jahr. |
+| `startBudget` | 35.000 | 40.000 | Damit active Jahr 1 im November statt im September schafft. |
+
+**Ergebnis** (`npm run sim -- --seeds 7`, Median; in Klammern: „100 % am“ und Sekunden Haushaltssperre):
+
+| Strategie | Jahr 1 | Jahr 2 | Jahr 3 | Jahr 4 | Jahr 5 | Jahr 6 |
+|---|---|---|---|---|---|---|
+| idle vorher | 57 % | 09.06. (406 s) | 04.06. (416 s) | 13.05. (458 s) | 24.06. (376 s) | 08.09. (230 s) |
+| idle jetzt | 28 % | 04.11. (117 s) | 29.09. (187 s) | 09.11. (108 s) | 18.12. (28 s) | 84 % (1/7) |
+| greedy vorher | 75 % | 23.04. (500 s) | 21.03. (564 s) | 21.04. (503 s) | 11.06. (403 s) | 23.07. (320 s) |
+| greedy jetzt | 29 % | 03.08. (299 s) | 18.05. (450 s) | 11.08. (283 s) | 18.09. (209 s) | 22.10. (142 s) |
+| active vorher | 19.09. (174 s) | 13.06. (253 s) | 03.09. (152 s) | 17.10. (138 s) | 20.10. (62 s) | 10.10. (101 s) |
+| active jetzt | 23.11. (55 s), 5/7 | 22.07. (180 s) | 20.08. (176 s), 6/7 | 22.09. (121 s), 6/7 | 08.12. (7 s), 4/7 | 16.09. (112 s), 6/7 |
+
+**Bewertung:**
+
+- **Ziel erreicht für idle und active:** Die Sperre bei idle sinkt von etwa 400 s auf 30 bis 190 s. Ab Jahr 6 kommt
+  idle an die Wand, genau dort, wo die Beförderung (M8) ansetzen soll. active schafft Jahr 1 im November und hält danach
+  100 %, ohne dass es leicht wird (4 bis 6 von 7 Seeds).
+- **Jahr 1 ohne Klicks ist hart:** idle und greedy klicken nie und schaffen nur 28 bis 29 %. Echte Spieler:innen klicken,
+  und die Kürzung ist abgefedert. Die Einarbeitungs-Mappe weist früh auf den Verbrennen-Stempel hin.
+- **Offen: greedy in Jahr 2 bis 4.** Der Bot kauft zu Jahresbeginn mit voller Kasse und frischen Anträgen alles auf,
+  wodurch die Grundrate im Jahr um das Zwei- bis Dreifache wächst. Die Bedarfsanmeldung schaut nur auf das Vorjahr.
+  Ansätze für später: Mittelfreigabe in Quartalstranchen (Kasse wird quartalsweise gefüllt) oder Sondermittel, die
+  sich an der Grundrate statt am Ansatz bemessen.

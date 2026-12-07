@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { BALANCE } from '../src/content/balance';
+import { BALANCE, YEAR_SECONDS } from '../src/content/balance';
 import { CHANNEL_BY_ID } from '../src/content/channels';
 import {
+  capacityRate,
   burnRate,
   channelPrice,
   filesRate,
@@ -64,6 +65,15 @@ describe('Wirtschaft', () => {
       expect(nextBudget(25_000, 2_000)).toBe(25_000 * BALANCE.budgetFloorShare);
     });
 
+    it('beträgt mindestens die Bedarfsanmeldung (Grundrate × Jahr × Faktor)', () => {
+      const demand = 100 * YEAR_SECONDS * BALANCE.capacityBudgetFactor;
+      expect(nextBudget(25_000, 25_000, 100)).toBe(Math.round(demand));
+      // auch nach einem Haushaltsrest
+      expect(nextBudget(25_000, 20_000, 100)).toBe(Math.round(demand));
+      // eine kleine Grundrate ändert nichts
+      expect(nextBudget(25_000, 25_000, 1)).toBe(25_000 * BALANCE.budgetGrowth);
+    });
+
     it('berechnet die Quote', () => {
       expect(quota(6_580, 25_000)).toBeCloseTo(0.2632);
       expect(quota(1, 0)).toBe(0);
@@ -86,5 +96,19 @@ describe('Vergabevermerk', () => {
     expect(purchaseFiles(50)).toBe(1);
     expect(purchaseFiles(BALANCE.eurosPerFile)).toBe(1);
     expect(purchaseFiles(BALANCE.eurosPerFile + 1)).toBe(2);
+  });
+});
+
+describe('Grundrate für die Bedarfsanmeldung', () => {
+  it('ignoriert Dezemberfieber, Skandal, Rausch und Unfälle', () => {
+    const s = createInitialState(1);
+    s.owned.papierkorb = 10;
+    const base = capacityRate(s);
+    expect(base).toBeCloseTo(10 * CHANNEL_BY_ID.papierkorb.ratePerUnit);
+    s.elapsedInYear = YEAR_SECONDS - 1;
+    s.scandal = 0.7;
+    s.rushUntil = s.playTime + 100;
+    s.accident = { target: 'papierkorb', until: s.playTime + 10 } as typeof s.accident;
+    expect(capacityRate(s)).toBeCloseTo(base);
   });
 });

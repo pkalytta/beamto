@@ -108,11 +108,14 @@ Der eigene **Verantwortungsbereich im Bundeshaushalt** wächst mit dem Rang. Das
 | **Mittelabflussquote** | Mittelabfluss ÷ Haushaltsansatz |
 | **Haushaltsrest** | Was am 31.12. übrig ist. Er verfällt und gilt als Schande. |
 
-**Budgetformel (nach der ersten Balancing-Runde, siehe [BALANCING.md](BALANCING.md)):**
+**Budgetformel (nach der zweiten Balancing-Runde, siehe [BALANCING.md](BALANCING.md)):**
 
 - Quote ≥ 100 %: `Ansatz_neu = Mittelabfluss × 2`. Ein Rest unter 1 € gilt als vollständig abgeflossen.
 - Quote < 100 %: `Ansatz_neu = max(Mittelabfluss, Ansatz_alt × 0,5)`, also eine Kürzung um den Haushaltsrest, höchstens
   um die Hälfte. Das Finanzministerium lobt die „Sparsamkeit“, was im Spiel eine Strafe ist.
+- **Bedarfsanmeldung** (zweite Balancing-Runde): Der neue Ansatz beträgt in beiden Fällen mindestens
+  `Grundrate × Jahreslänge × 2,5`. Die Grundrate ist die Verbrennung aller Kanäle mit Anträgen und Orden, ohne
+  Dezemberfieber, Skandal, Rausch und Unfälle. Die Behörde meldet an, was sie verbrennen kann, und bekommt es auch.
 - Jede Rüge des Rechnungshofs kürzt den neuen Ansatz zusätzlich um 5 %.
 
 **Kasse leer vor Jahresende** (also Haushaltssperre):
@@ -197,7 +200,7 @@ Wird als amtliches Formular angezeigt:
 Investitionen werden doppelt belohnt.
 
 **Vergabevermerk:** Damit man das Budget nicht am 1. Januar „wegkaufen“ kann, kostet jeder Kauf zusätzlich
-**1 Vorgang je angefangene 250 €** Kaufpreis. Vorgänge sind damit der Engpass beim Ausbau. Zum Jahreswechsel werden
+**1 Vorgang je angefangene 150 €** Kaufpreis. Vorgänge sind damit der Engpass beim Ausbau. Zum Jahreswechsel werden
 Akten ausgesondert: **Höchstens 20 Vorgänge** gehen ins neue Jahr.
 
 ---
@@ -216,7 +219,7 @@ Jeder Kanal hat:
 ### 4.1 Rang 1: Referent:in (MVP, mit Startwerten)
 
 Verantwortungsbereich „Titel 526 01“. Schauplatz ist das eigene **Dienstzimmer** im BAMA in Bonn, mit Innenhof und Teeküche.
-Startbudget im Jahr 1: **35.000 €**
+Startbudget im Jahr 1: **40.000 €**
 
 | Kanal | Kat. | Preis | €/s | Sichtb. | Genehm. | Gag / Optik |
 |---|---|---|---|---|---|---|
@@ -624,7 +627,7 @@ Beispiele:
 Jeder Orden gibt +1 % auf alle Raten.
 
 **Umgesetzt (M7):** 19 Orden in `src/content/achievements.ts`, Bedingungen in `src/core/achievements.ts`.
-Die Schwellen sind auf das jetzige Balancing (Rang 1, Startansatz 35.000 €, siehe BALANCING.md) skaliert:
+Die Schwellen sind auf das jetzige Balancing (Rang 1, Startansatz 40.000 €, siehe BALANCING.md) skaliert:
 
 | Stufe | Orden | Bedingung |
 |---|---|---|

@@ -2,6 +2,7 @@ import { AUDIT, BALANCE, YEAR_SECONDS } from '../content/balance';
 import { CHANNEL_BY_ID, type ChannelId } from '../content/channels';
 import {
   burnRate,
+  capacityRate,
   clickValue,
   filesRate,
   nextBudget,
@@ -82,7 +83,9 @@ export function closeYear(state: GameState): YearEndReport {
     rest: state.cash,
     reprimands: state.reprimandsThisYear,
     peakScandal: state.peakScandalThisYear,
-    nextBudget: Math.round(nextBudget(state.budget, state.spentThisYear) * cut),
+    nextBudget: Math.round(
+      nextBudget(state.budget, state.spentThisYear, capacityRate(state)) * cut,
+    ),
   };
   state.elapsedInYear = YEAR_SECONDS;
   state.yearEnd = report;

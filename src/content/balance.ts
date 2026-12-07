@@ -10,7 +10,7 @@ export const BALANCE = {
   /** Erstes Haushaltsjahr im Spiel. */
   firstYear: 2027,
   /** Haushaltsansatz im ersten Jahr (Rang 1, Titel 526 01). */
-  startBudget: 35_000,
+  startBudget: 40_000,
   /** Preissteigerung je gekaufter Einheit eines Kanals. */
   priceGrowth: 1.15,
   /** Euro pro Klick auf „Geldschein verbrennen“. */
@@ -24,8 +24,14 @@ export const BALANCE = {
    * aber mindestens dieser Anteil des alten Ansatzes (also höchstens −50 %).
    */
   budgetFloorShare: 0.5,
+  /**
+   * Bedarfsanmeldung: Nach vollständigem Abfluss beträgt der neue Ansatz mindestens
+   * Grundrate der Kanäle × Jahreslänge × Faktor (auch nach einem Haushaltsrest). So wächst der Ansatz mit der Behörde
+   * und niemand sitzt monatelang in der Haushaltssperre.
+   */
+  capacityBudgetFactor: 2.5,
   /** Vergabevermerk: Jeder Kauf kostet einen Vorgang je angefangene so viele Euro Kaufpreis. */
-  eurosPerFile: 250,
+  eurosPerFile: 150,
   /** Aktenaussonderung: Höchstens so viele Vorgänge gehen ins neue Haushaltsjahr. */
   filesCarryCap: 20,
   /** Vorgänge pro Sekunde, die die Spieler:in in Rang 1 selbst erzeugt. */

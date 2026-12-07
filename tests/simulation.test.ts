@@ -102,7 +102,11 @@ describe('Simulation', () => {
   it('beginnt das neue Jahr mit dem neuen Ansatz und verfallenem Rest', () => {
     const s = quietState();
     s.owned.lizenzen = 1; // leert die Kasse schnell
+    s.owned.papierkorb = 3;
     s.files = 500;
+    advanceTicks(s, 120);
+    // Ohne Kanäle greift die Bedarfsanmeldung nicht, es zählt nur das Wachstum.
+    s.owned.lizenzen = 0;
     advanceTicks(s, YEAR_SECONDS);
     const report = s.yearEnd!;
     const next = BALANCE.startBudget * BALANCE.budgetGrowth;
@@ -118,6 +122,6 @@ describe('Simulation', () => {
     expect(s.spentThisYear).toBe(0);
     expect(s.elapsedInYear).toBe(0);
     expect(s.yearEnd).toBeNull();
-    expect(s.owned.lizenzen).toBe(1); // Kanäle bleiben über Jahre erhalten
+    expect(s.owned.papierkorb).toBe(3); // Kanäle bleiben über Jahre erhalten
   });
 });

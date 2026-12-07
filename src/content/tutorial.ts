@@ -2,6 +2,7 @@
  * Einarbeitungs-Mappe (GDD 5.1): Umlaufschreiben „Einarbeitung neuer Bediensteter“.
  * Die Schritte werden der Reihe nach abgezeichnet. Die Bedingungen stehen in src/core/tutorial.ts.
  */
+import { BALANCE } from './balance';
 
 export type TutorialStepId = 'burn' | 'buy' | 'quota' | 'approve' | 'december' | 'yearEnd';
 
@@ -20,7 +21,7 @@ export const TUTORIAL_STEPS: readonly TutorialStepDef[] = [
   {
     id: 'buy',
     title: 'Erstausstattung',
-    task: 'Ein Papierkorb-Feuer anschaffen. Jeder Kauf kostet Vorgänge (Vergabevermerk: einer je angefangene 250 €).',
+    task: `Ein Papierkorb-Feuer anschaffen. Jeder Kauf kostet Vorgänge (Vergabevermerk: einer je angefangene ${BALANCE.eurosPerFile} €).`,
   },
   {
     id: 'quota',

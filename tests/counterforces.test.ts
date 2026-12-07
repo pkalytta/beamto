@@ -128,6 +128,8 @@ describe('Rechnungshof', () => {
     expect(s.audit).toBeNull();
     expect(s.reprimandsThisYear).toBe(1);
     expect(s.scandal).toBeGreaterThan(0);
+    advanceTicks(s, 120); // Kasse leer
+    s.owned.lizenzen = 0; // ohne Kanäle greift die Bedarfsanmeldung nicht
     advanceTicks(s, YEAR_SECONDS);
     expect(s.yearEnd!.reprimands).toBe(1);
     expect(s.yearEnd!.nextBudget).toBe(
@@ -234,6 +236,8 @@ describe('Sondermittel', () => {
     s.files = 100;
     advanceTicks(s, 120); // Kasse leer
     expect(requestSpecialFunds(s)).toBe('ok');
+    advanceTicks(s, 120);
+    s.owned.lizenzen = 0; // ohne Kanäle greift die Bedarfsanmeldung nicht
     advanceTicks(s, YEAR_SECONDS);
     const total = BALANCE.startBudget * (1 + SPECIAL_FUNDS.budgetShare);
     expect(s.yearEnd!.nextBudget).toBe(Math.round(total * BALANCE.budgetGrowth));
