@@ -1,9 +1,8 @@
 import { BALANCE, COUNTERMEASURES, SCANDAL } from '../content/balance';
-import { HEADLINES } from '../content/texts';
 import { requiredRate, visibleRate } from './economy';
+import { announce } from './headlines';
 import { spend } from './ledger';
-import { pick } from './rng';
-import { pushNews, type GameState } from './state';
+import type { GameState } from './state';
 
 /*
  * Skandal-Meter (GDD 6.1). Sichtbare Verschwendung treibt den Skandal,
@@ -17,7 +16,7 @@ function clamp01(x: number): number {
 function startInquiry(state: GameState): void {
   state.scandal = 1;
   state.inquiry = { until: state.playTime + SCANDAL.inquirySeconds, memoryGapUsed: false };
-  pushNews(state, pick(state, HEADLINES[3] ?? []));
+  announce(state, 'inquiry-start');
 }
 
 /** Erhöht den Skandal (z. B. durch Klicks, Rügen, Sondermittel). Löst ggf. den U-Ausschuss aus. */
@@ -42,6 +41,7 @@ export function updateScandal(state: GameState, dt: number, paidShare: number): 
     if (state.playTime >= state.inquiry.until) {
       state.inquiry = null;
       state.scandal = SCANDAL.afterInquiry;
+      announce(state, 'inquiry-end');
     }
     return;
   }
@@ -78,7 +78,7 @@ export function commissionReport(state: GameState): CountermeasureResult {
   spend(state, cost);
   state.usesThisYear.report += 1;
   state.scandal = clamp01(state.scandal - COUNTERMEASURES.reportEffect);
-  pushNews(state, 'Gutachten bestätigt: Bundesamt arbeitet wirtschaftlich');
+  announce(state, 'report', { betrag: cost });
   return 'ok';
 }
 
@@ -91,7 +91,7 @@ export function foundWorkingGroup(state: GameState): CountermeasureResult {
   state.usesThisYear.workingGroup += 1;
   state.scandalFrozenUntil =
     Math.max(state.scandalFrozenUntil, state.playTime) + COUNTERMEASURES.workingGroupSeconds;
-  pushNews(state, 'Arbeitskreis soll Vorwürfe „ergebnisoffen“ prüfen');
+  announce(state, 'working-group');
   return 'ok';
 }
 
@@ -103,7 +103,7 @@ export function claimMemoryGap(state: GameState): CountermeasureResult {
   state.files -= SCANDAL.memoryGapFiles;
   const rest = Math.max(inquiry.until - state.playTime, 0);
   state.inquiry = { until: state.playTime + rest / 2, memoryGapUsed: true };
-  pushNews(state, 'Amtsleitung: „Daran habe ich keine Erinnerung“');
+  announce(state, 'memory-gap');
   return 'ok';
 }
 

@@ -669,7 +669,15 @@ Fördermittelbescheide bleiben kleine Einblendungen über der Szene.
   - Nur Plausibilitätsprüfung (Grenzwerte, Rate-Limit); Schummeln wird hingenommen.
   - Kleiner Server, z. B. Node mit SQLite, als JSON-API; der Client funktioniert ohne Server weiter.
   - Kein Konto, keine personenbezogenen Daten außer dem gewählten Pseudonym.
-- [ ] **Dynamische, lustige Eilmeldungen:** Ticker-Schlagzeilen aus Vorlagen mit echten Spielwerten statt fester Texte,
+- [x] **Dynamische, lustige Eilmeldungen:** umgesetzt. Vorlagen mit Auslösern und Skandal-Stufen in
+  `src/content/headlines.ts` (über 180 Vorlagen, erfundene Orte, Sprecher:innen und Ensemble-Zitate), deterministischer
+  Generator in `src/core/headlines.ts` mit eigenem Zufallsstrom im Spielstand und Sperrliste der letzten 32 Vorlagen.
+  Auslöser: Gesamtabfluss-Meilensteine (1.000 € bis 1 Bio. €), 100 % Quote, erster Kauf und runde Stückzahlen eines
+  Kanals, Effizienz-Unfall und Behebung, Prüfung und jede Antwort (Reißwolf, Leck, Gegengutachten, Vertagen, Rüge),
+  Skandal-Stufenwechsel hoch und runter, U-Ausschuss Beginn, Erinnerungslücke und Ende, Gutachten, Arbeitskreis,
+  Sondermittel, Fördermittel (Rausch, Mittel, Vorgänge), Dezemberbeginn, Jahresabschluss mit oder ohne Haushaltsrest.
+  Der Ticker zeigt die neuesten Eilmeldungen, dahinter Füllmeldungen je Skandal-Stufe (neu gewürfelt bei Monats- und
+  Stufenwechsel). Ursprünglicher Wunsch: Ticker-Schlagzeilen aus Vorlagen mit echten Spielwerten statt fester Texte,
   z. B. „BAMA verbrennt {Betrag} – in {Monat}“, „{Kanal}: {Anzahl} Exemplare angeschafft, Nutzung unklar“,
   „Rechnungshof rügt {Kanal} zum {n}. Mal“. Auslöser: Meilensteine (erste Million, 100 % Quote), Käufe, Unfälle,
   Prüfungen, Skandal-Stufenwechsel, Sondermittel. Dazu Zufallsbausteine (Ortsnamen, Zitate erfundener

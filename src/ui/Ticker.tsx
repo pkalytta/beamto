@@ -1,12 +1,14 @@
 import { scandalLevel } from '../core/economy';
-import { HEADLINES } from '../content/texts';
 import type { GameController } from '../game';
 
-/** Nachrichtenticker: aktuelle Meldungen zuerst, dann Schlagzeilen passend zur Skandal-Stufe. */
+/**
+ * Nachrichtenticker: zuerst die neuesten Eilmeldungen, dann Füllmeldungen der Redaktion
+ * passend zur Skandal-Stufe (beide aus src/core/headlines.ts).
+ */
 export function Ticker({ game }: { game: GameController }) {
   const s = game.state;
   const level = scandalLevel(s);
-  const items = [...s.news, ...(HEADLINES[level] ?? [])];
+  const items = [...s.news, ...s.headlines.filler.filter((f) => !s.news.includes(f))];
   const line = `+++ ${items.join(' +++ ')} +++`;
   const label = ['Meldungen', 'Lokalpresse', 'Eilmeldung', 'U-Ausschuss'][level];
 

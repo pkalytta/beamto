@@ -1,5 +1,8 @@
 import { BALANCE } from '../content/balance';
 import { CHANNEL_IDS, type ChannelId } from '../content/channels';
+import { createHeadlineState, refreshFiller, type HeadlineState } from './headlines';
+
+export { pushNews } from './headlines';
 
 export interface YearEndReport {
   readonly year: number;
@@ -89,6 +92,8 @@ export interface GameState {
 
   /** Aktuelle Meldungen für Ticker und Hinweise, neueste zuerst. */
   news: string[];
+  /** Nachrichtenredaktion: Zufallsstrom, Sperrliste, Meilensteine und Füllmeldungen des Tickers. */
+  headlines: HeadlineState;
 
   /** Gesetzt, sobald der 31.12. erreicht ist. Solange pausiert die Simulation. */
   yearEnd: YearEndReport | null;
@@ -99,7 +104,7 @@ function recordOf<T>(value: T): Record<ChannelId, T> {
 }
 
 export function createInitialState(seed = 1): GameState {
-  return {
+  const state: GameState = {
     version: 1,
     rng: seed,
     playTime: 0,
@@ -128,13 +133,9 @@ export function createInitialState(seed = 1): GameState {
     rushUntil: 0,
     usesThisYear: { report: 0, workingGroup: 0, specialFunds: 0 },
     news: [],
+    headlines: createHeadlineState(seed),
     yearEnd: null,
   };
-}
-
-const MAX_NEWS = 6;
-
-/** Neue Meldung für den Ticker (neueste zuerst, doppelte werden nach vorne geholt). */
-export function pushNews(state: GameState, text: string): void {
-  state.news = [text, ...state.news.filter((n) => n !== text)].slice(0, MAX_NEWS);
+  refreshFiller(state);
+  return state;
 }

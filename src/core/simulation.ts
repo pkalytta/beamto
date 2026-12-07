@@ -9,7 +9,9 @@ import {
   quota,
   savingsRate,
 } from './economy';
+import { monthIndex } from './calendar';
 import { clearEvents, expireEvents, tickEvents } from './events';
+import { announcePurchase, announceYearEnd, refreshFiller, tickHeadlines } from './headlines';
 import { refund, spend } from './ledger';
 import { addScandal, scandalForClick, updateScandal } from './scandal';
 import type { GameState, YearEndReport } from './state';
@@ -33,6 +35,7 @@ export function advance(state: GameState, seconds: number, options: AdvanceOptio
   const offline = options.offline === true;
 
   const dt = Math.min(seconds, YEAR_SECONDS - state.elapsedInYear);
+  const monthBefore = monthIndex(state.elapsedInYear);
   const wanted = burnRate(state) * dt;
   const paid = spend(state, wanted);
   refund(state, savingsRate(state) * dt);
@@ -44,6 +47,7 @@ export function advance(state: GameState, seconds: number, options: AdvanceOptio
 
   state.elapsedInYear += dt;
   state.playTime += dt;
+  tickHeadlines(state, { monthBefore, offline });
 
   if (state.elapsedInYear >= YEAR_SECONDS - 1e-9) {
     closeYear(state);
@@ -75,6 +79,7 @@ export function closeYear(state: GameState): YearEndReport {
   state.elapsedInYear = YEAR_SECONDS;
   state.yearEnd = report;
   clearEvents(state);
+  announceYearEnd(state, report);
   return report;
 }
 
@@ -92,6 +97,7 @@ export function startNextYear(state: GameState): void {
   state.peakScandalThisYear = state.scandal;
   state.usesThisYear = { report: 0, workingGroup: 0, specialFunds: 0 };
   state.yearEnd = null;
+  refreshFiller(state);
 }
 
 /** Klick auf „Geldschein verbrennen“. Liefert den verbrannten Betrag (0, wenn die Kasse leer ist). */
@@ -129,6 +135,7 @@ export function buyChannel(state: GameState, id: ChannelId): BuyResult {
   state.files -= purchaseFiles(price);
   spend(state, price);
   state.owned[id] += 1;
+  announcePurchase(state, id, price);
   return 'ok';
 }
 
