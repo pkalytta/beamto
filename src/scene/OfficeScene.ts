@@ -34,6 +34,13 @@ const DRAG_THRESHOLD = 4;
 /** Bildschirmpixel am unteren Rand, die beim Einpassen frei bleiben (Stempel-Button). */
 const FIT_BOTTOM_RESERVE = 110;
 const MAX_FLOATERS = 24;
+/** Fallbeschleunigung der Geldscheine (px/s²) und ihre Flugzeit. */
+const NOTE_GRAVITY = 140;
+const NOTE_FLIGHT_MS = { min: 650, max: 900 } as const;
+/** Mittlerer Abstand zwischen zwei Scheinen pro Ofen bzw. Papierkorb (halbiert im Dezember). */
+const NOTE_INTERVAL_MS = { stove: 1100, bin: 2400 } as const;
+/** Scheine pro Klick auf einen Ofen. */
+const NOTE_BURST = 4;
 const STATIC_DEPTH = -1_000_000;
 const OVERLAY_DEPTH = 1_000_000;
 /** Pause zwischen zwei Zoomstufen, wenn die Kamera nach einer Beförderung herauszoomt. */
@@ -49,7 +56,10 @@ interface ObjectView {
   readonly smoke: { x: number; y: number } | null;
   /** Weltposition für „−10 €“. */
   readonly burnAnchor: { x: number; y: number };
+  /** Weltposition, in die Geldscheine fliegen (Feuerloch bzw. Korböffnung). */
+  readonly noteTarget: { x: number; y: number } | null;
   smokeIn: number;
+  noteIn: number;
   grey: boolean;
 }
 
@@ -57,6 +67,8 @@ interface Visuals {
   accident: ChannelId | null;
   big: boolean;
   scandal: ScandalLevel;
+  /** Kasse nicht leer: nur dann fliegen laufend Scheine in die Öfen. */
+  flowing: boolean;
 }
 
 /**
@@ -86,7 +98,14 @@ export class OfficeScene extends Phaser.Scene {
   private flashes: Phaser.GameObjects.Image[] = [];
   private flashIn = 0;
   private smokeEmitter!: Phaser.GameObjects.Particles.ParticleEmitter;
-  private visuals: Visuals = { accident: null, big: false, scandal: 0 };
+  private noteEmitter!: Phaser.GameObjects.Particles.ParticleEmitter;
+  private sparkEmitter!: Phaser.GameObjects.Particles.ParticleEmitter;
+  /** Ziel und Flugzeit des nächsten Scheins; die Emitter-Callbacks lesen sie beim Ausstoßen. */
+  private noteFlight = { dx: 0, dy: 0, ms: 800 };
+  private readonly reducedMotion =
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+  private visuals: Visuals = { accident: null, big: false, scandal: 0, flowing: false };
   private floaters: Phaser.GameObjects.Text[] = [];
   private unsubscribe: (() => void) | null = null;
 
@@ -114,6 +133,7 @@ export class OfficeScene extends Phaser.Scene {
       maxParticles: 600,
     });
     this.smokeEmitter.setDepth(OVERLAY_DEPTH - 2);
+    this.createNoteEmitters();
 
     this.unsubscribe = this.game_.onBurn((amount, source) =>
       this.spawnBurnText(amount, source === 'ui' ? null : source),
@@ -135,6 +155,7 @@ export class OfficeScene extends Phaser.Scene {
     this.syncLayout(false);
     this.syncVisuals(false);
     this.updateSmoke(delta);
+    this.updateNotes(delta);
     this.updateFlashes(delta);
     this.syncSelection();
     this.syncLabelScale(false);
@@ -310,6 +331,7 @@ export class OfficeScene extends Phaser.Scene {
     let fire: Phaser.GameObjects.Sprite | null = null;
     let smoke: { x: number; y: number } | null = null;
     let burnAnchor = { x: pos.x, y: pos.y - 24 };
+    let noteTarget: { x: number; y: number } | null = null;
     if (obj.kind === 'stove' || obj.kind === 'bin') {
       const fp = FIRE_POINT[obj.kind];
       fire = this.add
@@ -319,6 +341,7 @@ export class OfficeScene extends Phaser.Scene {
       const sp = SMOKE_POINT[obj.kind];
       smoke = { x: pos.x + sp.x, y: pos.y + sp.y };
       burnAnchor = { x: smoke.x, y: smoke.y - 4 };
+      noteTarget = { x: pos.x + fp.x, y: pos.y + fp.y - (obj.kind === 'stove' ? 3 : 1) };
     }
 
     const view: ObjectView = {
@@ -327,7 +350,9 @@ export class OfficeScene extends Phaser.Scene {
       fire,
       smoke,
       burnAnchor,
+      noteTarget,
       smokeIn: Math.random() * 800,
+      noteIn: Math.random() * NOTE_INTERVAL_MS[obj.kind === 'bin' ? 'bin' : 'stove'],
       grey: false,
     };
     this.applyViewState(view);
@@ -490,6 +515,7 @@ export class OfficeScene extends Phaser.Scene {
       accident: s.accident?.target ?? null,
       big: isRushActive(s) || isDecember(s.elapsedInYear),
       scandal: scandalLevel(s),
+      flowing: s.cash > 0,
     };
     const v = this.visuals;
     if (
@@ -498,6 +524,7 @@ export class OfficeScene extends Phaser.Scene {
       next.big === v.big &&
       next.scandal === v.scandal
     ) {
+      v.flowing = next.flowing;
       return;
     }
     const pressChanged = force || next.scandal !== v.scandal;
@@ -602,6 +629,106 @@ export class OfficeScene extends Phaser.Scene {
     }
   }
 
+  /* -------------------------------------------------------- Geldscheine */
+
+  /**
+   * Geldscheine fliegen im Wurfbogen ins Feuer: Startpunkt seitlich darüber, die Anfangs-
+   * geschwindigkeit ist so gewählt, dass der Schein nach der Flugzeit genau im Ziel landet.
+   * Das Flattern ist ein Kippen um die Längsachse (scaleY), damit die Pixel nicht verschmieren.
+   */
+  private createNoteEmitters(): void {
+    const flight = (): { dx: number; dy: number; ms: number } => this.noteFlight;
+    this.noteEmitter = this.add.particles(0, 0, 'note', {
+      emitting: false,
+      gravityY: NOTE_GRAVITY,
+      lifespan: { onEmit: () => flight().ms },
+      speedX: { onEmit: () => (flight().dx / flight().ms) * 1000 },
+      speedY: {
+        onEmit: () => {
+          const { dy, ms } = flight();
+          const t = ms / 1000;
+          return (dy - 0.5 * NOTE_GRAVITY * t * t) / t;
+        },
+      },
+      scaleX: { start: 1, end: 0.6 },
+      scaleY: {
+        onEmit: () => 1,
+        onUpdate: (p: Phaser.GameObjects.Particles.Particle, _key: string, t: number) => {
+          // Flatterphase je Schein aus seiner (zufälligen) Lebensdauer abgeleitet
+          const phase = Math.cos((t * 3 + (p.life % 100) / 100) * Math.PI * 2);
+          return Math.max(1 / 3, Math.round(Math.abs(phase) * 3) / 3) * (1 - 0.4 * t);
+        },
+      },
+      alpha: {
+        onEmit: () => 0,
+        onUpdate: (_p: Phaser.GameObjects.Particles.Particle, _k: string, t: number) =>
+          t < 0.12 ? t / 0.12 : 1,
+      },
+      maxParticles: 160,
+      deathCallback: (p: Phaser.GameObjects.Particles.Particle) => {
+        this.sparkEmitter.emitParticleAt(p.x, p.y, 2);
+      },
+    });
+    this.noteEmitter.setDepth(OVERLAY_DEPTH - 3);
+
+    this.sparkEmitter = this.add.particles(0, 0, 'spark', {
+      emitting: false,
+      lifespan: { min: 250, max: 450 },
+      speedX: { min: -12, max: 12 },
+      speedY: { min: -28, max: -12 },
+      alpha: { start: 1, end: 0 },
+      maxParticles: 200,
+    });
+    this.sparkEmitter.setDepth(OVERLAY_DEPTH - 3);
+  }
+
+  /** Wirft einen Schein in Richtung `target`, von links oder rechts oben. */
+  private throwNote(target: { x: number; y: number }): void {
+    if (this.reducedMotion) return;
+    const side = Math.random() < 0.5 ? -1 : 1;
+    const dx = side * Phaser.Math.Between(8, 18);
+    const dy = Phaser.Math.Between(12, 22);
+    this.noteFlight = {
+      dx: -dx,
+      dy,
+      ms: Phaser.Math.Between(NOTE_FLIGHT_MS.min, NOTE_FLIGHT_MS.max),
+    };
+    this.noteEmitter.emitParticleAt(target.x + dx, target.y - dy, 1);
+  }
+
+  private updateNotes(delta: number): void {
+    const { big, flowing } = this.visuals;
+    if (!flowing) return;
+    for (const view of this.views.values()) {
+      // Der Dienstofen ohne Kanal brennt nur auf Klick; laufend fliegen Scheine nur in Kanäle.
+      if (!view.noteTarget || view.grey || view.obj.channel === null) continue;
+      view.noteIn -= delta;
+      if (view.noteIn > 0) continue;
+      const base = NOTE_INTERVAL_MS[view.obj.kind === 'bin' ? 'bin' : 'stove'];
+      view.noteIn = (big ? base / 2 : base) * (0.6 + Math.random() * 0.8);
+      this.throwNote(view.noteTarget);
+    }
+  }
+
+  /** Klick auf einen Ofen: ein kleiner Schwall Scheine in genau diesen Ofen. */
+  private burstNotes(at: { x: number; y: number } | null): void {
+    let target: { x: number; y: number } | null = null;
+    for (const view of this.views.values()) {
+      if (
+        view.noteTarget &&
+        (at === null ? view.obj.id === 'dienstofen' : view.burnAnchor === at)
+      ) {
+        target = view.noteTarget;
+        break;
+      }
+    }
+    if (!target) return;
+    for (let i = 0; i < NOTE_BURST; i++) {
+      const t = target;
+      this.time.delayedCall(i * 60, () => this.throwNote(t));
+    }
+  }
+
   /* ---------------------------------------------------------- Verbrennen */
 
   private defaultBurnAnchor(): { x: number; y: number } {
@@ -609,6 +736,7 @@ export class OfficeScene extends Phaser.Scene {
   }
 
   private spawnBurnText(amount: number, at: { x: number; y: number } | null): void {
+    this.burstNotes(at);
     const { x, y } = at ?? this.defaultBurnAnchor();
     if (this.floaters.length >= MAX_FLOATERS) this.floaters.shift()?.destroy();
     const text = this.add

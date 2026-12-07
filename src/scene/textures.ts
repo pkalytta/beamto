@@ -765,6 +765,20 @@ export function createTextures(scene: Phaser.Scene): void {
   sp.rect(0, 0, 1, 1, 0xa8a29c);
   smoke.refresh();
 
+  // Geldschein-Partikel: 7×4 px, grüner Schein mit dunklen Schmalseiten und hellem Mittelfeld
+  const note = createCanvasTexture(scene, 'note', 7, 4);
+  const np = new Painter(note.getContext(), 0, 0);
+  np.rect(0, 0, 7, 4, PAL.folderGreenDark);
+  np.rect(1, 0, 5, 4, PAL.money);
+  np.rect(2, 1, 3, 2, 0xd8e8b0);
+  np.rect(3, 1, 1, 2, PAL.folderGreen);
+  note.refresh();
+
+  // Funke, wenn ein Schein im Feuer landet
+  const spark = createCanvasTexture(scene, 'spark', 1, 1);
+  new Painter(spark.getContext(), 0, 0).rect(0, 0, 1, 1, PAL.ember);
+  spark.refresh();
+
   const flash = createCanvasTexture(scene, 'flash', 7, 7);
   const fp = new Painter(flash.getContext(), 0, 0);
   fp.rect(3, 0, 1, 7, 0xffffff);
