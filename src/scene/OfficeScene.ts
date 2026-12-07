@@ -5,6 +5,7 @@ import { isRushActive, scandalLevel, type ScandalLevel } from '../core/economy';
 import { formatMoney } from '../core/format';
 import type { GameController } from '../game';
 import { mobileTab } from '../ui/MobileNav';
+import { AmbientController } from './ambient';
 import { isoDepth, isoToScreen } from './iso';
 import {
   computeLayout,
@@ -102,6 +103,8 @@ export class OfficeScene extends Phaser.Scene {
   private sparkEmitter!: Phaser.GameObjects.Particles.ParticleEmitter;
   /** Ziel und Flugzeit des nächsten Scheins; die Emitter-Callbacks lesen sie beim Ausstoßen. */
   private noteFlight = { dx: 0, dy: 0, ms: 800 };
+  /** Belebte Szene: Grundbetrieb, Ausgabe-Ereignisse und Figuren (ambient.ts). */
+  private ambient!: AmbientController;
   private readonly reducedMotion =
     typeof window !== 'undefined' &&
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
@@ -134,6 +137,7 @@ export class OfficeScene extends Phaser.Scene {
     });
     this.smokeEmitter.setDepth(OVERLAY_DEPTH - 2);
     this.createNoteEmitters();
+    this.ambient = new AmbientController(this, this.reducedMotion);
 
     this.unsubscribe = this.game_.onBurn((amount, source) =>
       this.spawnBurnText(amount, source === 'ui' ? null : source),
@@ -156,6 +160,7 @@ export class OfficeScene extends Phaser.Scene {
     this.syncVisuals(false);
     this.updateSmoke(delta);
     this.updateNotes(delta);
+    this.ambient.update(delta, this.visuals, this.game_.state.owned);
     this.updateFlashes(delta);
     this.syncSelection();
     this.syncLabelScale(false);
@@ -200,11 +205,13 @@ export class OfficeScene extends Phaser.Scene {
         view.sprite.destroy();
         view.fire?.destroy();
         this.views.delete(id);
+        this.ambient.remove(id);
       }
     }
     for (const obj of layout.objects) {
       if (!this.views.has(obj.id)) this.views.set(obj.id, this.createView(obj));
     }
+    this.ambient.syncFigures(layout);
 
     this.syncOverflow(layout);
     this.syncNotices(layout);
@@ -357,6 +364,7 @@ export class OfficeScene extends Phaser.Scene {
     };
     this.applyViewState(view);
     this.makeClickable(view);
+    this.ambient.add(obj, sprite);
     return view;
   }
 
@@ -393,6 +401,7 @@ export class OfficeScene extends Phaser.Scene {
     sprite.setInteractive({ useHandCursor: true, pixelPerfect: true, alphaTolerance: 1 });
     sprite.on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, (pointer: Phaser.Input.Pointer) => {
       if (pointer.button !== 0 || this.drag?.active || this.pinch) return;
+      this.ambient.trigger(obj.id);
       if (unitOffice) this.game_.openOrgPlan();
       else this.select(view, true);
     });
