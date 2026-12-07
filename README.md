@@ -34,13 +34,22 @@ Ränge 3 bis 6 folgen.
 - **Organigramm „ORGA-PLAN 2.0“** ab Rang 2: Sachgebiete einrichten, Zuständigkeiten vergeben
   (Doppelzuständigkeit inklusive), Parkinson-Effekt beim Leitungsaufwand. Nach jeder Beförderung bleibt die Struktur,
   aber die Stellen sind unbesetzt („Stelle ausschreiben“).
+- **Wahljahre & Haushaltsereignisse:** Alle vier Jahre Wahlabend mit Hochrechnung; eine von sechs erfundenen Parteien
+  (oder die Große Koalition) übernimmt die Hausleitung und bringt per Koalitionsvertrag Vor- und Nachteile. Zum
+  Jahresbeginn kommt das **Haushaltsrundschreiben**: vorläufige Haushaltsführung, Nachtragshaushalt, Schuldenbremse,
+  Jubiläumsjahr mit Festschrift. Bei hohem Skandal droht eine Haushaltssperre.
+- **Lobby:** Erfundene Verbände legen Visitenkarten und Präsentkörbe ab. Angebote bringen Boni, füllen aber die
+  „Besucherliste am Empfang“; bei 100 % folgt die **Lobbyaffäre**. Dagegen helfen Lobbyregister und Compliance-Schulung.
 - **Projekte im „PROJEKT-PORTAL“:** IT-Projekte ab Rang 1 im V-Modell XXL mit Anbieterwahl (fünf erfundene Firmen),
   ewigem Pilotbetrieb per Change Request, IT-Vorfällen und Altsystemen, die für immer Wartung kosten. Ab Rang 2
   Bau-Großprojekte mit Planänderung, Nachtrag und Brandschutzgutachten bis zur Einweihungsfeier. Projekte laufen über
   Beförderungen weiter; in der Szene stehen Racks mit „PILOT“-Schild, der Keller und Baustellen mit Kran.
 - **Iso-Szene wächst mit:** In Rang 2 zoomt die Kamera heraus auf den ganzen Flur mit Büros je Sachgebiet; ein Klick
-  auf ein Objekt in der Szene markiert den passenden Kanal.
-- **Verdienstorden** (22 Erfolge, jeder bringt +1 % Verbrennung) und die **Personalakte** mit Statistik und Beurteilungen.
+  auf ein Objekt in der Szene markiert den passenden Kanal und spielt seinen Effekt ab.
+- **Lebendiges Amt:** Geldscheine fliegen in Öfen und Papierkörbe, und jedes Objekt verbraucht Geld auf seine Art:
+  Stempel und Vorgänge am Schreibtisch, Flugtickets an der Reisestelle, Broschüren direkt ins Altpapier, Dienstwagen
+  auf Ehrenrunde. Kleine Figuren tippen, moderieren, filmen und ducken sich, wenn die Presse vor der Tür steht.
+- **Verdienstorden** (24 Erfolge, jeder bringt +1 % Verbrennung) und die **Personalakte** mit Statistik und Beurteilungen.
 - **Einarbeitungs-Mappe** als kurzes Tutorial für die ersten Schritte.
 - **Dienstanweisung:** Hilfe mit Kapiteln zu allen Systemen und Glossar der Haushaltsbegriffe (Zahlen direkt aus dem
   Spielkern), Kontext-„?“ an Kennzahlen, „Warum ist mein Ansatz so?“ mit der echten Rechnung am Jahresabschluss und
