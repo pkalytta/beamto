@@ -20,6 +20,7 @@ import {
   YEAR_SECONDS,
 } from './balance';
 import { CHANNELS, type ChannelDef, type Visibility } from './channels';
+import { LOBBY_HELP_CHAPTER, LOBBY_HINT } from './lobbyHelp';
 import { NETWORK_NODES } from './network';
 import { ORG, ORG_UNIT_TYPES, OWN_UNIT, RESPONSIBILITIES } from './org';
 import { APPRAISAL_LABELS, RANKS, SEILSCHAFTEN } from './ranks';
@@ -63,7 +64,8 @@ export type HelpChapterId =
   | 'befoerderung'
   | 'netzwerk'
   | 'organigramm'
-  | 'glossar';
+  | 'glossar'
+  | 'lobby';
 
 /** Kennzahl mit Wert, dargestellt als Formularzeile mit Punktlinie. */
 export interface HelpFact {
@@ -406,6 +408,7 @@ export const HELP_CHAPTERS: readonly HelpChapter[] = [
       { label: 'Höchststand in diesem Jahr', value: pct(s.peakScandalThisYear, 1) },
     ],
   },
+  LOBBY_HELP_CHAPTER,
   {
     id: 'rechnungshof',
     number: '7',
@@ -834,7 +837,7 @@ export function isHelpChapterId(value: unknown): value is HelpChapterId {
 
 // --- Erstkontakt-Hinweise (Umlaufzettel) ------------------------------------------
 
-export type HintId = 'organigramm' | 'netzwerk' | 'rang2' | 'rechnungshof' | 'ausschuss';
+export type HintId = 'organigramm' | 'netzwerk' | 'rang2' | 'rechnungshof' | 'ausschuss' | 'lobby';
 
 export interface HintDef {
   readonly id: HintId;
@@ -877,6 +880,7 @@ export const HINTS: Readonly<Record<HintId, HintDef>> = {
     text: `Der Skandal hat ${pct(1)} erreicht. ${gameTime(SCANDAL.inquirySeconds)} lang verbrennt alles nur ${formatFactor(SCANDAL.inquiryMultiplier)}, danach sinkt der Skandal auf ${pct(SCANDAL.afterInquiry)}. Eine Erinnerungslücke (${num(SCANDAL.memoryGapFiles)} Vorgänge) halbiert die Restdauer.`,
     chapter: 'skandal',
   },
+  lobby: LOBBY_HINT,
 };
 
 export const HINT_IDS: readonly HintId[] = Object.keys(HINTS) as HintId[];

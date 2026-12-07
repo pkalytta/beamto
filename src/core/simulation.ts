@@ -20,6 +20,7 @@ import { refund, spend } from './ledger';
 import { addScandal, scandalForClick, updateScandal } from './scandal';
 import { addNote, type GameState, type YearEndReport } from './state';
 import { networkCarryOver } from './network';
+import { channelBlocked, updateLobby } from './lobby';
 
 /*
  * Alle Funktionen hier und in events.ts/scandal.ts verändern den übergebenen Zustand direkt.
@@ -49,6 +50,7 @@ export function advance(state: GameState, seconds: number, options: AdvanceOptio
   updateScandal(state, dt, offline || wanted <= 0 ? 0 : paid / wanted);
   if (offline) expireEvents(state);
   else tickEvents(state, dt);
+  updateLobby(state, dt, { offline });
 
   const before = state.playTime;
   state.elapsedInYear += dt;
@@ -141,7 +143,14 @@ export function clickBurn(state: GameState): number {
 }
 
 export type BuyResult =
-  'ok' | 'locked' | 'not-approved' | 'too-expensive' | 'not-enough-files' | 'year-closed';
+  | 'ok'
+  | 'locked'
+  | 'not-approved'
+  | 'too-expensive'
+  | 'not-enough-files'
+  | 'year-closed'
+  /** Vergabesperre nach einer Lobbyaffäre (GDD 6.4). */
+  | 'blocked';
 
 /** Ist der Kanal im aktuellen Rang verfügbar? */
 export function channelUnlocked(state: GameState, id: ChannelId): boolean {
@@ -156,6 +165,7 @@ export function canBuy(state: GameState, id: ChannelId): BuyResult {
   if (state.yearEnd) return 'year-closed';
   if (!channelUnlocked(state, id)) return 'locked';
   if (needsApproval(state, id)) return 'not-approved';
+  if (channelBlocked(state, id)) return 'blocked';
   const price = nextPrice(state, id);
   if (price > state.cash) return 'too-expensive';
   if (nextPurchaseFiles(state, id) > state.files) return 'not-enough-files';

@@ -4,6 +4,7 @@ import { formatMoney, formatNumber, formatPercent, formatRate } from '../core/fo
 import type { HelpChapterId } from '../content/help';
 import type { GameController } from '../game';
 import { HelpTip } from './HelpTip';
+import { LobbyPanel } from './Lobby';
 import { PressPanel } from './PressPanel';
 import { SpecialFundsButton } from './SpecialFundsButton';
 import { UpgradePanel } from './UpgradePanel';
@@ -60,6 +61,7 @@ export function SummaryPanel({ game }: { game: GameController }) {
       </article>
 
       <PressPanel game={game} />
+      <LobbyPanel game={game} />
 
       <UpgradePanel game={game} />
     </aside>

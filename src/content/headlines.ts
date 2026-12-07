@@ -42,6 +42,11 @@ export const HEADLINE_TRIGGERS = [
   'december',
   'year-end-complete',
   'year-end-rest',
+  // Lobby (GDD 6.4)
+  'lobby-accept',
+  'lobby-affair',
+  'lobby-register',
+  'lobby-training',
 ] as const;
 
 export type HeadlineTrigger = (typeof HEADLINE_TRIGGERS)[number];
@@ -94,6 +99,10 @@ export const TRIGGER_PARAMS: Readonly<Record<HeadlineTrigger, readonly HeadlineP
   december: [],
   'year-end-complete': ['betrag'],
   'year-end-rest': ['betrag'],
+  'lobby-accept': [],
+  'lobby-affair': [],
+  'lobby-register': [],
+  'lobby-training': ['betrag'],
 };
 
 export interface HeadlineTemplate {
@@ -519,5 +528,33 @@ export const HEADLINE_TEMPLATES: readonly HeadlineTemplate[] = [
     'Haushaltsrest von {betrag}: Ministerium lobt Sparsamkeit, Amtsleitung kündigt Konsequenzen an',
     'Quote nur {quote}: Kerstin Kassenwart meldet sich krank',
     'Jahresabschluss {jahr}: {betrag} nicht ausgegeben, Ansatz wird gekürzt. {zitat}',
+  ]),
+
+  // Lobby (GDD 6.4). Alle Verbände sind erfunden.
+  ...group('lobby-angenommen', 'lobby-accept', ALL, [
+    'Präsentkorb im BAMA eingetroffen, Inhalt „rein dienstlich“',
+    'Verbandsvertreter am Empfang gesichtet, Besucherliste „gerade in der Ablage“',
+    '{sprecher}: „Wir sprechen mit allen. Mit manchen eben öfter und mit Häppchen“',
+    'BAMA nimmt Angebot an, Gegenleistung laut Pressestelle „nicht erkennbar“',
+    'Visitenkarte im Posteingang, Folgeauftrag im Postausgang',
+    'Lobbytermin im Kalender eingetragen als „Austausch mit der Zivilgesellschaft“',
+  ]),
+  ...group('lobby-affaere', 'lobby-affair', ALL, [
+    'Eilmeldung: Lobbyaffäre im BAMA – Besucherliste geleakt, {zahl} Präsentkörbe aufgelistet',
+    'Lobbyaffäre: Jens Glattzunge dementiert die Häppchen, die Fotos dementiert er nicht',
+    'Besucherliste des BAMA aufgetaucht: Verbände gingen ein und aus, teils mit Hausausweis',
+    'Lobbyaffäre in Bonn: Vergabesperre verhängt, Präsentkörbe beschlagnahmt',
+    'Recherche in {ort}: Verband schrieb BAMA-Vermerke gleich selbst, mit Briefkopf',
+    'Lobbyaffäre: Amtsleitung „war bei dem Abend nur wegen der Garderobe“',
+  ]),
+  ...group('lobbyregister', 'lobby-register', ALL, [
+    'BAMA trägt Verbandskontakte ins Lobbyregister ein, Spalte „Zweck“ bleibt leer',
+    'Lobbyregister ergänzt: Eintrag lautet „Gespräche, allgemein, mehrfach“',
+    'Transparenzoffensive: BAMA veröffentlicht Besucherliste mit {zahl} Schwärzungen',
+  ]),
+  ...group('compliance', 'lobby-training', ALL, [
+    'Compliance-Schulung für {betrag}, Teilnehmende erhalten Präsentkorb',
+    'Pflichtschulung „Integrität im Amt“: drei Tage, Tagungshotel, {betrag}',
+    'Compliance-Schulung abgeschlossen, Zertifikat gesponsert von einem Verband',
   ]),
 ];

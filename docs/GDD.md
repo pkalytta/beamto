@@ -476,6 +476,11 @@ Erfundene Interessenverbände machen **Angebote**, die beim Geldausgeben helfen,
 - Später (Endgame) sind die Drehtür-Angebote eine Brücke zum Postgame „Ruhestand“.
 - Alle Verbände und Firmen sind erfunden; Namen echter Verbände werden nicht verwendet.
 
+**Umgesetzt (M9):** 10 Angebote (Rang 1 und 2) und Konstanten in `src/content/lobby.ts`, Ablauf in `src/core/lobby.ts`,
+Zustand `state.lobby`. Angebote erst ab Jahr 2, mit Pause danach und Verfall nach 40 s. Absage kostet 2 Vorgänge.
+Gegenmaßnahmen werden je Jahr teurer. Gesperrt wird der größte begünstigte Kanal. Die Tagungshotellerie verdoppelt den
+Abfluss der Fachtagung, statt den Preis zu erhöhen. Balancing siehe `docs/BALANCING.md` Abschnitt 11.
+
 ## 7. Prestige: Beförderung („Wegloben“)
 
 Man bleibt immer im **selben Bundesamt** und steigt darin auf. Voraussetzung ist eine

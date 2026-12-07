@@ -6,6 +6,7 @@ import { spend } from './ledger';
 import { addNote, type GameState } from './state';
 import { scandalGainFactor } from './upgrades';
 import { networkScandalDecayFactor } from './network';
+import { lobbyScandalFactor } from './lobbyState';
 
 /*
  * Skandal-Meter (GDD 6.1). Sichtbare Verschwendung treibt den Skandal,
@@ -46,7 +47,14 @@ export function addScandal(state: GameState, amount: number): void {
 
 /** Skandal-Zuwachs für `euros` sichtbar verbranntes Geld mit Sichtbarkeitsgewicht `weight`. */
 export function scandalForSpending(state: GameState, euros: number, weight: number): number {
-  return (SCANDAL.gainPerSecond * euros * weight * scandalGainFactor(state)) / requiredRate(state);
+  return (
+    (SCANDAL.gainPerSecond *
+      euros *
+      weight *
+      scandalGainFactor(state) *
+      lobbyScandalFactor(state)) /
+    requiredRate(state)
+  );
 }
 
 /**

@@ -95,6 +95,15 @@ export const ORDERS = [
     goal: 5,
     ribbon: ['#c3c3c3', '#3a3a3a'],
   },
+  {
+    id: 'offenesohr',
+    name: 'Offenes Ohr',
+    tier: 'nadel',
+    text: '10 Angebote von Verbänden angenommen.',
+    flavor: 'Für eine Tür, die für Präsentkörbe immer offen steht.',
+    goal: 10,
+    ribbon: ['#d9c49a', '#b8322a'],
+  },
 
   // --- Verdienstmedaillen ---------------------------------------------------
   {
@@ -159,6 +168,15 @@ export const ORDERS = [
     flavor: 'Für Verschwendung, die niemandem aufgefallen ist.',
     goal: 1,
     ribbon: ['#23262b', '#7faf5a'],
+  },
+  {
+    id: 'landschaftspflege',
+    name: 'Landschaftspflege',
+    tier: 'medaille',
+    text: 'Eine Lobbyaffäre ausgelöst.',
+    flavor: 'Für die Pflege gewachsener Beziehungen, bis sie in der Zeitung standen.',
+    goal: 1,
+    ribbon: ['#7faf5a', '#b8322a'],
   },
 
   // --- Verdienstkreuze am Bande -----------------------------------------------
