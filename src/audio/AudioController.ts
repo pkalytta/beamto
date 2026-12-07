@@ -2,7 +2,15 @@ import { signal } from '@preact/signals';
 import type { GameController } from '../game';
 import type { GameState } from '../core/state';
 import { crackleChance, diffCues, takeSnapshot, varyRate, type CueSnapshot } from './cues';
-import { MUSIC_TRACK, MusicPlayer, trackUrl, type MusicMode } from './music';
+import {
+  isMusicTrackId,
+  musicTrack,
+  MusicPlayer,
+  trackUrl,
+  type MusicMode,
+  type MusicTrack,
+  type MusicTrackId,
+} from './music';
 import {
   loadAudioSettings,
   saveAudioSettings,
@@ -18,8 +26,8 @@ export interface AudioControllerOptions {
   readonly storage?: SettingsStorage | null;
   /** Erzeugt den AudioContext (für Tests austauschbar). null = kein Ton möglich. */
   readonly createContext?: () => AudioContext | null;
-  /** URL der Musikdatei. Standard: aus MUSIC_TRACK. null = gleich die Ersatzmelodie. */
-  readonly musicUrl?: string | null;
+  /** URL der Musikdatei eines Stücks. Standard: trackUrl. null = gleich die Ersatzmelodie. */
+  readonly musicUrl?: (track: MusicTrack) => string | null;
   /** Erzeugt das Audio-Element der Musik (für Tests). */
   readonly createMusicElement?: (url: string) => HTMLAudioElement;
   /** Uhr in ms für die Drosselung. Standard: performance.now. */
@@ -62,7 +70,7 @@ export class AudioController {
 
   private readonly storage: SettingsStorage | null;
   private readonly createContext: () => AudioContext | null;
-  private readonly musicUrl: string | null;
+  private readonly musicUrl: (track: MusicTrack) => string | null;
   private readonly now: () => number;
   private readonly random: () => number;
 
@@ -72,6 +80,7 @@ export class AudioController {
   private musicGain: GainNode | null = null;
   private sfx: SfxPlayer | null = null;
   private music: MusicPlayer | null = null;
+  private stopMusicMode: (() => void) | null = null;
 
   /** Offene Fenster, die die Musik absenken (Einstellungen). */
   private openDialogs = 0;
@@ -81,7 +90,7 @@ export class AudioController {
   constructor(private readonly options: AudioControllerOptions = {}) {
     this.storage = options.storage === undefined ? browserStorage() : options.storage;
     this.createContext = options.createContext ?? browserContext;
-    this.musicUrl = options.musicUrl === undefined ? trackUrl(MUSIC_TRACK) : options.musicUrl;
+    this.musicUrl = options.musicUrl ?? ((track) => trackUrl(track));
     this.now = options.now ?? (() => performance.now());
     this.random = options.random ?? Math.random;
     this.settings.value = loadAudioSettings(this.storage);
@@ -103,6 +112,13 @@ export class AudioController {
 
   toggleMuted(): void {
     this.setMuted(!this.settings.value.muted);
+  }
+
+  /** Wählt die Warteschleifenmusik. Läuft schon Musik, wird sofort gewechselt. */
+  setMusicTrack(id: MusicTrackId): void {
+    if (!isMusicTrackId(id) || id === this.settings.value.musicTrack) return;
+    this.update({ musicTrack: id });
+    if (this.music) this.startMusic();
   }
 
   private update(patch: Partial<AudioSettings>): void {
@@ -144,22 +160,31 @@ export class AudioController {
     this.musicGain.gain.value = volumeToGain(s.musicVolume);
 
     this.sfx = new SfxPlayer(ctx, this.sfxGain, this.now);
-    this.music = new MusicPlayer(ctx, this.musicGain, {
-      url: this.musicUrl,
+
+    if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined);
+    this.startMusic();
+    void this.sfx.prewarm(this.options.pause);
+    this.unlocked.value = true;
+  }
+
+  /** Hält die laufende Musik an und startet das eingestellte Stück. */
+  private startMusic(): void {
+    if (!this.ctx || !this.musicGain) return;
+    this.stopMusicMode?.();
+    this.music?.dispose();
+    const music = new MusicPlayer(this.ctx, this.musicGain, {
+      url: this.musicUrl(musicTrack(this.settings.value.musicTrack)),
       ...(this.options.pause ? { pause: this.options.pause } : {}),
       ...(this.options.createMusicElement
         ? { createElement: this.options.createMusicElement }
         : {}),
     });
-    this.music.mode.subscribe((mode) => {
+    this.music = music;
+    this.stopMusicMode = music.mode.subscribe((mode) => {
       this.musicMode.value = mode;
     });
-
-    if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined);
-    this.music.start();
-    void this.sfx.prewarm(this.options.pause);
+    music.start();
     this.updateDuck();
-    this.unlocked.value = true;
   }
 
   /** Spielt einen Effekt, sofern entsperrt, nicht stumm und nicht gedrosselt. */

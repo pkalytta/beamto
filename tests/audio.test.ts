@@ -1,3 +1,4 @@
+import { existsSync, statSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AudioController } from '../src/audio/AudioController';
 import {
@@ -8,12 +9,16 @@ import {
   type CueSnapshot,
 } from '../src/audio/cues';
 import {
+  DEFAULT_MUSIC_TRACK_ID,
   DUCK_LEVEL,
   elevatorLoopNotes,
+  isMusicTrackId,
   LOOP_BARS,
   LOOP_SAMPLE_RATE,
   LOOP_SECONDS,
-  MUSIC_TRACK,
+  MUSIC_TRACK_IDS,
+  MUSIC_TRACKS,
+  musicTrack,
   MusicPlayer,
   noteVoices,
   renderElevatorLoop,
@@ -306,7 +311,12 @@ describe('Audio-Einstellungen', () => {
 
   it('werden unter eigenem Schlüssel gespeichert und wieder gelesen', () => {
     const storage = new MemoryStorage();
-    const s = { musicVolume: 0.1, sfxVolume: 0.9, muted: true };
+    const s = {
+      musicVolume: 0.1,
+      sfxVolume: 0.9,
+      muted: true,
+      musicTrack: 'covert-affair' as const,
+    };
     expect(saveAudioSettings(storage, s)).toBe(true);
     expect(storage.items.has(AUDIO_SETTINGS_KEY)).toBe(true);
     expect(AUDIO_SETTINGS_KEY).not.toBe('amt-fuer-mittelabfluss/save');
@@ -321,6 +331,7 @@ describe('Audio-Einstellungen', () => {
       musicVolume: 1,
       sfxVolume: 0,
       muted: false,
+      musicTrack: DEFAULT_MUSIC_TRACK_ID,
     });
     const throwing = {
       getItem: () => {
@@ -332,6 +343,27 @@ describe('Audio-Einstellungen', () => {
     };
     expect(loadAudioSettings(throwing)).toEqual(DEFAULT_AUDIO_SETTINGS);
     expect(saveAudioSettings(throwing, DEFAULT_AUDIO_SETTINGS)).toBe(false);
+  });
+
+  it('Musikauswahl: bekannte Stücke bleiben, Unbekanntes wird zum Standard', () => {
+    expect(DEFAULT_AUDIO_SETTINGS.musicTrack).toBe('elevator');
+    expect(parseAudioSettings('{"musicTrack":"airport-lounge"}').musicTrack).toBe('airport-lounge');
+    expect(parseAudioSettings('{"musicTrack":"covert-affair"}').musicTrack).toBe('covert-affair');
+    for (const raw of [
+      '{"musicTrack":"techno"}',
+      '{"musicTrack":3}',
+      '{"musicTrack":null}',
+      '{}',
+    ]) {
+      expect(parseAudioSettings(raw).musicTrack).toBe('elevator');
+    }
+    // Ältere Einstellungen ohne Musikauswahl behalten ihre Werte.
+    expect(parseAudioSettings('{"musicVolume":0.2,"sfxVolume":0.4,"muted":true}')).toEqual({
+      musicVolume: 0.2,
+      sfxVolume: 0.4,
+      muted: true,
+      musicTrack: 'elevator',
+    });
   });
 
   it('Regler wirken quadratisch auf die Verstärkung', () => {
@@ -420,15 +452,50 @@ describe('Ereignis-Erkennung', () => {
 // --- Musik ---------------------------------------------------------------------
 
 describe('Musik', () => {
-  it('nennt Titel, Autor, Quelle und Lizenz (CC BY 4.0)', () => {
-    expect(MUSIC_TRACK.author).toBe('Kevin MacLeod');
-    expect(MUSIC_TRACK.title.length).toBeGreaterThan(0);
-    expect(MUSIC_TRACK.sourceUrl).toMatch(/^https:\/\/incompetech\.com\//);
-    expect(MUSIC_TRACK.license).toBe('CC BY 4.0');
-    expect(MUSIC_TRACK.licenseUrl).toBe('https://creativecommons.org/licenses/by/4.0/');
-    expect(trackUrl({ ...MUSIC_TRACK, file: 'audio/x.mp3' }, './')).toBe('./audio/x.mp3');
-    expect(trackUrl({ ...MUSIC_TRACK, file: 'audio/x.mp3' }, '/amt')).toBe('/amt/audio/x.mp3');
-    expect(trackUrl({ ...MUSIC_TRACK, file: null })).toBeNull();
+  it('bietet drei Stücke mit stabilen Kennungen, Standard ist der Fahrstuhl', () => {
+    expect(MUSIC_TRACKS.map((t) => t.id)).toEqual(['elevator', 'airport-lounge', 'covert-affair']);
+    expect(MUSIC_TRACK_IDS).toEqual(MUSIC_TRACKS.map((t) => t.id));
+    expect(MUSIC_TRACKS.map((t) => t.title)).toEqual([
+      'Local Forecast - Elevator',
+      'Airport Lounge',
+      'Covert Affair',
+    ]);
+    expect(DEFAULT_MUSIC_TRACK_ID).toBe('elevator');
+    expect(musicTrack('covert-affair').title).toBe('Covert Affair');
+    expect(musicTrack('gibt-es-nicht').id).toBe('elevator');
+    expect(musicTrack(undefined).id).toBe('elevator');
+    expect(isMusicTrackId('airport-lounge')).toBe(true);
+    expect(isMusicTrackId('Airport Lounge')).toBe(false);
+    expect(isMusicTrackId(1)).toBe(false);
+  });
+
+  it.each(MUSIC_TRACKS)('„$title“ nennt Autor, Quelle und Lizenz (CC BY 4.0)', (track) => {
+    expect(track.author).toBe('Kevin MacLeod');
+    expect(track.title.length).toBeGreaterThan(0);
+    expect(track.description.length).toBeGreaterThan(0);
+    expect(track.duration).toMatch(/^\d+:\d{2}$/);
+    expect(track.sourceUrl).toMatch(/^https:\/\/incompetech\.com\//);
+    expect(track.license).toBe('CC BY 4.0');
+    expect(track.licenseUrl).toBe('https://creativecommons.org/licenses/by/4.0/');
+  });
+
+  it.each(MUSIC_TRACKS)('Datei zu „$title“ liegt unter public/audio', (track) => {
+    const name = track.id === 'elevator' ? 'local-forecast-elevator' : track.id;
+    expect(track.file).toBe(`audio/${name}.mp3`);
+    const path = `public/${track.file ?? ''}`;
+    expect(existsSync(path)).toBe(true);
+    // Mono mit 64 kbit/s: wenige MB, kein Original in voller Größe.
+    expect(statSync(path).size).toBeGreaterThan(500_000);
+    expect(statSync(path).size).toBeLessThan(3_000_000);
+  });
+
+  it('baut die URL der Musikdatei aus dem Basis-Pfad', () => {
+    const lounge = musicTrack('airport-lounge');
+    expect(trackUrl(lounge, './')).toBe('./audio/airport-lounge.mp3');
+    expect(trackUrl(lounge, '/amt')).toBe('/amt/audio/airport-lounge.mp3');
+    expect(trackUrl(musicTrack('covert-affair'), '/amt/')).toBe('/amt/audio/covert-affair.mp3');
+    expect(trackUrl(musicTrack('elevator'), '/')).toBe('/audio/local-forecast-elevator.mp3');
+    expect(trackUrl({ ...lounge, file: null })).toBeNull();
   });
 
   it('Ersatzmelodie liegt vollständig im Loop', () => {
@@ -519,7 +586,7 @@ describe('AudioController', () => {
         created++;
         return asContext(ctx);
       },
-      musicUrl: null,
+      musicUrl: () => null,
       // Vorausrechnen bleibt in diesen Tests liegen.
       pause: () => new Promise<void>(() => undefined),
       now: () => Date.now(),
@@ -591,12 +658,61 @@ describe('AudioController', () => {
       musicVolume: 0.2,
       sfxVolume: 0.8,
       muted: true,
+      musicTrack: 'elevator',
     });
     const before = ctx.sources.length;
     expect(audio.play('stamp')).toBe(false);
     expect(ctx.sources.length).toBe(before);
     audio.setMuted(false);
     expect(audio.play('stamp')).toBe(true);
+  });
+
+  it('wechselt das Musikstück, speichert die Wahl und spielt das neue sofort', async () => {
+    const storage = new MemoryStorage();
+    storage.setItem(AUDIO_SETTINGS_KEY, '{"musicTrack":"airport-lounge"}');
+    const elements: { url: string; pause: ReturnType<typeof vi.fn> }[] = [];
+    const audio = new AudioController({
+      storage,
+      createContext: () => asContext(new FakeContext()),
+      musicUrl: (track) => `/amt/${track.file ?? ''}`,
+      createMusicElement: (url) => {
+        const element = {
+          url,
+          loop: false,
+          preload: '',
+          addEventListener: vi.fn(),
+          play: vi.fn(() => Promise.resolve()),
+          pause: vi.fn(),
+          removeAttribute: vi.fn(),
+        };
+        elements.push(element);
+        return element as unknown as HTMLAudioElement;
+      },
+      pause: () => new Promise<void>(() => undefined),
+    });
+    expect(audio.settings.value.musicTrack).toBe('airport-lounge');
+
+    // Vor dem Entsperren nur merken, noch nichts laden.
+    audio.setMusicTrack('covert-affair');
+    expect(elements).toHaveLength(0);
+    audio.unlock();
+    expect(elements.map((e) => e.url)).toEqual(['/amt/audio/covert-affair.mp3']);
+    await vi.waitFor(() => expect(audio.musicMode.value).toBe('file'));
+
+    audio.setMusicTrack('elevator');
+    expect(elements.map((e) => e.url)).toEqual([
+      '/amt/audio/covert-affair.mp3',
+      '/amt/audio/local-forecast-elevator.mp3',
+    ]);
+    expect(elements[0]?.pause).toHaveBeenCalled();
+    expect(JSON.parse(storage.getItem(AUDIO_SETTINGS_KEY) ?? '{}').musicTrack).toBe('elevator');
+    await vi.waitFor(() => expect(audio.musicMode.value).toBe('file'));
+
+    // Gleiches Stück oder Unbekanntes: kein Neustart.
+    audio.setMusicTrack('elevator');
+    audio.setMusicTrack('techno' as never);
+    expect(elements).toHaveLength(2);
+    expect(audio.settings.value.musicTrack).toBe('elevator');
   });
 
   it('Einstellungsfenster raschelt und gibt sich beim Schließen wieder frei', () => {

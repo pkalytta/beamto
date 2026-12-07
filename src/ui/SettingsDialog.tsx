@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { audio as defaultAudio, type AudioController } from '../audio/AudioController';
-import { MUSIC_TRACK } from '../audio/music';
+import { MUSIC_TRACKS } from '../audio/music';
 import type { GameController } from '../game';
 
 type Notice = { kind: 'ok' | 'error'; text: string } | null;
@@ -321,6 +321,25 @@ function AudioTab({ audio }: { audio: AudioController }) {
           <span>Ton aus (Ruhe im Amt)</span>
         </label>
       </fieldset>
+      <fieldset class="bevel-inset flex flex-col gap-2 p-2">
+        <legend class="px-1">Warteschleifenmusik</legend>
+        {MUSIC_TRACKS.map((track) => (
+          <label key={track.id} class="flex flex-wrap items-center gap-x-2">
+            <input
+              type="radio"
+              name="music-track"
+              value={track.id}
+              class="bevel-inset h-4 w-4 shrink-0 appearance-none bg-white checked:bg-pc-title"
+              checked={s.musicTrack === track.id}
+              onChange={() => audio.setMusicTrack(track.id)}
+            />
+            <span class="flex-1">„{track.title}“</span>
+            <span class="text-pc-dark">
+              {track.description}, {track.duration}
+            </span>
+          </label>
+        ))}
+      </fieldset>
       <p class="text-base leading-5 text-pc-dark">
         {audio.unlocked.value
           ? 'Die Einstellungen gelten für dieses Gerät und gehören nicht zum Spielstand.'
@@ -331,26 +350,34 @@ function AudioTab({ audio }: { audio: AudioController }) {
 }
 
 function CreditsTab({ audio }: { audio: AudioController }) {
-  const track = MUSIC_TRACK;
   return (
     <>
-      <fieldset class="bevel-inset p-2">
+      <fieldset class="bevel-inset flex flex-col gap-2 p-2">
         <legend class="px-1">Musik</legend>
-        <p>
-          „{track.title}“ von {track.author} (
-          <a class="underline" href={track.sourceUrl} target="_blank" rel="noopener noreferrer">
-            incompetech.com
-          </a>
-          )
-        </p>
-        <p>
-          Lizenz:{' '}
-          <a class="underline" href={track.licenseUrl} target="_blank" rel="noopener noreferrer">
-            Creative Commons: By Attribution 4.0 ({track.license})
-          </a>
-        </p>
+        {MUSIC_TRACKS.map((track) => (
+          <div key={track.id}>
+            <p>
+              „{track.title}“ von {track.author} (
+              <a class="underline" href={track.sourceUrl} target="_blank" rel="noopener noreferrer">
+                incompetech.com
+              </a>
+              )
+            </p>
+            <p>
+              Lizenz:{' '}
+              <a
+                class="underline"
+                href={track.licenseUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Creative Commons: By Attribution 4.0 ({track.license})
+              </a>
+            </p>
+          </div>
+        ))}
         {audio.musicMode.value === 'procedural' && (
-          <p class="mt-1 text-base leading-5 text-pc-dark">
+          <p class="text-base leading-5 text-pc-dark">
             Die Musikdatei liegt diesem Build nicht bei. Bis dahin dudelt eine selbst erzeugte
             Ersatz-Warteschleife.
           </p>

@@ -750,7 +750,8 @@ Der erste Entwurf aus Stitch (Hauptbildschirm) liegt unter [`docs/stitch/`](stit
   Rechnungshof-Gong, Kasse leer.
 - **Musik:** eine dudelige Behörden- und Warteschleifenmusik als Loop, von **Kevin MacLeod (incompetech.com)**. Die
   Stücke stehen unter **CC BY 4.0**; Pflicht ist eine Namensnennung mit Titel, Autor, Quelle und Lizenz (im Spiel unter
-  „Dienstvorschrift → Mitwirkende“ und in der README).
+  „Dienstvorschrift → Mitwirkende“ und in der README). Zur Wahl stehen „Local Forecast - Elevator“ (Standard),
+  „Airport Lounge“ und „Covert Affair“.
 - Lautstärke für Musik und Effekte getrennt einstellbar, standardmäßig leise; beim ersten Start stumm, bis man klickt
   (Autoplay-Regeln der Browser).
 

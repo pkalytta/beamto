@@ -59,12 +59,19 @@ Pushes auf `main` werden per GitHub Actions auf GitHub Pages veröffentlicht
 
 ## Mitwirkende / Lizenzen
 
-**Musik:** „Local Forecast - Elevator“ von Kevin MacLeod ([incompetech.com](https://incompetech.com/music/royalty-free/music.html)),
-lizenziert unter [Creative Commons: By Attribution 4.0 (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
-Im Spiel steht die Namensnennung unter „Dienstvorschrift → Mitwirkende“.
+**Musik:** von Kevin MacLeod, jeweils lizenziert unter
+[Creative Commons: By Attribution 4.0 (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/):
 
-Die Musikdatei gehört nach `public/audio/local-forecast-elevator.mp3` (Pfad, Titel und Quelle in
-`src/audio/music.ts`, `MUSIC_TRACK`). Fehlt sie, spielt das Spiel eine selbst erzeugte Ersatz-Warteschleife.
+- „Local Forecast - Elevator“ ([incompetech.com](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1300012))
+- „Airport Lounge“ ([incompetech.com](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100806))
+- „Covert Affair“ ([incompetech.com](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100795))
+
+Im Spiel steht die Namensnennung unter „Dienstvorschrift → Mitwirkende“. Das Stück lässt sich in der
+Systemsteuerung unter „Audio → Warteschleifenmusik“ wählen (Standard: „Local Forecast - Elevator“).
+
+Die Musikdateien liegen unter `public/audio/` (`local-forecast-elevator.mp3`, `airport-lounge.mp3`,
+`covert-affair.mp3`; Mono, 64 kbit/s). Pfade, Titel und Quellen stehen in `src/audio/music.ts`
+(`MUSIC_TRACKS`). Fehlt eine Datei, spielt das Spiel eine selbst erzeugte Ersatz-Warteschleife.
 
 **Soundeffekte:** selbst erzeugt im Browser mit einem kleinen Synthesizer nach dem Vorbild von jsfxr
 (`src/audio/synth.ts`, `src/audio/sfx.ts`).
@@ -74,7 +81,7 @@ Die Musikdatei gehört nach `public/audio/local-forecast-elevator.mp3` (Pfad, Ti
 **Software:** Phaser, Preact und Tailwind CSS unter der MIT-Lizenz.
 
 Ton gibt es erst nach dem ersten Klick oder Tastendruck (Autoplay-Regeln der Browser). Lautstärke für Musik und
-Effekte sowie Stummschaltung stehen in der Systemsteuerung unter „Audio“ und werden getrennt vom Spielstand gespeichert.
+Effekte, Musikauswahl sowie Stummschaltung stehen in der Systemsteuerung unter „Audio“ und werden getrennt vom Spielstand gespeichert.
 
 ## Dokumentation
 

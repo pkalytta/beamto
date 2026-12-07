@@ -10,9 +10,9 @@ import {
 } from './synth';
 
 /*
- * Hintergrundmusik (GDD 12.1): Warteschleifen-Loop von Kevin MacLeod unter CC BY 4.0.
- * Fehlt die Datei oder lässt sie sich nicht abspielen, läuft eine selbst erzeugte
- * Fahrstuhl-Melodie als Ersatz.
+ * Hintergrundmusik (GDD 12.1): Warteschleifen-Loops von Kevin MacLeod unter CC BY 4.0,
+ * in den Einstellungen wählbar. Fehlt eine Datei oder lässt sie sich nicht abspielen,
+ * läuft eine selbst erzeugte Fahrstuhl-Melodie als Ersatz.
  */
 
 export interface MusicCredit {
@@ -24,7 +24,16 @@ export interface MusicCredit {
   readonly licenseUrl: string;
 }
 
+export const MUSIC_TRACK_IDS = ['elevator', 'airport-lounge', 'covert-affair'] as const;
+export type MusicTrackId = (typeof MUSIC_TRACK_IDS)[number];
+
 export interface MusicTrack extends MusicCredit {
+  /** Stabile Kennung, wird in den Audio-Einstellungen gespeichert. */
+  readonly id: MusicTrackId;
+  /** Kurze Beschreibung für die Auswahl in den Einstellungen. */
+  readonly description: string;
+  /** Spieldauer als „m:ss“. */
+  readonly duration: string;
   /**
    * Pfad der Audiodatei relativ zum Basis-Pfad der Seite (liegt unter public/).
    * null = keine Datei, gleich die Ersatzmelodie spielen.
@@ -32,18 +41,62 @@ export interface MusicTrack extends MusicCredit {
   readonly file: string | null;
 }
 
-/**
- * Das Musikstück. Datei unter public/audio/ ablegen; der Pfad hier ist frei konfigurierbar.
- * Ändert sich das Stück, müssen Titel und Quelle mitgeändert werden (Namensnennung, CC BY 4.0).
- */
-export const MUSIC_TRACK: MusicTrack = {
-  title: 'Local Forecast - Elevator',
+const MACLEOD = {
   author: 'Kevin MacLeod',
-  sourceUrl: 'https://incompetech.com/music/royalty-free/music.html',
   license: 'CC BY 4.0',
   licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
-  file: 'audio/local-forecast-elevator.mp3',
+} as const;
+
+const incompetech = (isrc: string): string =>
+  `https://incompetech.com/music/royalty-free/index.html?isrc=${isrc}`;
+
+/**
+ * Die wählbaren Musikstücke. Dateien unter public/audio/ (Mono, 64 kbit/s).
+ * Ändert sich ein Stück, müssen Titel und Quelle mitgeändert werden (Namensnennung, CC BY 4.0).
+ */
+const TRACKS: { readonly [K in MusicTrackId]: MusicTrack & { readonly id: K } } = {
+  elevator: {
+    id: 'elevator',
+    title: 'Local Forecast - Elevator',
+    description: 'Fahrstuhl-Bossa',
+    duration: '3:09',
+    ...MACLEOD,
+    sourceUrl: incompetech('USUAN1300012'),
+    file: 'audio/local-forecast-elevator.mp3',
+  },
+  'airport-lounge': {
+    id: 'airport-lounge',
+    title: 'Airport Lounge',
+    description: 'Lounge-Jazz',
+    duration: '5:08',
+    ...MACLEOD,
+    sourceUrl: incompetech('USUAN1100806'),
+    file: 'audio/airport-lounge.mp3',
+  },
+  'covert-affair': {
+    id: 'covert-affair',
+    title: 'Covert Affair',
+    description: 'Agentenfilm',
+    duration: '3:14',
+    ...MACLEOD,
+    sourceUrl: incompetech('USUAN1100795'),
+    file: 'audio/covert-affair.mp3',
+  },
 };
+
+/** Alle Stücke in der Reihenfolge der Auswahl. */
+export const MUSIC_TRACKS: readonly MusicTrack[] = MUSIC_TRACK_IDS.map((id) => TRACKS[id]);
+
+export const DEFAULT_MUSIC_TRACK_ID: MusicTrackId = 'elevator';
+
+export function isMusicTrackId(value: unknown): value is MusicTrackId {
+  return typeof value === 'string' && (MUSIC_TRACK_IDS as readonly string[]).includes(value);
+}
+
+/** Das Stück zur Kennung; Unbekanntes ergibt das Standardstück. */
+export function musicTrack(id: unknown): MusicTrack {
+  return TRACKS[isMusicTrackId(id) ? id : DEFAULT_MUSIC_TRACK_ID];
+}
 
 /** Vollständige URL der Musikdatei oder null. */
 export function trackUrl(
