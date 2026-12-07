@@ -1000,7 +1000,8 @@ Nachtragshaushalt, Jubiläumsbeschaffung.
 | **M8 Beförderung + Organigramm** ✅ | Prestige, Netzwerk-Baum, Rang 2 mit Sachgebieten, Organigramm-Screen, Kamera-Zoom, Wiederbesetzung |
 | **M9 Erweiterungen** ✅ | Lobby, Großprojekte, Haushaltsereignisse und Wahljahre, dynamische Eilmeldungen, lebendige Iso-Szene |
 | **M10 Scoreboard** | Eigener Server mit Fun-Bestenliste |
-| **M11 Rang 3 + Beratung** | Teil 1 ✅: Abteilungsleitung mit Referaten, Arbeitsgruppen, sechs Kanälen und eigener Etage. Teil 2: Beratungsfirmen als eigene Mechanik |
+| **M11 Rang 3 + Beratung** ✅ | Teil 1: Abteilungsleitung mit Referaten, Arbeitsgruppen, sechs Kanälen und eigener Etage. Teil 2: Beratungsfirmen als eigene Mechanik |
+| **M12 Namen, Umgebung, Komfort** | Namen für Spielfigur, Figuren und Abteilungen ✅, Hinweis-Punkte ✅, Dienstschluss bis 31.12. ✅, Hintergrund-Isometrie |
 | danach | Ränge 3–6 mit jeweils neuen OE-Typen, Pixel-Art-Pass, mobiles Feintuning |
 
 **MVP = M0 bis M5 mit Rang 1.**
