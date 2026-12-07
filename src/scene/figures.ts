@@ -42,8 +42,8 @@ const SPOTS: Partial<Record<RoomKind, readonly Spot[]>> = {
   seminarraum: [{ role: 'referent', x: 6.25, y: 2.5 }],
   // rechts neben der Leinwand
   konferenzsaal: [{ role: 'speaker', x: 5.5, y: 0.75 }],
-  // an der ersten Moderationswand
-  moderationsraum: [{ role: 'moderatorin', x: 0.5, y: 1.75 }],
+  // vor der ersten Reihe Moderationswände
+  moderationsraum: [{ role: 'moderatorin', x: 0.5, y: 3.6 }],
   // vor dem Greenscreen, die Kamera davor
   filmstudio: [
     { role: 'presenter', x: 4.25, y: 2.5 },

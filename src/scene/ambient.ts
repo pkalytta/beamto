@@ -29,6 +29,7 @@ import {
   MOD_SLOTS,
   modCardColor,
   overlayAnim,
+  overlayEmpty,
   overlayKey,
   overlayOrigin,
   PIN_EXTRA,
@@ -439,13 +440,25 @@ export class AmbientController {
       return;
     }
     if (!o) return;
-    o.setVisible(true);
     o.anims.timeScale = e.speed * (this.vis.big ? 2 : 1);
     this.startIdle(e);
   }
 
   /** Grundschleife bzw. Ruhebild der Überlagerung. */
   private startIdle(e: Entry): void {
+    this.idle(e);
+    this.syncVisible(e);
+  }
+
+  /** Leere Bilder nicht zeichnen (spart Füllrate bei über hundert Objekten). */
+  private syncVisible(e: Entry): void {
+    const o = e.overlay;
+    if (!o) return;
+    const frame = Number(o.frame.name);
+    o.setVisible(!e.grey && (o.anims.isPlaying || !overlayEmpty(e.obj.kind, frame)));
+  }
+
+  private idle(e: Entry): void {
     const o = e.overlay;
     if (!o) return;
     const { kind, variant } = e.obj;
@@ -496,6 +509,7 @@ export class AmbientController {
     if (e.removed || e.grey) return;
     if (a.key.endsWith('-stamp')) this.startIdle(e);
     else if (a.key.endsWith('-blink')) e.overlay?.setFrame(0);
+    this.syncVisible(e);
   }
 
   /** Ausparken abbrechen: Objekt zurück an seinen Platz. */
@@ -578,6 +592,7 @@ export class AmbientController {
       case 'flipchart': {
         const key = overlayAnim('flipchart', v, e.count ? 'back' : 'flip');
         if (key) e.overlay?.anims.play(key);
+        this.syncVisible(e);
         e.count = e.count ? 0 : 1;
         return this.gesture(obj.room);
       }
@@ -691,8 +706,11 @@ export class AmbientController {
   /** Überlagerung kurz auf ein anderes Bild (Schublade, Kühlschranktür). */
   private hold(e: Entry, frame: number, ms: number): void {
     e.overlay?.setFrame(frame);
+    this.syncVisible(e);
     this.scene.time.delayedCall(ms, () => {
-      if (!e.removed) e.overlay?.setFrame(0);
+      if (e.removed) return;
+      e.overlay?.setFrame(0);
+      this.syncVisible(e);
     });
   }
 
@@ -722,6 +740,7 @@ export class AmbientController {
     if (e.count < max) {
       e.count++;
       e.overlay?.setFrame(e.count);
+      this.syncVisible(e);
       if (e.obj.kind === 'modchart') this.gesture(e.obj.room, 0.5);
       return;
     }
@@ -738,6 +757,7 @@ export class AmbientController {
     }
     e.count = 0;
     e.overlay?.setFrame(0);
+    this.syncVisible(e);
   }
 
   /** Der Gag des Lagers: Broschüren fliegen von der Palette direkt ins Altpapier. */
@@ -812,6 +832,7 @@ export class AmbientController {
   private blink(e: Entry): void {
     const key = overlayAnim('limo', e.obj.variant, 'blink');
     if (key) e.overlay?.anims.play(key);
+    this.syncVisible(e);
     if (Math.random() > 0.3 || e.busy) return;
     e.busy = true;
     const targets = e.overlay ? [e.base, e.overlay] : [e.base];

@@ -13,8 +13,8 @@ import { TILE_H, TILE_W } from './iso';
 import type { ObjectKind } from './layout';
 import { PAL, Painter, type BoxColors } from './pixels';
 
-/** Rand um jedes Bild: Überlagerungen dürfen über die Grundfläche hinausragen (Kühlschranktür). */
-const PAD = 12;
+/** Rand um jedes Bild (wie in textures.ts); `pad` an der Kunst, wenn mehr übersteht. */
+const PAD = 2;
 
 function shade(color: number, f: number): number {
   const r = Math.min(255, Math.round(((color >> 16) & 0xff) * f));
@@ -51,6 +51,10 @@ interface OverlayArt {
   readonly h: number;
   readonly variants: number;
   readonly frames: number;
+  /** Bilder, die nichts malen: Dann bleibt die Überlagerung unsichtbar (spart Füllrate). */
+  readonly empty?: readonly number[];
+  /** Mehr Rand, wenn etwas über die Grundfläche hinausragt (Kühlschranktür). */
+  readonly pad?: number;
   paint(p: Painter, variant: number, frame: number): void;
 }
 
@@ -179,6 +183,7 @@ const OVERLAYS: Partial<Record<ObjectKind, OverlayArt>> = {
     h: 30,
     variants: 1,
     frames: 2,
+    empty: [0],
     paint(p, _v, f) {
       if (f === 0) return;
       // Mittlere Schublade ausgezogen, voller Hängeregister
@@ -195,6 +200,7 @@ const OVERLAYS: Partial<Record<ObjectKind, OverlayArt>> = {
     h: 38,
     variants: 1,
     frames: 5,
+    empty: [FLIP.base],
     paint(p, _v, f) {
       const blank = (): void => p.quad(0.4, 0.21, 0.4, 0.79, 15, 32, PAL.paper);
       const scribble = (): void => {
@@ -265,6 +271,8 @@ const OVERLAYS: Partial<Record<ObjectKind, OverlayArt>> = {
     h: 32,
     variants: 1,
     frames: 2,
+    empty: [0],
+    pad: 12,
     paint(p, _v, f) {
       if (f === 0) return;
       // Innenraum mit Licht und einem einsamen, beschrifteten Joghurt
@@ -301,6 +309,7 @@ const OVERLAYS: Partial<Record<ObjectKind, OverlayArt>> = {
     h: 34,
     variants: 3,
     frames: PIN_EXTRA + 1,
+    empty: [0],
     paint(p, v, f) {
       for (let i = 0; i < f; i++) {
         const [y, z] = PIN_SLOTS[i]!;
@@ -372,6 +381,7 @@ const OVERLAYS: Partial<Record<ObjectKind, OverlayArt>> = {
     h: 20,
     variants: 3,
     frames: 2,
+    empty: [0],
     paint(p, _v, f) {
       if (f === 0) return;
       p.quad(0.18, 1.9, 0.26, 1.9, 6, 8, AMBER);
@@ -405,13 +415,19 @@ function geometry(
   w: number,
   d: number,
   h: number,
+  pad = PAD,
 ): { width: number; height: number; ax: number; ay: number } {
   return {
-    width: (w + d) * (TILE_W / 2) + PAD * 2,
-    height: (w + d) * (TILE_H / 2) + h + PAD * 2,
-    ax: d * (TILE_W / 2) + PAD,
-    ay: h + PAD,
+    width: (w + d) * (TILE_W / 2) + pad * 2,
+    height: (w + d) * (TILE_H / 2) + h + pad * 2,
+    ax: d * (TILE_W / 2) + pad,
+    ay: h + pad,
   };
+}
+
+/** Malt dieses Bild der Überlagerung nichts? */
+export function overlayEmpty(kind: ObjectKind, frame: number): boolean {
+  return OVERLAYS[kind]?.empty?.includes(frame) ?? false;
 }
 
 export function hasOverlay(kind: ObjectKind): boolean {
@@ -426,7 +442,7 @@ export function overlayKey(kind: ObjectKind, variant: number): string {
 export function overlayOrigin(kind: ObjectKind): { x: number; y: number } {
   const art = OVERLAYS[kind];
   if (!art) return { x: 0.5, y: 1 };
-  const g = geometry(art.w, art.d, art.h);
+  const g = geometry(art.w, art.d, art.h, art.pad);
   return { x: g.ax / g.width, y: g.ay / g.height };
 }
 
@@ -710,7 +726,7 @@ function anim(
 export function createAmbientTextures(scene: Phaser.Scene): void {
   for (const kind of Object.keys(OVERLAYS) as ObjectKind[]) {
     const art = OVERLAYS[kind]!;
-    const g = geometry(art.w, art.d, art.h);
+    const g = geometry(art.w, art.d, art.h, art.pad);
     for (let v = 0; v < art.variants; v++) {
       const key = overlayKey(kind, v);
       const tex = canvasTexture(scene, key, g.width * art.frames, g.height);
