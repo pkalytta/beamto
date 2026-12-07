@@ -960,6 +960,21 @@ Bildschirmfotos: `docs/screenshots/mobile-*.png` (iPhone 13 und Pixel 7).
   **Ton: trocken-bissig im Stil politischer Satiremagazine** (Verwaltungssprache auf die Spitze getrieben).
   Echte Muster (Flughafen, Berater, Beschaffungsdeals) dürfen anklingen, aber immer verfremdet und ohne reale Namen.
   Die Ensemble-Figuren (siehe 1.3) liefern Zitate, etwa: Pressesprecher Glattzunge: „Wir prüfen das.“
+- [ ] **Lustige Namen für alle Figuren, auch für die Spielfigur:** Bisher heißt die Spielfigur nur nach ihrem Rang
+  („Referent:in“), und viele Figuren sind namenlos (Sachbearbeiter:innen in der Szene, Schalterbeamte, Moderatorin,
+  Kamerateam, Referent am Flipchart, Teeküchen-Figur, Berater:innen, Referats- und Sachgebietsleitungen ab Rang 3).
+  - **Spielfigur:** beim Spielstart einen Namen wählen oder würfeln lassen (Vorname plus sprechender Nachname im Stil
+    „Dr. Hiltrud Sparbier“ oder „Kerstin Kassenwart“), änderbar in der Personalakte. Der Name erscheint in Kopfzeile,
+    Personalakte, Ernennungsurkunde, Beurteilungen, Umlaufschreiben und Schlagzeilen („Referatsleiterin Mittelfluss
+    verbrennt 4 Mio. €“). Titel wachsen mit: ab Rang 3 „Ministerialdirigent:in“ usw., Doktortitel per Netzwerk-Knoten?
+  - **Namensgenerator:** Pools aus Vornamen und sprechenden Behörden-Nachnamen (Ablagerer, Stempelmann, Vorgangsberg,
+    Fristlos, Umlauf-Hübner …), Doppelnamen und Titel als Zufallsbausteine, deterministisch aus dem Seed, damit
+    dieselbe Figur immer gleich heißt. Gendergerecht gemischt, keine realen Personen, keine Namen, die an bekannte
+    Politiker:innen erinnern.
+  - **Figuren in der Szene:** beim Antippen ein Namensschild mit Funktion und Spruch („Frau Fristlos, Sachgebiet 2.1:
+    ‚Das haben wir schon immer so gemacht.‘“).
+  - Bestehende Namen vereinheitlichen: Ensemble (1.3), Referatsleitungen (`ORG_LEADS` in `src/content/org.ts`),
+    Minister:innen der Parteien, Sprecher:innen in `src/content/headlines.ts`.
 - [ ] **Beratungsfirmen und Berater:innen einstellen:** externe Beratung als eigene Spielmechanik, nicht nur als Kanal.
   Man beauftragt erfundene Beratungshäuser (z. B. *McKonsult & Partner*, siehe 4.2, oder weitere Fantasiefirmen wie
   „Synergon Strategy Group“, „Dr. Folie & Partner“, „Kosten-Kreativ KG“). Wunsch der Spielleitung war eine Anspielung
