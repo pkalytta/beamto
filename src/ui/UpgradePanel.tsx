@@ -2,6 +2,7 @@ import { UPGRADE_BY_ID, UPGRADE_IDS, type UpgradeId } from '../content/upgrades'
 import { formatMoney, formatNumber } from '../core/format';
 import { canBuyUpgrade, describeEffect, listUpgrades, type UpgradeResult } from '../core/upgrades';
 import type { GameController } from '../game';
+import { HelpTip } from './HelpTip';
 
 const REASONS: Partial<Record<UpgradeResult, string>> = {
   'too-expensive': 'Kassenbestand reicht nicht',
@@ -25,7 +26,10 @@ export function UpgradePanel({ game }: { game: GameController }) {
   return (
     <section aria-label="Anträge und Upgrades" class="folder p-3">
       <div class="paper mb-3 flex items-center justify-between px-2 py-1 shadow-none">
-        <h2 class="font-display text-base uppercase">Anträge &amp; Upgrades</h2>
+        <h2 class="flex items-center gap-2 font-display text-base uppercase">
+          Anträge &amp; Upgrades
+          <HelpTip game={game} chapter="antraege" />
+        </h2>
         <span
           class="font-pc text-xl leading-5 text-ink-blue tabular-nums"
           title="Bewilligte Anträge"

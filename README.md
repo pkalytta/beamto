@@ -38,6 +38,9 @@ Ränge 3 bis 6 folgen.
   auf ein Objekt in der Szene markiert den passenden Kanal.
 - **Verdienstorden** (19 Erfolge, jeder bringt +1 % Verbrennung) und die **Personalakte** mit Statistik und Beurteilungen.
 - **Einarbeitungs-Mappe** als kurzes Tutorial für die ersten Schritte.
+- **Dienstanweisung:** Hilfe mit Kapiteln zu allen Systemen und Glossar der Haushaltsbegriffe (Zahlen direkt aus dem
+  Spielkern), Kontext-„?“ an Kennzahlen, „Warum ist mein Ansatz so?“ mit der echten Rechnung am Jahresabschluss und
+  einmalige Umlaufzettel beim ersten Kontakt mit neuen Systemen.
 - **Eilmeldungen-Ticker** mit über 180 Vorlagen, die auf das Spielgeschehen reagieren.
 - **Dienstschluss:** Offline läuft das Amt mit 25 % weiter (bis zu 8 h), Bericht bei der Rückkehr.
 - **Speichern** automatisch alle 30 Sekunden und beim Verlassen der Seite, dazu **Export und Import** als Code.

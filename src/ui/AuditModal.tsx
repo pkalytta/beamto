@@ -4,6 +4,7 @@ import { counterReportCost } from '../core/events';
 import { formatMoney, formatNumber } from '../core/format';
 import type { AuditAnswer } from '../core/events';
 import type { GameController } from '../game';
+import { HelpTip } from './HelpTip';
 import { CoatOfArms } from './icons';
 
 const MONTHS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'];
@@ -88,8 +89,9 @@ export function AuditModal({ game }: { game: GameController }) {
           </p>
         </div>
 
-        <h2 id="audit-title" class="mb-2 font-display text-base">
-          Ankündigung einer Prüfung der Haushalts- und Wirtschaftsführung
+        <h2 id="audit-title" class="mb-2 flex items-start gap-2 font-display text-base">
+          <span>Ankündigung einer Prüfung der Haushalts- und Wirtschaftsführung</span>
+          <HelpTip game={game} chapter="rechnungshof" topic="Rechnungshof-Prüfung" />
         </h2>
         <p class="mb-4 text-sm">
           Sehr geehrte Damen und Herren, im Rahmen unserer Prüfungstätigkeit haben wir

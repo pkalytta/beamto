@@ -1,10 +1,16 @@
-import { SCANDAL } from '../content/balance';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { BALANCE, SCANDAL, YEAR_SECONDS } from '../content/balance';
+import { HELP_BY_ID } from '../content/help';
 import { APPRAISAL_LABELS, rankDef } from '../content/ranks';
+import { explainBudget, type BudgetExplanation } from '../core/budgetExplain';
 import { appraisal } from '../core/career';
-import { formatMoney, formatPercent } from '../core/format';
+import { formatFactor, formatMoney, formatNumber, formatPercent, formatRate } from '../core/format';
+import { networkCarryOver } from '../core/network';
+import type { YearEndReport } from '../core/state';
 import type { GameController } from '../game';
 import { promotionOffer, type PromotionOffer } from './careerView';
 import { Digits } from './Digits';
+import { HelpTip } from './HelpTip';
 import { CoatOfArms } from './icons';
 
 /** Haushaltsabschlussbericht am 31.12., bei guter Beurteilung mit Ernennungsurkunde (GDD 7, STITCH.md 4.6). */
@@ -31,7 +37,9 @@ export function YearEndModal({ game }: { game: GameController }) {
 
   const report = (
     <article
-      class={`paper relative w-full p-6 ${promotion ? 'max-lg:shadow-none' : 'sheet max-w-lg'}`}
+      class={`paper relative w-full p-6 ${
+        promotion ? 'max-lg:shadow-none' : 'sheet max-h-full max-w-lg overflow-y-auto'
+      }`}
       aria-labelledby="year-end-title"
     >
       <p class="text-sm text-ink-blue">
@@ -97,6 +105,7 @@ export function YearEndModal({ game }: { game: GameController }) {
             ? 'Bemerkung des Rechnungshofs: Keine Beanstandungen. Bedauerlicherweise.'
             : 'Bemerkung des Finanzministeriums: Wir danken für Ihre vorbildliche Sparsamkeit.'}
         </p>
+        <WhyBudget game={game} report={r} promotion={promotion !== null} />
       </div>
 
       {promotion && (
@@ -139,6 +148,161 @@ export function YearEndModal({ game }: { game: GameController }) {
   );
 }
 
+/** „Warum ist mein Ansatz so?“: der Rechenweg zum neuen Ansatz, aufklappbar (GDD 2.2). */
+function WhyBudget({
+  game,
+  report,
+  promotion,
+}: {
+  game: GameController;
+  report: YearEndReport;
+  promotion: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const details = useRef<HTMLDivElement>(null);
+  // Aufgeklappt: die Rechnung ins Bild holen (der Bericht scrollt selbst).
+  useEffect(() => {
+    if (open) details.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [open]);
+  const e = explainBudget(report, networkCarryOver(game.state));
+  return (
+    <div class="mt-2 border-t-2 border-dotted border-ink pt-2">
+      <button
+        type="button"
+        class="flex items-center gap-1 text-left text-sm text-ink-blue underline decoration-dotted max-lg:min-h-11"
+        aria-expanded={open}
+        aria-controls="why-budget"
+        onClick={() => setOpen(!open)}
+      >
+        <span class="font-pc text-xl leading-4 no-underline" aria-hidden="true">
+          {open ? '▾' : '▸'}
+        </span>
+        Warum ist mein Ansatz so?
+      </button>
+      {open && (
+        <div id="why-budget" ref={details} class="mt-2" data-testid="why-budget">
+          <p class="mb-2 text-sm">
+            <Digits text={budgetSummary(e)} />
+          </p>
+          <dl class="bg-paper px-2 py-1">
+            {budgetRows(e).map(([label, value, strong]) => (
+              <div
+                class={`flex flex-wrap items-baseline gap-x-2 py-0.5 ${
+                  strong ? 'border-t-2 border-ink' : ''
+                }`}
+              >
+                <dt class="text-sm">
+                  <Digits text={label} />
+                </dt>
+                <span class="min-w-4 flex-1 border-b-2 border-dotted border-paper-line" />
+                <dd class="ml-auto font-pc text-xl leading-5 tabular-nums">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          {promotion && (
+            <p class="mt-2 text-sm">
+              Bei einer Beförderung gilt stattdessen der Startansatz des neuen Rangs (siehe
+              Ernennungsurkunde).
+            </p>
+          )}
+          <button
+            type="button"
+            class="mt-2 text-sm text-ink-blue underline decoration-dotted max-lg:min-h-11"
+            onClick={() => game.openHelp('haushalt')}
+          >
+            Dienstanweisung, Abschnitt{' '}
+            <span class="font-pc text-xl leading-4">{HELP_BY_ID.haushalt.number}</span>:{' '}
+            {HELP_BY_ID.haushalt.title}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Ein Satz, was dieses Jahr den Ausschlag gab. */
+export function budgetSummary(e: BudgetExplanation): string {
+  const demand = e.capacityKnown ? e.demandApplied : e.inferredDemand !== null;
+  let text: string;
+  if (e.rule === 'growth') {
+    text = demand
+      ? 'Vollständig abgeflossen, und Ihre Kanäle schaffen sogar mehr: Es gilt die Bedarfsanmeldung.'
+      : `Vollständig abgeflossen: Der Abfluss wird ${formatFactor(BALANCE.budgetGrowth)} genommen.`;
+  } else if (demand) {
+    text =
+      'Trotz Haushaltsrest: Ihre Kanäle melden mehr Bedarf an, als die Kürzung übrig ließe. Es gilt die Bedarfsanmeldung.';
+  } else if (e.rule === 'floor') {
+    text = `Haushaltsrest: Gekürzt wird auf den Abfluss, aber nicht unter ${formatPercent(BALANCE.budgetFloorShare, 0)} des alten Ansatzes.`;
+  } else {
+    text = 'Haushaltsrest: Gekürzt wird auf das, was Sie tatsächlich ausgegeben haben.';
+  }
+  if (e.reprimands > 0) {
+    text += ` Danach kürzen ${e.reprimands === 1 ? 'eine Rüge' : `${e.reprimands} Rügen`} des Rechnungshofs.`;
+  }
+  return text;
+}
+
+/** Zeilen der Rechnung: Bezeichnung, Betrag, Summenzeile? */
+export function budgetRows(e: BudgetExplanation): [string, string, boolean][] {
+  const rows: [string, string, boolean][] = [
+    [
+      `Quote: ${formatMoney(e.spent)} ÷ ${formatMoney(e.budget)}`,
+      formatPercent(Math.min(e.quota, 9.99), 2),
+      false,
+    ],
+  ];
+  if (e.rule === 'growth') {
+    rows.push([`Abfluss ${formatFactor(BALANCE.budgetGrowth)}`, formatMoney(e.ruleAmount), false]);
+  } else if (e.rule === 'floor') {
+    rows.push([
+      `Kürzung, Untergrenze ${formatPercent(BALANCE.budgetFloorShare, 0)} des Ansatzes`,
+      formatMoney(e.ruleAmount),
+      false,
+    ]);
+  } else {
+    rows.push(['Kürzung auf den Abfluss', formatMoney(e.ruleAmount), false]);
+  }
+
+  let before = e.beforeReprimands;
+  if (e.capacityKnown) {
+    rows.push([
+      `Bedarfsanmeldung: ${formatRate(e.capacity)} × ${formatNumber(YEAR_SECONDS)} s ${formatFactor(BALANCE.capacityBudgetFactor)}`,
+      formatMoney(e.demand),
+      false,
+    ]);
+  } else if (e.inferredDemand !== null) {
+    before = e.inferredDemand;
+    rows.push([
+      'Bedarfsanmeldung (Altakte, aus dem Bescheid erschlossen)',
+      formatMoney(before),
+      false,
+    ]);
+  } else {
+    rows.push(['Bedarfsanmeldung (Altakte)', 'nicht überliefert', false]);
+  }
+  rows.push(['Maßgeblich: der höhere Betrag', formatMoney(before), true]);
+
+  if (e.reprimands > 0) {
+    rows.push([
+      `${e.reprimands === 1 ? '1 Rüge' : `${e.reprimands} Rügen`}: ${formatFactor(e.reprimandFactor)}`,
+      `−${formatMoney(Math.max(before - e.reportedNextBudget, 0))}`,
+      false,
+    ]);
+  } else {
+    rows.push(['Rügen des Rechnungshofs', 'keine', false]);
+  }
+  rows.push(['Neuer Haushaltsansatz', formatMoney(e.reportedNextBudget), true]);
+  if (e.carryShare > 0) {
+    rows.push([
+      `Ausgabereste übertragen (${formatPercent(e.carryShare, 0)} des Rests)`,
+      `+${formatMoney(e.carry)}`,
+      false,
+    ]);
+    rows.push(['In der Kasse am 1. Januar', formatMoney(e.total), true]);
+  }
+  return rows;
+}
+
 type Offer = Extract<PromotionOffer, { kind: 'offer' }>;
 
 /** Ernennungsurkunde: Beförderung annehmen oder im Amt bleiben. */
@@ -179,9 +343,10 @@ export function Ernennungsurkunde({
             </p>
             <h2
               id="promotion-title"
-              class="font-display text-[24px] leading-7 sm:text-[32px] sm:leading-8"
+              class="flex items-center gap-2 font-display text-[24px] leading-7 sm:text-[32px] sm:leading-8"
             >
               Ernennungsurkunde
+              <HelpTip game={game} chapter="befoerderung" />
             </h2>
             <p class="text-sm">Bundesamt für Mittelabfluss · Personalstelle</p>
           </div>

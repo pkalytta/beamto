@@ -1,6 +1,7 @@
 import { OFFLINE } from '../content/balance';
 import { formatMoney, formatNumber } from '../core/format';
 import type { GameController } from '../game';
+import { HelpTip } from './HelpTip';
 
 /** Dauer in deutscher Kurzform: „2 Std. 5 Min.“, „45 Sek.“ */
 function formatDuration(seconds: number): string {
@@ -36,8 +37,12 @@ export function WelcomeBackModal({ game }: { game: GameController }) {
     >
       <article class="paper sheet relative w-full max-w-lg p-6">
         <p class="text-sm text-ink-blue">Az.: DS-{year}/HOMEOFFICE</p>
-        <h2 id="welcome-back-title" class="font-display text-[24px] leading-7">
+        <h2
+          id="welcome-back-title"
+          class="flex items-center gap-2 font-display text-[24px] leading-7"
+        >
           Dienstschluss-Bericht
+          <HelpTip game={game} chapter="dienstschluss" />
         </h2>
         <p class="mb-4 text-sm">Bundesamt für Mittelabfluss · Referat Telearbeit</p>
 

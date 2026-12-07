@@ -1,14 +1,14 @@
-import { AUDIT, BALANCE, YEAR_SECONDS } from '../content/balance';
+import { BALANCE, YEAR_SECONDS } from '../content/balance';
 import { CHANNEL_BY_ID, type ChannelId } from '../content/channels';
 import {
+  budgetCalculation,
   burnRate,
   capacityRate,
+  carryOverAmount,
   clickValue,
   filesRate,
-  nextBudget,
   nextPrice,
   nextPurchaseFiles,
-  quota,
   savingsRate,
 } from './economy';
 import { checkMeta } from './achievements';
@@ -75,18 +75,24 @@ export function advanceTicks(state: GameState, seconds: number): void {
 }
 
 export function closeYear(state: GameState): YearEndReport {
-  const cut = Math.max(1 - AUDIT.reprimandBudgetCut * state.reprimandsThisYear, 0.5);
+  // Grundrate zum Jahresende: Grundlage der Bedarfsanmeldung, gespeichert für die Erklärung im Bericht.
+  const capacity = capacityRate(state);
+  const calc = budgetCalculation(
+    state.budget,
+    state.spentThisYear,
+    capacity,
+    state.reprimandsThisYear,
+  );
   const report: YearEndReport = {
     year: state.year,
     budget: state.budget,
     spent: state.spentThisYear,
-    quota: quota(state.spentThisYear, state.budget),
+    quota: calc.quota,
     rest: state.cash,
     reprimands: state.reprimandsThisYear,
     peakScandal: state.peakScandalThisYear,
-    nextBudget: Math.round(
-      nextBudget(state.budget, state.spentThisYear, capacityRate(state)) * cut,
-    ),
+    nextBudget: calc.nextBudget,
+    capacity,
   };
   state.elapsedInYear = YEAR_SECONDS;
   state.yearEnd = report;
@@ -108,7 +114,7 @@ export function startNextYear(state: GameState): void {
   if (!report) return;
   state.year = report.year + 1;
   // Netzwerk „Ausgabereste übertragen“: ein Teil des Rests verfällt nicht.
-  const carry = Math.round(Math.max(report.rest, 0) * networkCarryOver(state));
+  const carry = carryOverAmount(report.rest, networkCarryOver(state));
   state.budget = report.nextBudget + carry;
   state.cash = report.nextBudget + carry;
   state.spentThisYear = 0;

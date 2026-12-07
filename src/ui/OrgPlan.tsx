@@ -6,6 +6,7 @@ import { ORG, RESPONSIBILITIES } from '../content/org';
 import { rankDef } from '../content/ranks';
 import { formatChange, formatMoney, formatPercent, formatRate } from '../core/format';
 import type { GameController } from '../game';
+import { HelpTip } from './HelpTip';
 import {
   orgCheckReason,
   orgPlanModel,
@@ -94,6 +95,7 @@ function OrgPlanWindow({ game, audio }: { game: GameController; audio: AudioCont
           <h2 id="orgplan-title" class="min-w-0 flex-1 truncate font-display text-base">
             ORGA-PLAN <span class="font-pc text-xl leading-4">2.0</span> – Organigramm BAMA
           </h2>
+          <HelpTip game={game} chapter="organigramm" tone="pc" />
           <button
             type="button"
             class="bevel h-5 w-5 font-pc text-base leading-3 text-ink"
@@ -104,15 +106,19 @@ function OrgPlanWindow({ game, audio }: { game: GameController; audio: AudioCont
           </button>
         </header>
 
-        <div
-          class="flex gap-4 px-2 py-0.5 font-pc text-lg leading-5 text-pc-dark max-lg:hidden"
-          aria-hidden="true"
-        >
-          <span>Datei</span>
-          <span>Bearbeiten</span>
-          <span>Ansicht</span>
-          <span>Umorganisieren (gesperrt)</span>
-          <span>?</span>
+        <div class="flex gap-4 px-2 py-0.5 font-pc text-lg leading-5 text-pc-dark max-lg:hidden">
+          <span aria-hidden="true">Datei</span>
+          <span aria-hidden="true">Bearbeiten</span>
+          <span aria-hidden="true">Ansicht</span>
+          <span aria-hidden="true">Umorganisieren (gesperrt)</span>
+          <button
+            type="button"
+            class="px-1 hover:bg-pc-title hover:text-white"
+            onClick={() => game.openHelp('organigramm')}
+            title="Dienstanweisung: Organigramm und Zuständigkeiten"
+          >
+            ?
+          </button>
         </div>
 
         <div class="bevel-inset mx-2 min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-white p-4 font-pc lg:px-4 lg:py-3 text-lg leading-5 max-lg:mx-0 max-lg:p-3 lg:mt-0 max-lg:mt-2">

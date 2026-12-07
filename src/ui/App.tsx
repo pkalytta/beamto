@@ -7,6 +7,8 @@ import { formatMoney } from '../core/format';
 import { AuditModal } from './AuditModal';
 import { ChannelPanel } from './ChannelPanel';
 import { AccidentToast, GrantFlyer, RushBanner } from './EventToasts';
+import { HelpDialog } from './HelpDialog';
+import { HintNote } from './HintNote';
 import { MobileTabBar, mobileTab } from './MobileNav';
 import { MobileTopBar } from './MobileTopBar';
 import { NetworkDialog } from './NetworkDialog';
@@ -77,6 +79,8 @@ export function App({ game }: { game: GameController }) {
       <OrgPlan game={game} />
       <NetworkDialog game={game} />
       <OrderToast game={game} />
+      <HintNote game={game} />
+      <HelpDialog game={game} />
     </div>
   );
 }

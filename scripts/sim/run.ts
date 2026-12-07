@@ -2,10 +2,10 @@
  * Läuft Haushaltsjahre mit einem Bot durch den Spielkern und sammelt Kennzahlen je Jahr.
  * Keine Ausgabe, kein Node: wird von scripts/sim.ts und tests/sim.test.ts benutzt.
  */
-import { AUDIT, BALANCE } from '../../src/content/balance';
+import { BALANCE } from '../../src/content/balance';
 import { CHANNEL_IDS, type ChannelId } from '../../src/content/channels';
 import { isDecember } from '../../src/core/calendar';
-import { capacityRate, nextBudget, quota } from '../../src/core/economy';
+import { budgetCalculation, capacityRate, quota } from '../../src/core/economy';
 import { appraisal, promote } from '../../src/core/career';
 import { advance, startNextYear } from '../../src/core/simulation';
 import { createInitialState, type GameState, type YearEndReport } from '../../src/core/state';
@@ -151,11 +151,11 @@ export function runCampaign(options: CampaignOptions): YearRow[] {
     let end = state.yearEnd as YearEndReport | null;
     if (!end) throw new Error('Jahresabschluss fehlt');
     if (rules.fixQuotaRounding && end.quota < 1 && end.rest < 0.5) {
-      const cut = Math.max(1 - AUDIT.reprimandBudgetCut * end.reprimands, 0.5);
       end = {
         ...end,
         quota: 1,
-        nextBudget: Math.round(nextBudget(end.budget, end.budget, capacityRate(state)) * cut),
+        nextBudget: budgetCalculation(end.budget, end.budget, capacityRate(state), end.reprimands)
+          .nextBudget,
       };
       state.yearEnd = end;
     }

@@ -156,15 +156,27 @@ export function TopBar({
         <span class="hidden pl-1 font-display text-base min-[1900px]:inline">Personalakte</span>
       </button>
 
-      <button
-        type="button"
-        class="bevel px-2 py-1 font-pc text-xl leading-6 active:translate-x-px active:translate-y-px"
-        onClick={onOpenSettings}
-        title="Dienstvorschrift: Einstellungen und Spielstand"
-        aria-label="Dienstvorschrift: Einstellungen und Spielstand"
-      >
-        ⚙
-      </button>
+      {/* Hilfe und Einstellungen übereinander, damit die Kopfzeile ab 1280 px einzeilig bleibt. */}
+      <div class="flex flex-col gap-1">
+        <button
+          type="button"
+          class="bevel w-8 font-pc text-xl leading-6 active:translate-x-px active:translate-y-px"
+          onClick={() => game.openHelp()}
+          title="Dienstanweisung: Hilfe zu allen Spielsystemen und Glossar"
+          aria-label="Dienstanweisung: Hilfe und Glossar"
+        >
+          ?
+        </button>
+        <button
+          type="button"
+          class="bevel w-8 font-pc text-xl leading-6 active:translate-x-px active:translate-y-px"
+          onClick={onOpenSettings}
+          title="Dienstvorschrift: Einstellungen und Spielstand"
+          aria-label="Dienstvorschrift: Einstellungen und Spielstand"
+        >
+          ⚙
+        </button>
+      </div>
     </header>
   );
 }

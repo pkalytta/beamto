@@ -1,7 +1,9 @@
 import { burnRate, filesRate, quota } from '../core/economy';
 import { specialFundsAvailable } from '../core/events';
 import { formatMoney, formatNumber, formatPercent, formatRate } from '../core/format';
+import type { HelpChapterId } from '../content/help';
 import type { GameController } from '../game';
+import { HelpTip } from './HelpTip';
 import { PressPanel } from './PressPanel';
 import { SpecialFundsButton } from './SpecialFundsButton';
 import { UpgradePanel } from './UpgradePanel';
@@ -9,13 +11,13 @@ import { UpgradePanel } from './UpgradePanel';
 /** Rechte Spalte: Haushaltsüberwachung, Presse/Skandal, Anträge & Upgrades. */
 export function SummaryPanel({ game }: { game: GameController }) {
   const s = game.state;
-  const rows: [string, string][] = [
-    ['Haushaltsansatz', formatMoney(s.budget)],
+  const rows: [string, string, HelpChapterId?][] = [
+    ['Haushaltsansatz', formatMoney(s.budget), 'haushalt'],
     ['Kassenbestand', formatMoney(s.cash)],
     ['Mittelabfluss', formatMoney(s.spentThisYear)],
-    ['Mittelabflussquote', formatPercent(quota(s.spentThisYear, s.budget))],
+    ['Mittelabflussquote', formatPercent(quota(s.spentThisYear, s.budget)), 'haushalt'],
     ['Verbrennung', formatRate(burnRate(s))],
-    ['Vorgänge', formatRate(filesRate(s), 'Vorgänge/s')],
+    ['Vorgänge', formatRate(filesRate(s), 'Vorgänge/s'), 'vorgaenge'],
     ['Rügen in diesem Jahr', formatNumber(s.reprimandsThisYear)],
     ['Verbrannte Scheine', formatNumber(s.clicks)],
     ['Abfluss gesamt', formatMoney(s.lifetimeSpent)],
@@ -27,14 +29,22 @@ export function SummaryPanel({ game }: { game: GameController }) {
       class="flex min-w-0 flex-col gap-4 lg:col-start-3 lg:row-start-1 lg:min-h-0 lg:overflow-y-auto lg:pr-1"
     >
       <article class="paper p-3">
-        <header class="mb-2 border-b-2 border-paper-line pb-1">
-          <p class="text-sm text-ink-blue">Az.: MA-{s.year}/0815</p>
-          <h2 class="font-display text-base uppercase">Haushaltsüberwachung</h2>
+        <header class="mb-2 flex items-end justify-between gap-2 border-b-2 border-paper-line pb-1">
+          <div>
+            <p class="text-sm text-ink-blue">
+              Az.: MA-<span class="font-pc text-xl leading-4">{s.year}/0815</span>
+            </p>
+            <h2 class="font-display text-base uppercase">Haushaltsüberwachung</h2>
+          </div>
+          <HelpTip game={game} chapter="glossar" topic="Glossar der Haushaltsbegriffe" />
         </header>
         <dl class="text-sm">
-          {rows.map(([label, value]) => (
+          {rows.map(([label, value, help]) => (
             <div class="flex justify-between gap-2 border-b border-paper-line py-1">
-              <dt>{label}</dt>
+              <dt class="flex items-center gap-1">
+                {label}
+                {help && <HelpTip game={game} chapter={help} topic={label} />}
+              </dt>
               <dd class="font-bold tabular-nums">{value}</dd>
             </div>
           ))}
