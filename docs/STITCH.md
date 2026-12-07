@@ -7,6 +7,9 @@
 > Danach die **Screen-Prompts (Abschnitt 4)** einzeln im selben Projekt ausführen.
 > Stitch hält den Stil innerhalb eines Projekts, wenn man auf „same design system as before“ verweist.
 >
+> **Stand:** Der Hauptbildschirm wurde mit der Gemeinde-Version erzeugt und liegt unter [`stitch/`](stitch/). Seitdem spielt das
+> Spiel in einer **Bundesbehörde**: Die Prompts unten sind darauf angepasst. Den Hauptbildschirm bitte mit dem neuen Prompt 4.1 noch einmal erzeugen.
+>
 > Die Iso-Spielszene selbst kann Stitch nicht sinnvoll pixeln. Wir lassen dafür einen **Platzhalter-Bereich** entwerfen.
 
 ---
@@ -17,7 +20,7 @@ Zwei Bildsprachen, ein Spiel:
 
 | | **Amtsstube (Papier)** | **AmtOS 95 (Retro-Amts-PC)** |
 |---|---|---|
-| Wofür | Entscheidungen: kaufen, genehmigen, Events, Jahresabschluss, Wegloben | Daten: Statistiken, Haushaltsübersicht, Einstellungen, Spielstand |
+| Wofür | Entscheidungen: kaufen, genehmigen, Events, Jahresabschluss, Beförderung | Daten: Statistiken, Haushaltsübersicht, Organigramm, Einstellungen, Spielstand |
 | Look | Formulare, Umlaufmappen, Aktenreiter, Stempel, Büroklammern, Schreibmaschinenschrift | Fenster mit Titelleiste, graue Bevel-Buttons, Klötzchen-Fortschrittsbalken, grünes Terminal |
 | Buttons | **Stempel**: rechteckig, doppelter Rand in Stempelrot oder -blau, leicht schräg, GROSSBUCHSTABEN | **Bevel-Buttons**: grau, 3D-Kante, gedrückt invertiert |
 
@@ -77,6 +80,9 @@ Schatten nur als harter Versatz (4 px, keine Unschärfe). Alle Maße sind Vielfa
 | Formular-Fließtext | **Courier Prime** | 16 / 14 px |
 | PC-Fenster, Terminal, Ticker | **VT323** | 20 / 16 px |
 
+> **Lesbarkeit:** Pixelify Sans nur in **16, 24 oder 32 px** verwenden. Im ersten Stitch-Entwurf wirkt sie bei 14 px
+> verwaschen, und das „G“ sieht dort wie ein „B“ aus („Bemeindeverwaltung“).
+
 ### 2.3 Formen und Effekte
 
 - `border-radius: 0` überall
@@ -88,7 +94,7 @@ Schatten nur als harter Versatz (4 px, keine Unschärfe). Alle Maße sind Vielfa
 
 ### 2.4 Komponenten
 
-1. **Stempel-Button**: primäre Aktion („GENEHMIGEN“, „VERBRENNEN“, „WEGLOBEN“), Varianten Rot, Grün und Blau, deaktiviert verblasst
+1. **Stempel-Button**: primäre Aktion („GENEHMIGEN“, „VERBRENNEN“, „BEFÖRDERUNG ANNEHMEN“), Varianten Rot, Grün und Blau, deaktiviert verblasst
 2. **Formular-Karte**: Papier mit Kopfzeile „Az.: MA-2026/0815“, Feldern mit Unterstrich-Linien und Kästchen zum Ankreuzen
 3. **Umlaufmappe-Panel**: grüner Aktendeckel als Container, oben ein Etikett zum Beschriften
 4. **Aktenreiter-Tabs**: farbige Reiter, die oben aus einem Ordner ragen
@@ -107,9 +113,11 @@ Schatten nur als harter Versatz (4 px, keine Unschärfe). Alle Maße sind Vielfa
 
 ```
 Design the UI for a browser idle/incremental game called "Amt für Mittelabfluss"
-(German: "Office for Budget Outflow"). It is a biting political satire: the player runs a
-German government office whose only goal is to spend (literally burn) all tax money before
-December 31st, otherwise next year's budget gets cut. The center of the screen shows an
+(German: "Office for Budget Outflow"). It is a biting political satire: the player starts as a
+junior desk officer in a fictional German FEDERAL agency, the "Bundesamt für Mittelabfluss"
+(seats in Bonn and Berlin), and climbs the career ladder up to state secretary. The only goal
+is to spend (literally burn) all tax money before December 31st, otherwise next year's budget
+gets cut. With each promotion the player controls a bigger part of the agency's org chart. The center of the screen shows an
 isometric pixel-art building (leave a placeholder area for it). All visible UI text must be
 in GERMAN, exactly as I write it in quotes.
 
@@ -145,7 +153,8 @@ First screen: the MAIN GAME SCREEN, desktop 1440x900, as described next.
 Same design system. MAIN GAME SCREEN, desktop 1440x900.
 
 TOP BAR (AmtOS-style strip across the full width):
-- left: fictional coat of arms + "Gemeindeverwaltung Bürokratingen" + rank badge "A9"
+- left: fictional coat of arms + "Bundesamt für Mittelabfluss" + subline "Referent:in · Titel 526 01"
+  + rank badge "A13"
 - tear-off calendar widget: "Haushaltsjahr 2027" / "MÄRZ" / "14"
 - big number "Haushaltsmittel: 18.420 €" (money green)
 - "Mittelabfluss: 6.580 € (26,3 %)" with a segmented block progress bar
@@ -153,25 +162,27 @@ TOP BAR (AmtOS-style strip across the full width):
 - "Verbrennung: 312 €/s" with a flame icon
 
 CENTER (about 55% width): placeholder area with dark background #23262B labeled
-"Iso-Szene (Phaser)". Overlay a large square stamp-style action button at the
+"Iso-Szene (Phaser) – Dienstzimmer, Dienstsitz Bonn". Overlay a large square stamp-style action button at the
 bottom center: "GELDSCHEIN VERBRENNEN" with a small flame icon and "+10 €" hint.
 
 LEFT PANEL – green circulation folder labeled "Ausgabenkanäle" with file tabs on top:
 "Kanäle", "Personal", "Projekte". List rows (pixel icon, name, owned count, rate, price,
 visibility eye icons 1-3, stamp button "KAUFEN"):
-- "Feuertonne im Hinterhof" ×12 · 24 €/s · 202 € · eye 3
-- "Kanonenofen im Amtszimmer" ×5 · 60 €/s · 805 € · eye 2
-- "Sachbearbeiter:in (A6)" ×3 · 90 €/s · 2.281 € · eye 1
-- "Dienstwagen (Oberklasse)" ×1 · 90 €/s · 6.900 € · eye 2
-- "Kreisel-Kunstwerk" locked: "Genehmigung erforderlich: 50 Vorgänge"
+- "Papierkorb-Feuer" ×12 · 24 €/s · 202 € · eye 3
+- "Kanonenofen im Dienstzimmer" ×5 · 60 €/s · 805 € · eye 2
+- "Dienstreise Bonn–Berlin" ×3 · 90 €/s · 2.281 € · eye 1
+- "Fortbildung im Tagungshotel" ×1 · 90 €/s · 6.900 € · eye 2
+- "Gutachten (klein)" locked: "Genehmigung erforderlich: 50 Vorgänge"
 
 RIGHT PANEL – stack of paper forms "Anträge & Upgrades", each a small form card with an
 "Az." number, title, effect line, cost, and a "GENEHMIGEN" stamp button, e.g.
-"Brennholzverordnung (Novelle) – Feuertonnen ×2 – 500 €".
-Below: vertical "Skandal-Meter" thermometer at 34% labeled "Lokalpresse".
+"Brennstoffverordnung (Novelle) – Öfen ×2 – 500 €".
+Below: vertical "Skandal-Meter" thermometer, filled from the bottom up to 34 %, with zone
+labels "Ruhig", "Lokalpresse" (current), "Hauptstadtpresse", "Untersuchungsausschuss".
 
-BOTTOM: newspaper-style news ticker in VT323: "+++ Anwohner wundern sich über Rauch aus dem
-Rathaus +++ Gemeinde-App erreicht 12 Downloads +++".
+BOTTOM: newspaper-style news ticker in VT323: "+++ Bonner wundern sich über Rauch aus
+Bundesbehörde +++ Dienstreise nach Berlin für 20-Minuten-Termin +++ Haushaltsausschuss
+will Antworten +++".
 ```
 
 ### 4.2 Hauptbildschirm Mobil
@@ -192,12 +203,12 @@ Same design system. MAIN GAME SCREEN for MOBILE portrait 390x844.
 
 ```
 Same design system. MODAL over the dimmed main screen: an official letter.
-Letterhead: fictional coat of arms, "Landesrechnungshof Mittelland – Prüfungsabteilung III",
+Letterhead: fictional coat of arms, "Rechnungshof – Prüfungsgebiet III",
 "Az.: RH-III/2027-0412", date "14.03.2027". Red stamp top-right: "EILT!".
 Title: "Ankündigung einer Prüfung der Haushalts- und Wirtschaftsführung".
 Body text (Courier Prime): "Sehr geehrte Damen und Herren, im Rahmen unserer
-Prüfungstätigkeit haben wir Auffälligkeiten bei der Position ‚Feuertonne im Hinterhof‘
-festgestellt. Wir bitten um Stellungnahme."
+Prüfungstätigkeit haben wir Auffälligkeiten bei Titel 526 01, Position
+‚Dienstreise Bonn–Berlin‘ festgestellt. Wir bitten um Stellungnahme."
 Countdown in a red box: "Frist: 0:27".
 Four answer stamps in a 2x2 grid, each with cost line:
 "AKTEN SCHREDDERN" (−40 Vorgänge, Risiko: Skandal),
@@ -222,7 +233,7 @@ EINGESPART." Animated-looking red minus value "−120 €/s". One bevel button:
 
 ```
 Same design system. Full-screen YEAR-END REPORT as a long paper form on a wooden desk.
-Header: "Haushaltsabschlussbericht 2027", "Gemeindeverwaltung Bürokratingen",
+Header: "Haushaltsabschlussbericht 2027", "Bundesamt für Mittelabfluss · Titel 526 01",
 "Az.: HH-2027/ABSCHLUSS".
 Table rows with dotted leaders:
 "Haushaltsansatz ........ 25.000 €", "Mittelabfluss ........ 25.000 €",
@@ -232,19 +243,23 @@ Section "Bemerkungen des Rechnungshofs" with two handwritten-style blue ballpoin
 Section "Jahresstatistik": biggest channel, burned banknotes "2.318 Scheine", files
 "1.204 Vorgänge". Small badge: "Erwähnung im Graubuch der Steuerverschwendung".
 Result box: "Neuer Haushaltsansatz 2028: 31.250 € (+25 %)".
+Line "Beitrag zur dienstlichen Beurteilung: übertrifft die Anforderungen".
 Primary stamp button: "NEUES HAUSHALTSJAHR BEGINNEN".
 Also show the failure variant thumbnail: red stamp "HAUSHALTSREST – KÜRZUNG".
 ```
 
-### 4.6 Wegloben (Prestige)
+### 4.6 Beförderung (Prestige)
 
 ```
 Same design system. PROMOTION / PRESTIGE SCREEN split in two:
 LEFT: an ornate but pixel-art certificate "Ernennungsurkunde": "Im Namen der Verwaltung wird
-Ihnen hiermit das Amt der Leitung des Landratsamts Kreis Formularshausen übertragen.
-Besoldungsgruppe A13." Seal with the fictional coat of arms, signature line. Text block:
-"Sie werden weggelobt. Ihr bisheriges Amt wird zurückgesetzt." Gain line:
-"+14 Seilschaften". Big stamp button "WEGLOBEN LASSEN".
+Ihnen hiermit die Leitung des Referats Z 4 ‚Grundsatzfragen des Mittelabflusses‘ im
+Bundesamt für Mittelabfluss übertragen. Besoldungsgruppe A16." Seal with the fictional coat
+of arms, signature line. Small career ladder graphic: "Referent:in → Referatsleitung →
+Abteilungsleitung → Vizepräsidium → Präsidium → Staatssekretariat" with the current step
+highlighted. Text block: "Dienstliche Beurteilung: übertrifft die Anforderungen in
+herausragender Weise. Sie werden weggelobt. Ihr Nachfolger übernimmt Ihren bisherigen Titel."
+Gain line: "+14 Seilschaften". Big stamp button "BEFÖRDERUNG ANNEHMEN".
 RIGHT: "Netzwerk" skill tree drawn like a corkboard with red strings connecting pinned
 index cards: "Parteibuch", "Stammtisch", "Golfclub", "Schwager im Bauamt",
 "Drehtür in die Wirtschaft", "Fraktionsdisziplin", "Ausgabereste übertragen",
@@ -287,6 +302,31 @@ a subtitle on a paper strip: "Ein Beamten-Simulator. Ihr Budget muss weg."
 Menu as stamps on a paper form: "DIENST ANTRETEN" (continue), "NEUE BEHÖRDE GRÜNDEN",
 "DIENSTVORSCHRIFT" (settings). Footer small: "Alle Ähnlichkeiten mit realen Behörden sind
 rein zufällig und bedauerlicherweise unvermeidbar."
+```
+
+---
+
+### 4.10 Organigramm (ab Rang 2)
+
+```
+Same design system. ORG CHART SCREEN, desktop 1440x900, inside an AmtOS 95 window titled
+"ORGA-PLAN 2.0 – Organigramm Bundesamt für Mittelabfluss".
+A hierarchical org chart drawn with 2px pixel lines: top box "Präsident:in" (greyed out,
+not the player's area), below it the highlighted player box "Vizepräsident:in (Sie)",
+side box "Stabsstelle Zukunft" (dashed border), below "Abteilung Z – Zentrale Dienste" and
+"Abteilung 2 – Steuerung & Strategie", below them "Ref. Z 2 Organisation",
+"Ref. Z 6 Bonn-Berlin", "Ref. 21 Fachverfahren", "Ref. 22 Fachverfahren" (both
+Fachverfahren boxes with an orange warning badge "Doppelzuständigkeit +50 %"), and
+"SG Z 2.1 Türschilder", "SG 21.1 Fax-Anbindung" etc. The player's own subtree is
+highlighted, the rest of the agency is grey. Each box: short code, unit name,
+small pixel portrait of the head with fictional name, "€/s" and "Vorgänge/s" values.
+Empty slots shown as dashed boxes with "+ Referat anhängen". One box is being dragged
+(ghost outline). A cross-cutting dotted line labeled "PG Digitale Bürgernähe".
+Right sidebar as green folder "Organisationseinheiten": purchasable unit cards
+"Abteilung", "Referat", "Sachgebiet", "Stabsstelle", "Arbeitsgruppe",
+"Beauftragte:r für …" each with price and "ANHÄNGEN" stamp.
+Bottom bar: button "UMORGANISATION DURCHFÜHREN (−12.000 €)" and status
+"Leitungsaufwand: +45 %".
 ```
 
 ---

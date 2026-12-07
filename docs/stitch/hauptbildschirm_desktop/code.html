@@ -1,0 +1,556 @@
+<!DOCTYPE html><html lang="de"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Amt für Mittelabfluss — Hauptbildschirm Desktop</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'paper': '#F3EBD8',
+        'paper-line': '#CDBF9F',
+        'folder-beige': '#D9C49A',
+        'folder-green': '#3F6B4F',
+        'folder-green-dark': '#2A4A36',
+        'on-folder-green': '#F3EBD8',
+        'ink': '#2B2420',
+        'ink-blue': '#24408E',
+        'stamp-red': '#B8322A',
+        'on-stamp-red': '#FFFFFF',
+        'stamp-green': '#2F7A44',
+        'on-stamp-green': '#FFFFFF',
+        'desk-wood': '#6B4A2F',
+        'on-desk-wood': '#F3EBD8',
+        'pc-face': '#C3C3C3',
+        'on-pc-face': '#2B2420',
+        'pc-highlight': '#FFFFFF',
+        'pc-shadow': '#808080',
+        'pc-dark': '#3A3A3A',
+        'pc-title': '#1E3A6E',
+        'on-pc-title': '#FFFFFF',
+        'pc-title-inactive': '#7A8599',
+        'term-bg': '#0E140F',
+        'term-green': '#46E06A',
+        'fire': '#F07A22',
+        'on-fire': '#2B2420',
+        'ember': '#FFCF3F',
+        'money': '#7FAF5A',
+        'scandal': '#D7263D',
+        'files': '#C9A227',
+        'night': '#23262B',
+        'on-night': '#F3EBD8',
+        'primary': '#1E3A6E',
+        'on-primary': '#FFFFFF',
+        'surface': '#F3EBD8',
+        'on-surface': '#2B2420',
+        'outline': '#2A4A36',
+      },
+      borderRadius: {
+        'none': '0px',
+        'DEFAULT': '0px',
+        'sm': '0px',
+        'md': '0px',
+        'lg': '0px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'base': '16px',
+        'lg': '24px',
+        'xl': '32px',
+      },
+      fontFamily: {
+        'display': ['"Pixelify Sans"', 'sans-serif'],
+        'headline': ['"Pixelify Sans"', 'sans-serif'],
+        'body': ['"Courier Prime"', 'sans-serif'],
+        'pc': ['"VT323"', 'sans-serif'],
+        'label': ['"Pixelify Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['32px', { lineHeight: '36px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['16px', { lineHeight: '20px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'body-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'pc-lg': ['20px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'pc-md': ['16px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '20px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'label-sm': ['14px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'stamp-press': '80ms',
+        'bevel-click': '50ms',
+      },
+      transitionDelay: {
+        'stamp-press': '0ms',
+        'bevel-click': '0ms',
+      },
+      transitionTimingFunction: {
+        'stamp-press': 'steps(2, end)',
+        'bevel-click': 'steps(1, end)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&amp;family=Pixelify+Sans:wght@400;700&amp;family=VT323&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-desk-wood text-on-desk-wood m-0 p-0">
+  <div class="min-h-[1024px] flex flex-col bg-desk-wood" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- TOP BAR: AmtOS 95 Status Strip -->
+    <header class="bg-pc-face text-on-pc-face border-b-2 border-pc-dark px-md py-sm shadow-[4px_4px_0_rgba(0,0,0,0.35)]">
+      <div class="flex flex-wrap items-center justify-between gap-md">
+
+        <!-- Left: Fictional Coat of Arms + Office Name + Rank -->
+        <div class="flex items-center gap-sm">
+          <div class="w-10 h-10 bg-pc-title border-2 border-pc-dark flex items-center justify-center shrink-0" aria-hidden="true">
+            <!-- Fictional Coat of Arms: Burning Banknote on File Binder -->
+            <svg class="w-8 h-8" viewBox="0 0 16 16" shape-rendering="crispEdges">
+              <rect x="2" y="3" width="12" height="11" fill="#F3EBD8"></rect>
+              <rect x="2" y="3" width="3" height="11" fill="#3F6B4F"></rect>
+              <rect x="6" y="7" width="7" height="5" fill="#7FAF5A"></rect>
+              <rect x="8" y="8" width="3" height="3" fill="#2F7A44"></rect>
+              <rect x="8" y="2" width="2" height="2" fill="#F07A22"></rect>
+              <rect x="7" y="4" width="4" height="3" fill="#F07A22"></rect>
+              <rect x="8" y="5" width="2" height="2" fill="#FFCF3F"></rect>
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-xs">
+              <span class="font-headline text-headline-md text-ink" data-design-text-token="headline-md">Gemeindeverwaltung Bürokratingen</span>
+              <span class="bg-pc-title text-on-pc-title px-xs py-xs font-label text-label-sm border border-pc-dark" data-design-text-token="label-sm">A9</span>
+            </div>
+            <p class="font-pc text-pc-md text-ink" data-design-text-token="pc-md">Amt für Mittelabfluss · Dienststelle I</p>
+          </div>
+        </div>
+
+        <!-- Tear-off Calendar Widget -->
+        <div class="bg-paper text-ink border-2 border-ink shadow-[4px_4px_0_rgba(0,0,0,0.35)] flex items-stretch shrink-0">
+          <div class="bg-stamp-red text-on-stamp-red px-sm py-xs flex flex-col justify-center items-center border-r-2 border-ink">
+            <span class="font-label text-label-sm uppercase" data-design-text-token="label-sm">MÄRZ</span>
+            <span class="font-display text-display-lg leading-none tabular-nums" data-design-text-token="display-lg">14</span>
+          </div>
+          <div class="px-sm py-xs flex flex-col justify-center">
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">Haushaltsjahr 2027</span>
+            <span class="font-body text-body-sm text-ink-blue" data-design-text-token="body-sm">Noch 292 Tage</span>
+          </div>
+        </div>
+
+        <!-- Budget Readout (Haushaltsmittel) -->
+        <div class="bg-term-bg text-money border-2 border-pc-dark px-md py-xs">
+          <div class="font-pc text-pc-md text-term-green" data-design-text-token="pc-md">HAUSHALTSMITTEL</div>
+          <div id="budget-value" class="font-display text-headline-lg text-money tabular-nums" data-design-text-token="headline-lg">18.420 €</div>
+        </div>
+
+        <!-- Outflow + Segmented Block Progress Bar -->
+        <div class="bg-pc-face border-2 border-t-pc-shadow border-l-pc-shadow border-b-pc-highlight border-r-pc-highlight px-md py-xs min-w-[240px]">
+          <div class="flex items-center justify-between gap-sm mb-xs">
+            <span class="font-pc text-pc-lg text-ink" data-design-text-token="pc-lg">Mittelabfluss:</span>
+            <span class="font-pc text-pc-lg text-ink tabular-nums" data-design-text-token="pc-lg">6.580 € (26,3 %)</span>
+          </div>
+          <div class="grid grid-cols-10 gap-xs bg-term-bg p-xs border border-pc-dark" role="progressbar" aria-valuenow="26" aria-valuemin="0" aria-valuemax="100" aria-label="Mittelabflussquote 26,3 Prozent">
+            <div class="h-3 bg-term-green"></div>
+            <div class="h-3 bg-term-green"></div>
+            <div class="h-3 bg-term-green"></div>
+            <div class="h-3 bg-pc-dark"></div>
+            <div class="h-3 bg-pc-dark"></div>
+            <div class="h-3 bg-pc-dark"></div>
+            <div class="h-3 bg-pc-dark"></div>
+            <div class="h-3 bg-pc-dark"></div>
+            <div class="h-3 bg-pc-dark"></div>
+            <div class="h-3 bg-pc-dark"></div>
+          </div>
+        </div>
+
+        <!-- Vorgänge & Verbrennung/s -->
+        <div class="flex items-center gap-sm">
+          <div class="bg-paper text-ink border-2 border-ink px-sm py-xs flex items-center gap-xs">
+            <svg class="w-5 h-5 shrink-0" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="1" y="3" width="6" height="2" fill="#C9A227"></rect>
+              <rect x="1" y="5" width="14" height="9" fill="#C9A227"></rect>
+              <rect x="2" y="6" width="12" height="2" fill="#F3EBD8"></rect>
+            </svg>
+            <span class="font-pc text-pc-lg tabular-nums" data-design-text-token="pc-lg">Vorgänge: 142</span>
+          </div>
+
+          <div class="bg-night text-ember border-2 border-pc-dark px-sm py-xs flex items-center gap-xs">
+            <svg class="w-5 h-5 shrink-0" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="7" y="1" width="2" height="2" fill="#F07A22"></rect>
+              <rect x="5" y="3" width="6" height="4" fill="#F07A22"></rect>
+              <rect x="4" y="7" width="8" height="6" fill="#F07A22"></rect>
+              <rect x="6" y="8" width="4" height="5" fill="#FFCF3F"></rect>
+            </svg>
+            <span class="font-pc text-pc-lg tabular-nums" data-design-text-token="pc-lg">Verbrennung: 312 €/s</span>
+          </div>
+        </div>
+
+      </div>
+    </header>
+
+    <!-- MAIN 3-COLUMN WORKSPACE -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-[340px_1fr_300px] gap-base p-base items-start">
+
+      <!-- LEFT PANEL: Green Circulation Folder "Ausgabenkanäle" -->
+      <section class="flex flex-col min-w-0" aria-label="Ausgabenkanäle">
+        <!-- Folder Tabs -->
+        <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal">
+          <div role="tablist" aria-label="Kategorien der Ausgabenkanäle" class="flex items-end gap-xs px-sm">
+            <button role="tab" id="tab-kanaele" aria-selected="true" aria-controls="panel-kanaele" tabindex="0" class="bg-folder-green text-on-folder-green border-2 border-b-0 border-folder-green-dark px-md py-xs cursor-pointer">
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">Kanäle</span>
+            </button>
+            <button role="tab" id="tab-personal" aria-selected="false" aria-controls="panel-personal" tabindex="-1" class="bg-folder-beige text-ink border-2 border-folder-green-dark px-md py-xs hover:bg-paper cursor-pointer">
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">Personal</span>
+            </button>
+            <button role="tab" id="tab-projekte" aria-selected="false" aria-controls="panel-projekte" tabindex="-1" class="bg-folder-beige text-ink border-2 border-folder-green-dark px-md py-xs hover:bg-paper cursor-pointer">
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">Projekte</span>
+            </button>
+          </div>
+
+          <!-- Green Circulation Folder Container -->
+          <div role="tabpanel" id="panel-kanaele" aria-labelledby="tab-kanaele" tabindex="0" class="bg-folder-green text-on-folder-green border-2 border-folder-green-dark shadow-[4px_4px_0_rgba(0,0,0,0.35)] p-md">
+            <!-- Folder Label Strip -->
+            <div class="bg-paper text-ink border-2 border-folder-green-dark px-sm py-xs mb-md flex items-center justify-between">
+              <h2 class="font-headline text-headline-md uppercase" data-design-text-token="headline-md">Ausgabenkanäle</h2>
+              <span class="font-body text-body-sm text-ink-blue" data-design-text-token="body-sm">Umlaufmappe I</span>
+            </div>
+
+            <!-- Spending Channel Rows -->
+            <ul data-component-id="list-trailing-action" data-component-type="list" data-component-variant="with-trailing-action" class="space-y-sm">
+              <!-- Row 1: Feuertonne im Hinterhof -->
+              <li class="bg-paper text-ink border-2 border-folder-green-dark shadow-[4px_4px_0_rgba(0,0,0,0.35)] p-sm flex items-center justify-between gap-sm">
+                <div class="flex items-center gap-sm min-w-0">
+                  <div class="w-8 h-8 bg-night border-2 border-ink flex items-center justify-center shrink-0">
+                    <svg class="w-6 h-6" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                      <rect x="4" y="6" width="8" height="9" fill="#808080"></rect>
+                      <rect x="4" y="8" width="8" height="1" fill="#3A3A3A"></rect>
+                      <rect x="6" y="2" width="4" height="4" fill="#F07A22"></rect>
+                      <rect x="7" y="3" width="2" height="3" fill="#FFCF3F"></rect>
+                    </svg>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-xs flex-wrap">
+                      <span class="font-headline text-label-sm" data-design-text-token="label-sm">Feuertonne im Hinterhof</span>
+                      <span class="font-label text-label-sm bg-folder-beige px-xs border border-ink tabular-nums" data-design-text-token="label-sm">×12</span>
+                    </div>
+                    <div class="flex items-center gap-sm font-body text-body-sm tabular-nums mt-xs">
+                      <span class="bg-night text-ember px-xs font-bold" data-design-text-token="body-sm">24 €/s</span>
+                      <span class="text-ink-blue font-bold" data-design-text-token="body-sm">202 €</span>
+                      <span class="inline-flex items-center gap-xs" aria-label="Sichtbarkeit 3 von 3">
+                        <svg class="w-3 h-3 text-scandal" viewBox="0 0 12 8" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="1" width="8" height="6" fill="currentColor"></rect><rect x="4" y="2" width="4" height="4" fill="#F3EBD8"></rect><rect x="5" y="3" width="2" height="2" fill="#2B2420"></rect></svg>
+                        <svg class="w-3 h-3 text-scandal" viewBox="0 0 12 8" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="1" width="8" height="6" fill="currentColor"></rect><rect x="4" y="2" width="4" height="4" fill="#F3EBD8"></rect><rect x="5" y="3" width="2" height="2" fill="#2B2420"></rect></svg>
+                        <svg class="w-3 h-3 text-scandal" viewBox="0 0 12 8" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="1" width="8" height="6" fill="currentColor"></rect><rect x="4" y="2" width="4" height="4" fill="#F3EBD8"></rect><rect x="5" y="3" width="2" height="2" fill="#2B2420"></rect></svg>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="bg-paper text-ink-blue border-[3px] border-double border-ink-blue px-sm py-xs uppercase -rotate-1 hover:bg-ink-blue hover:text-on-primary shrink-0 cursor-pointer">
+                  <span class="font-label text-label-sm" data-design-text-token="label-sm">KAUFEN</span>
+                </button>
+              </li>
+
+              <!-- Row 2: Kanonenofen im Amtszimmer -->
+              <li class="bg-paper text-ink border-2 border-folder-green-dark shadow-[4px_4px_0_rgba(0,0,0,0.35)] p-sm flex items-center justify-between gap-sm">
+                <div class="flex items-center gap-sm min-w-0">
+                  <div class="w-8 h-8 bg-night border-2 border-ink flex items-center justify-center shrink-0">
+                    <svg class="w-6 h-6" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                      <rect x="6" y="1" width="3" height="5" fill="#3A3A3A"></rect>
+                      <rect x="4" y="6" width="8" height="8" fill="#3A3A3A"></rect>
+                      <rect x="6" y="8" width="4" height="4" fill="#F07A22"></rect>
+                      <rect x="7" y="9" width="2" height="2" fill="#FFCF3F"></rect>
+                    </svg>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-xs flex-wrap">
+                      <span class="font-headline text-label-sm" data-design-text-token="label-sm">Kanonenofen im Amtszimmer</span>
+                      <span class="font-label text-label-sm bg-folder-beige px-xs border border-ink tabular-nums" data-design-text-token="label-sm">×5</span>
+                    </div>
+                    <div class="flex items-center gap-sm font-body text-body-sm tabular-nums mt-xs">
+                      <span class="bg-night text-ember px-xs font-bold" data-design-text-token="body-sm">60 €/s</span>
+                      <span class="text-ink-blue font-bold" data-design-text-token="body-sm">805 €</span>
+                      <span class="inline-flex items-center gap-xs" aria-label="Sichtbarkeit 2 von 3">
+                        <svg class="w-3 h-3 text-scandal" viewBox="0 0 12 8" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="1" width="8" height="6" fill="currentColor"></rect><rect x="4" y="2" width="4" height="4" fill="#F3EBD8"></rect><rect x="5" y="3" width="2" height="2" fill="#2B2420"></rect></svg>
+                        <svg class="w-3 h-3 text-scandal" viewBox="0 0 12 8" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="1" width="8" height="6" fill="currentColor"></rect><rect x="4" y="2" width="4" height="4" fill="#F3EBD8"></rect><rect x="5" y="3" width="2" height="2" fill="#2B2420"></rect></svg>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="bg-paper text-ink-blue border-[3px] border-double border-ink-blue px-sm py-xs uppercase rotate-1 hover:bg-ink-blue hover:text-on-primary shrink-0 cursor-pointer">
+                  <span class="font-label text-label-sm" data-design-text-token="label-sm">KAUFEN</span>
+                </button>
+              </li>
+
+              <!-- Row 3: Sachbearbeiter:in (A6) -->
+              <li class="bg-paper text-ink border-2 border-folder-green-dark shadow-[4px_4px_0_rgba(0,0,0,0.35)] p-sm flex items-center justify-between gap-sm">
+                <div class="flex items-center gap-sm min-w-0">
+                  <div class="w-8 h-8 bg-night border-2 border-ink flex items-center justify-center shrink-0">
+                    <svg class="w-6 h-6" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                      <rect x="6" y="2" width="4" height="4" fill="#F3EBD8"></rect>
+                      <rect x="4" y="7" width="8" height="7" fill="#1E3A6E"></rect>
+                      <rect x="7" y="7" width="2" height="4" fill="#B8322A"></rect>
+                    </svg>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-xs flex-wrap">
+                      <span class="font-headline text-label-sm" data-design-text-token="label-sm">Sachbearbeiter:in (A6)</span>
+                      <span class="font-label text-label-sm bg-folder-beige px-xs border border-ink tabular-nums" data-design-text-token="label-sm">×3</span>
+                    </div>
+                    <div class="flex items-center gap-sm font-body text-body-sm tabular-nums mt-xs">
+                      <span class="bg-night text-ember px-xs font-bold" data-design-text-token="body-sm">90 €/s</span>
+                      <span class="text-ink-blue font-bold" data-design-text-token="body-sm">2.281 €</span>
+                      <span class="inline-flex items-center gap-xs" aria-label="Sichtbarkeit 1 von 3">
+                        <svg class="w-3 h-3 text-scandal" viewBox="0 0 12 8" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="1" width="8" height="6" fill="currentColor"></rect><rect x="4" y="2" width="4" height="4" fill="#F3EBD8"></rect><rect x="5" y="3" width="2" height="2" fill="#2B2420"></rect></svg>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="bg-paper text-ink-blue border-[3px] border-double border-ink-blue px-sm py-xs uppercase -rotate-2 hover:bg-ink-blue hover:text-on-primary shrink-0 cursor-pointer">
+                  <span class="font-label text-label-sm" data-design-text-token="label-sm">KAUFEN</span>
+                </button>
+              </li>
+
+              <!-- Row 4: Dienstwagen (Oberklasse) -->
+              <li class="bg-paper text-ink border-2 border-folder-green-dark shadow-[4px_4px_0_rgba(0,0,0,0.35)] p-sm flex items-center justify-between gap-sm">
+                <div class="flex items-center gap-sm min-w-0">
+                  <div class="w-8 h-8 bg-night border-2 border-ink flex items-center justify-center shrink-0">
+                    <svg class="w-6 h-6" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                      <rect x="3" y="5" width="10" height="4" fill="#C3C3C3"></rect>
+                      <rect x="2" y="8" width="12" height="4" fill="#3A3A3A"></rect>
+                      <rect x="3" y="12" width="3" height="2" fill="#0E140F"></rect>
+                      <rect x="10" y="12" width="3" height="2" fill="#0E140F"></rect>
+                    </svg>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-xs flex-wrap">
+                      <span class="font-headline text-label-sm" data-design-text-token="label-sm">Dienstwagen (Oberklasse)</span>
+                      <span class="font-label text-label-sm bg-folder-beige px-xs border border-ink tabular-nums" data-design-text-token="label-sm">×1</span>
+                    </div>
+                    <div class="flex items-center gap-sm font-body text-body-sm tabular-nums mt-xs">
+                      <span class="bg-night text-ember px-xs font-bold" data-design-text-token="body-sm">90 €/s</span>
+                      <span class="text-ink-blue font-bold" data-design-text-token="body-sm">6.900 €</span>
+                      <span class="inline-flex items-center gap-xs" aria-label="Sichtbarkeit 2 von 3">
+                        <svg class="w-3 h-3 text-scandal" viewBox="0 0 12 8" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="1" width="8" height="6" fill="currentColor"></rect><rect x="4" y="2" width="4" height="4" fill="#F3EBD8"></rect><rect x="5" y="3" width="2" height="2" fill="#2B2420"></rect></svg>
+                        <svg class="w-3 h-3 text-scandal" viewBox="0 0 12 8" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="1" width="8" height="6" fill="currentColor"></rect><rect x="4" y="2" width="4" height="4" fill="#F3EBD8"></rect><rect x="5" y="3" width="2" height="2" fill="#2B2420"></rect></svg>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="bg-paper text-ink-blue border-[3px] border-double border-ink-blue px-sm py-xs uppercase rotate-1 hover:bg-ink-blue hover:text-on-primary shrink-0 cursor-pointer">
+                  <span class="font-label text-label-sm" data-design-text-token="label-sm">KAUFEN</span>
+                </button>
+              </li>
+
+              <!-- Row 5: Kreisel-Kunstwerk (Locked) -->
+              <li class="bg-folder-beige text-ink border-2 border-folder-green-dark p-sm flex items-center justify-between gap-sm">
+                <div class="flex items-center gap-sm min-w-0">
+                  <div class="w-8 h-8 bg-pc-dark border-2 border-ink flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5 text-paper" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                      <rect x="5" y="3" width="6" height="4" fill="none" stroke="currentColor" stroke-width="2"></rect>
+                      <rect x="3" y="7" width="10" height="7" fill="currentColor"></rect>
+                    </svg>
+                  </div>
+                  <div class="min-w-0">
+                    <span class="font-headline text-label-sm text-ink block" data-design-text-token="label-sm">Kreisel-Kunstwerk</span>
+                    <span class="font-body text-body-sm text-ink block" data-design-text-token="body-sm">Genehmigung erforderlich: 50 Vorgänge</span>
+                  </div>
+                </div>
+                <button data-component-id="button-primary-disabled" data-component-type="button" data-component-variant="primary" type="button" disabled class="bg-pc-face text-ink border-[3px] border-double border-pc-shadow px-sm py-xs uppercase opacity-100 cursor-not-allowed shrink-0">
+                  <span class="font-label text-label-sm" data-design-text-token="label-sm">GESPERRT</span>
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Hidden Panels for Personal / Projekte -->
+          <div role="tabpanel" id="panel-personal" aria-labelledby="tab-personal" tabindex="0" hidden class="bg-folder-green text-on-folder-green border-2 border-folder-green-dark shadow-[4px_4px_0_rgba(0,0,0,0.35)] p-md">
+            <p class="font-body text-body-sm bg-paper text-ink p-sm border-2 border-ink" data-design-text-token="body-sm">Stellenplan: 3 von 12 Planstellen besetzt.</p>
+          </div>
+          <div role="tabpanel" id="panel-projekte" aria-labelledby="tab-projekte" tabindex="0" hidden class="bg-folder-green text-on-folder-green border-2 border-folder-green-dark shadow-[4px_4px_0_rgba(0,0,0,0.35)] p-md">
+            <p class="font-body text-body-sm bg-paper text-ink p-sm border-2 border-ink" data-design-text-token="body-sm">Großprojekte werden ab 50 Vorgängen freigeschaltet.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- CENTER: Isometric Scene Placeholder + Main Burn Stamp -->
+      <section class="flex flex-col min-w-0" aria-label="Isometrische Spielszene">
+        <div class="bg-night text-on-night border-2 border-pc-dark shadow-[4px_4px_0_rgba(0,0,0,0.35)] min-h-[640px] flex flex-col justify-between p-lg relative">
+
+          <!-- Top Scene Corner Label -->
+          <div class="flex items-center justify-between gap-sm">
+            <span class="bg-pc-dark text-paper px-sm py-xs font-pc text-pc-md border border-pc-shadow" data-design-text-token="pc-md">CANVAS: 1440×900 · PHASER-VIEWPORT</span>
+            <span class="bg-term-bg text-term-green px-sm py-xs font-pc text-pc-md border border-pc-dark" data-design-text-token="pc-md">AKTIVE BRENNSTELLEN: 18</span>
+          </div>
+
+          <!-- Center Isometric Building Placeholder -->
+          <div class="flex-1 flex flex-col items-center justify-center gap-md my-lg border-2 border-dashed border-pc-shadow p-xl">
+            <svg class="w-40 h-40" viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true">
+              <!-- Isometric Rathaus Pixel Silhouette -->
+              <polygon points="16,4 28,10 16,16 4,10" fill="#3F6B4F"></polygon>
+              <polygon points="4,10 16,16 16,28 4,22" fill="#D9C49A"></polygon>
+              <polygon points="28,10 16,16 16,28 28,22" fill="#CDBF9F"></polygon>
+              <!-- Windows -->
+              <rect x="7" y="15" width="2" height="3" fill="#FFCF3F"></rect>
+              <rect x="11" y="17" width="2" height="3" fill="#FFCF3F"></rect>
+              <rect x="19" y="17" width="2" height="3" fill="#23262B"></rect>
+              <rect x="23" y="15" width="2" height="3" fill="#FFCF3F"></rect>
+              <!-- Smoke / Fire from roof -->
+              <rect x="15" y="1" width="2" height="3" fill="#F07A22"></rect>
+              <rect x="14" y="3" width="4" height="2" fill="#FFCF3F"></rect>
+            </svg>
+            <div class="text-center">
+              <p class="font-headline text-headline-lg text-paper" data-design-text-token="headline-lg">Iso-Szene (Phaser)</p>
+              <p class="font-pc text-pc-lg text-pc-face mt-xs" data-design-text-token="pc-lg">Platzhalter für isometrisches Rathaus &amp; Rauchpartikel</p>
+            </div>
+          </div>
+
+          <!-- Bottom-Center Large Stamp Action Button -->
+          <div class="flex justify-center">
+            <button id="burn-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="bg-paper text-stamp-red border-[3px] border-double border-stamp-red px-xl py-md flex items-center gap-md -rotate-1 shadow-[4px_4px_0_rgba(0,0,0,0.35)] hover:bg-stamp-red hover:text-on-stamp-red active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-transform duration-stamp-press ease-stamp-press cursor-pointer">
+              <svg class="w-8 h-8 shrink-0" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                <rect x="7" y="1" width="2" height="2" fill="#F07A22"></rect>
+                <rect x="5" y="3" width="6" height="3" fill="#F07A22"></rect>
+                <rect x="4" y="6" width="8" height="6" fill="#F07A22"></rect>
+                <rect x="6" y="7" width="4" height="5" fill="#FFCF3F"></rect>
+                <rect x="7" y="9" width="2" height="3" fill="#FFFFFF"></rect>
+              </svg>
+              <span class="flex flex-col items-start">
+                <span class="font-display text-headline-lg uppercase" data-design-text-token="headline-lg">GELDSCHEIN VERBRENNEN</span>
+                <span class="font-body text-body-sm" data-design-text-token="body-sm">+10 € Sofortabfluss</span>
+              </span>
+            </button>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- RIGHT PANEL: Paper Forms "Anträge & Upgrades" + Skandal-Meter -->
+      <aside class="flex flex-col gap-base min-w-0" aria-label="Anträge, Upgrades und Lokalpresse">
+
+        <!-- Stack Header -->
+        <div class="bg-folder-beige text-ink border-2 border-ink shadow-[4px_4px_0_rgba(0,0,0,0.35)] px-md py-sm flex items-center justify-between">
+          <h2 class="font-headline text-headline-md uppercase" data-design-text-token="headline-md">Anträge &amp; Upgrades</h2>
+          <span class="font-body text-body-sm text-ink-blue" data-design-text-token="body-sm">3 offen</span>
+        </div>
+
+        <!-- Form Card 1 -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-paper text-ink border-2 border-ink shadow-[4px_4px_0_rgba(0,0,0,0.35)] p-md">
+          <header class="flex flex-col gap-xs border-b-2 border-paper-line pb-xs mb-sm">
+            <p class="font-body text-body-sm text-ink-blue" data-design-text-token="body-sm">Az.: MA-2027/0815</p>
+            <h3 class="font-headline text-headline-md text-ink" data-design-text-token="headline-md">Brennholzverordnung (Novelle)</h3>
+          </header>
+          <div class="space-y-xs mb-md">
+            <p class="font-body text-body-sm border-b border-paper-line pb-xs" data-design-text-token="body-sm">Wirkung: Feuertonnen ×2</p>
+            <p class="font-body text-body-sm border-b border-paper-line pb-xs tabular-nums" data-design-text-token="body-sm">Kostenansatz: 500 €</p>
+          </div>
+          <footer class="flex justify-end">
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="bg-on-stamp-green text-stamp-green border-[3px] border-double border-stamp-green px-md py-xs uppercase -rotate-2 hover:bg-stamp-green hover:text-on-stamp-green cursor-pointer">
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">GENEHMIGEN</span>
+            </button>
+          </footer>
+        </article>
+
+        <!-- Form Card 2 -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-paper text-ink border-2 border-ink shadow-[4px_4px_0_rgba(0,0,0,0.35)] p-md">
+          <header class="flex flex-col gap-xs border-b-2 border-paper-line pb-xs mb-sm">
+            <p class="font-body text-body-sm text-ink-blue" data-design-text-token="body-sm">Az.: MA-2027/0819</p>
+            <h3 class="font-headline text-headline-md text-ink" data-design-text-token="headline-md">Dienstsiegel-Erweiterung</h3>
+          </header>
+          <div class="space-y-xs mb-md">
+            <p class="font-body text-body-sm border-b border-paper-line pb-xs" data-design-text-token="body-sm">Wirkung: Sachbearbeiter:in ×1,5</p>
+            <p class="font-body text-body-sm border-b border-paper-line pb-xs tabular-nums" data-design-text-token="body-sm">Kostenansatz: 1.200 €</p>
+          </div>
+          <footer class="flex justify-end">
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="bg-on-stamp-green text-stamp-green border-[3px] border-double border-stamp-green px-md py-xs uppercase rotate-1 hover:bg-stamp-green hover:text-on-stamp-green cursor-pointer">
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">GENEHMIGEN</span>
+            </button>
+          </footer>
+        </article>
+
+        <!-- Skandal-Meter: Vertical Thermometer -->
+        <div class="bg-paper text-ink border-2 border-ink shadow-[4px_4px_0_rgba(0,0,0,0.35)] p-md">
+          <div class="flex items-center justify-between border-b-2 border-paper-line pb-xs mb-md">
+            <h3 class="font-headline text-headline-md uppercase" data-design-text-token="headline-md">Skandal-Meter</h3>
+            <span class="bg-scandal text-on-stamp-red px-xs font-label text-label-sm tabular-nums" data-design-text-token="label-sm">34 %</span>
+          </div>
+
+          <div class="flex items-stretch gap-md">
+            <!-- Vertical 4-zone bar -->
+            <div class="w-8 bg-night border-2 border-ink flex flex-col justify-between p-xs h-36 shrink-0" role="meter" aria-valuenow="34" aria-valuemin="0" aria-valuemax="100" aria-label="Skandal-Meter Lokalpresse 34 Prozent">
+              <div class="h-6 bg-scandal border border-paper-line"></div>
+              <div class="h-6 bg-pc-dark border border-paper-line"></div>
+              <div class="h-6 bg-ember border border-paper-line"></div>
+              <div class="h-8 bg-ember border border-paper-line"></div>
+            </div>
+
+            <!-- Zone Labels -->
+            <div class="flex-1 flex flex-col justify-between font-body text-body-sm">
+              <div class="text-stamp-red font-bold" data-design-text-token="body-sm">Untersuchungsausschuss</div>
+              <div class="text-ink" data-design-text-token="body-sm">Überregionale Presse</div>
+              <div class="bg-folder-beige px-xs py-xs border border-ink font-bold" data-design-text-token="body-sm">→ Lokalpresse</div>
+              <div class="text-ink" data-design-text-token="body-sm">Desinteresse</div>
+            </div>
+          </div>
+        </div>
+
+      </aside>
+    </main>
+
+    <!-- BOTTOM: Newspaper News Ticker in VT323 -->
+    <footer class="bg-term-bg text-term-green border-t-2 border-pc-dark px-md py-sm">
+      <div class="flex items-center gap-md overflow-hidden">
+        <span class="bg-scandal text-on-stamp-red px-sm py-xs font-label text-label-sm uppercase shrink-0" data-design-text-token="label-sm">EILMELDUNG</span>
+        <p class="font-pc text-pc-lg whitespace-nowrap" data-design-text-token="pc-lg">
+          +++ Anwohner wundern sich über Rauch aus dem Rathaus +++ Gemeinde-App erreicht 12 Downloads +++ Haushaltsausschuss tagt hinter verschlossenen Türen +++
+        </p>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      var tabs = document.querySelectorAll('[role="tab"]');
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          tabs.forEach(function (t) {
+            t.setAttribute('aria-selected', 'false');
+            t.setAttribute('tabindex', '-1');
+            t.classList.remove('bg-folder-green', 'text-on-folder-green', 'border-b-0');
+            t.classList.add('bg-folder-beige', 'text-ink');
+            var panelId = t.getAttribute('aria-controls');
+            if (panelId) {
+              var p = document.getElementById(panelId);
+              if (p) p.hidden = true;
+            }
+          });
+          tab.setAttribute('aria-selected', 'true');
+          tab.setAttribute('tabindex', '0');
+          tab.classList.remove('bg-folder-beige', 'text-ink');
+          tab.classList.add('bg-folder-green', 'text-on-folder-green', 'border-b-0');
+          var activePanelId = tab.getAttribute('aria-controls');
+          if (activePanelId) {
+            var activePanel = document.getElementById(activePanelId);
+            if (activePanel) activePanel.hidden = false;
+          }
+        });
+      });
+
+      var budget = 18420;
+      var budgetEl = document.getElementById('budget-value');
+      var burnBtn = document.getElementById('burn-btn');
+      if (burnBtn && budgetEl) {
+        burnBtn.addEventListener('click', function () {
+          budget = Math.max(0, budget - 10);
+          budgetEl.textContent = budget.toLocaleString('de-DE') + ' €';
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

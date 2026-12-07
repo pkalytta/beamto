@@ -55,6 +55,7 @@ beamto/
 │  │  ├─ scandal.ts      Skandal-Meter und Stufen
 │  │  ├─ events.ts       Rechnungshof, Effizienz-Unfälle, Fördermittel
 │  │  ├─ prestige.ts     Wegloben, Seilschaften, Netzwerk-Baum
+│  │  ├─ orgchart.ts     Organigramm: OE-Baum, Leitungsaufwand, Mitzeichnung, Zuständigkeiten
 │  │  ├─ offline.ts      Dienstschluss-Berechnung
 │  │  ├─ save.ts         Serialisierung, Versionierung, Migrationen
 │  │  ├─ rng.ts          Seedbarer Zufall (für Tests)
