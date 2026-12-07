@@ -4,11 +4,14 @@ import globals from 'globals';
 import prettier from 'eslint-config-prettier';
 
 export default tseslint.config(
-  { ignores: ['dist/', 'docs/stitch/', 'node_modules/'] },
+  { ignores: ['dist/', 'docs/stitch/', 'node_modules/', '.claude/'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    languageOptions: { globals: { ...globals.browser } },
+    languageOptions: {
+      globals: { ...globals.browser },
+      parserOptions: { tsconfigRootDir: import.meta.dirname },
+    },
     rules: {
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
@@ -23,6 +26,11 @@ export default tseslint.config(
         { patterns: ['phaser', 'preact', '@preact/*', '../scene/*', '../ui/*'] },
       ],
     },
+  },
+  {
+    // Balancing-Simulation (npm run sim) läuft unter Node.
+    files: ['scripts/**/*.ts'],
+    languageOptions: { globals: { ...globals.node } },
   },
   prettier,
 );

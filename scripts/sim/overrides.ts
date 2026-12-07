@@ -1,0 +1,48 @@
+/**
+ * „Was wäre, wenn“: überschreibt Balancing-Konstanten nur im laufenden Prozess der Simulation.
+ * src/ bleibt unverändert. Beispiel: `SCANDAL.gainPerSecond=0.006` oder `CHANNEL.papierkorb.basePrice=80`.
+ */
+import * as balance from '../../src/content/balance';
+import { CHANNEL_BY_ID, type ChannelId } from '../../src/content/channels';
+
+type Table = Record<string, unknown>;
+
+const TABLES: Record<string, Table> = {
+  BALANCE: balance.BALANCE,
+  SCANDAL: balance.SCANDAL,
+  COUNTERMEASURES: balance.COUNTERMEASURES,
+  AUDIT: balance.AUDIT,
+  ACCIDENT: balance.ACCIDENT,
+  GRANT: balance.GRANT,
+  SPECIAL_FUNDS: balance.SPECIAL_FUNDS,
+};
+
+/** Diese Werte sind schon in abgeleitete Konstanten eingeflossen und lassen sich nicht ändern. */
+const FIXED = new Set(['BALANCE.monthSeconds', 'BALANCE.tickSeconds']);
+
+/** Wendet `PFAD=ZAHL` an. Wirft bei unbekannten Pfaden, damit Tippfehler auffallen. */
+export function applyOverride(spec: string): void {
+  const [path = '', raw = ''] = spec.split('=');
+  const value = Number(raw);
+  if (!Number.isFinite(value)) throw new Error(`Keine Zahl in „${spec}“`);
+  if (FIXED.has(path)) throw new Error(`${path} kann in der Simulation nicht geändert werden`);
+
+  const parts = path.split('.');
+  let target: Table | undefined;
+  let key: string | undefined;
+  if (parts[0] === 'CHANNEL' && parts.length === 3) {
+    target = CHANNEL_BY_ID[parts[1] as ChannelId] as unknown as Table | undefined;
+    key = parts[2];
+  } else if (parts.length === 2) {
+    target = TABLES[parts[0] ?? ''];
+    key = parts[1];
+  } else if (parts.length === 3) {
+    // Listen und Tabellen eine Ebene tiefer, z. B. SCANDAL.levelMultipliers.1
+    target = TABLES[parts[0] ?? '']?.[parts[1] ?? ''] as Table | undefined;
+    key = parts[2];
+  }
+  if (!target || key === undefined || typeof target[key] !== 'number') {
+    throw new Error(`Unbekannte Konstante „${path}“`);
+  }
+  target[key] = value;
+}

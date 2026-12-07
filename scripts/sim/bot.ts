@@ -1,0 +1,314 @@
+/**
+ * Balancing-Bots (M7): reine Strategien, die einen Spielstand nur über die Aktionen des Spielkerns
+ * verändern, genau wie das UI. Kein Zufall, keine Uhr: Bei gleichem Seed spielt ein Bot immer gleich.
+ */
+import { AUDIT, SCANDAL, YEAR_SECONDS } from '../../src/content/balance';
+import { CHANNEL_BY_ID, CHANNEL_IDS, type ChannelId } from '../../src/content/channels';
+import { burnRate, nextPrice } from '../../src/core/economy';
+import {
+  answerAudit,
+  claimGrant,
+  counterReportCost,
+  fixAccident,
+  requestSpecialFunds,
+  specialFundsAmount,
+  specialFundsAvailable,
+  specialFundsCost,
+} from '../../src/core/events';
+import {
+  claimMemoryGap,
+  commissionReport,
+  foundWorkingGroup,
+  reportCost,
+  workingGroupCost,
+} from '../../src/core/scandal';
+import { approveChannel, buyChannel, clickBurn, needsApproval } from '../../src/core/simulation';
+import type { GameState } from '../../src/core/state';
+
+export type StrategyName = 'idle' | 'greedy' | 'active';
+
+export const STRATEGIES: readonly StrategyName[] = ['idle', 'greedy', 'active'];
+
+export interface BotConfig {
+  /** Wie oft die Spieler:in vorbeischaut und Kaufentscheidungen trifft (Sekunden Spielzeit). */
+  readonly decisionSeconds: number;
+  /** Klicks auf „Geldschein verbrennen“ pro Sekunde. */
+  readonly clicksPerSecond: number;
+  /** Anteil des Ansatzes, der beim Kaufen in der Kasse bleiben soll. */
+  readonly reserveShare: number;
+  /** Kaufregel: immer den billigsten Kanal oder den mit der besten Rate pro €. */
+  readonly pick: 'cheapest' | 'best-rate';
+  /** Genehmigungen gegen Vorgänge erteilen. */
+  readonly approve: boolean;
+  /** Reagiert auf Rechnungshof, Unfälle, Bescheide, Skandal und leere Kasse. */
+  readonly reactive: boolean;
+}
+
+export const BOT_CONFIGS: Readonly<Record<StrategyName, BotConfig>> = {
+  // Schaut alle 30 s kurz vorbei, kauft das Billigste und lässt alle Ereignisse laufen.
+  idle: {
+    decisionSeconds: 30,
+    clicksPerSecond: 0,
+    reserveShare: 0.1,
+    pick: 'cheapest',
+    approve: true,
+    reactive: false,
+  },
+  // Rechnet: beste Rate pro €, Genehmigungen sofort, aber keine Klicks und keine Ereignisse.
+  greedy: {
+    decisionSeconds: 10,
+    clicksPerSecond: 0,
+    reserveShare: 0,
+    pick: 'best-rate',
+    approve: true,
+    reactive: false,
+  },
+  // Sitzt aktiv davor: klickt, beantwortet Prüfungen, behebt Unfälle, nimmt Bescheide mit.
+  active: {
+    decisionSeconds: 1,
+    clicksPerSecond: 3,
+    reserveShare: 0,
+    pick: 'best-rate',
+    approve: true,
+    reactive: true,
+  },
+};
+
+/** Was der Bot selbst getan hat (Ereignisse, die von allein passieren, zählt der Runner). */
+export interface BotActions {
+  clicks: number;
+  purchases: number;
+  approvals: number;
+  auditsAnswered: number;
+  accidentsFixed: number;
+  grantsClaimed: number;
+  specialFunds: number;
+  reports: number;
+  workingGroups: number;
+  memoryGaps: number;
+}
+
+/**
+ * Regeln, die es im Spielkern (noch) nicht gibt, für „Was wäre, wenn“-Läufe.
+ * Der Bot hält sich freiwillig daran; ohne Angabe gilt der Spielkern unverändert.
+ */
+export interface WhatIfRules {
+  /** Jeder Kauf kostet zusätzlich so viele Vorgänge („Vergabevermerk“). */
+  readonly filesPerPurchase?: number;
+  /** Zusätzlich ein Vorgang je angefangene so viele Euro Kaufpreis („Wertgrenze“). */
+  readonly eurosPerFile?: number;
+  /** Höchstzahl Einheiten je Kanal („Stellenplan“). */
+  readonly maxUnits?: number;
+  /** Zum Jahreswechsel bleiben höchstens so viele Vorgänge übrig („Aktenaussonderung“). */
+  readonly filesCarryCap?: number;
+  /** Zum Jahreswechsel bleibt dieser Anteil der Einheiten je Kanal (abgerundet), der Rest läuft aus. */
+  readonly unitRetention?: number;
+  /** Jahresabschluss: Quote mit Rest unter 1 € gilt als 100 % (Rundungsfehler im Kern umgehen). */
+  readonly fixQuotaRounding?: boolean;
+}
+
+export interface Bot {
+  readonly strategy: StrategyName;
+  readonly config: BotConfig;
+  readonly rules: WhatIfRules;
+  /** Spielzeit der nächsten Kaufentscheidung. */
+  nextDecisionAt: number;
+  /** Angesparte Bruchteile von Klicks. */
+  clickCredit: number;
+  readonly actions: BotActions;
+}
+
+export function createBot(
+  strategy: StrategyName,
+  config: BotConfig = BOT_CONFIGS[strategy],
+  rules: WhatIfRules = {},
+): Bot {
+  return {
+    strategy,
+    config,
+    rules,
+    nextDecisionAt: 0,
+    clickCredit: 0,
+    actions: {
+      clicks: 0,
+      purchases: 0,
+      approvals: 0,
+      auditsAnswered: 0,
+      accidentsFixed: 0,
+      grantsClaimed: 0,
+      specialFunds: 0,
+      reports: 0,
+      workingGroups: 0,
+      memoryGaps: 0,
+    },
+  };
+}
+
+/** Vorgänge, die der aktive Bot für den Rechnungshof zurückhält. */
+const AUDIT_FILE_RESERVE = AUDIT.shredFiles;
+/** Ab diesem Skandal greift der aktive Bot zu Gegenmaßnahmen und hört auf zu klicken. */
+const SCANDAL_ALARM = 0.45;
+/** Wert eines Vorgangs pro Sekunde in €/s, damit die Sachbearbeitung beim Kaufen nicht untergeht. */
+const FILE_VALUE = 40;
+
+/**
+ * Einen Simulationsschritt lang handeln. Wird vor `advance(state, dt)` aufgerufen.
+ * Verändert `state` ausschließlich über Aktionen des Spielkerns (Ausnahme: `WhatIfRules`).
+ */
+export function botTick(bot: Bot, state: GameState, dt: number): void {
+  if (state.yearEnd) return;
+  const { config } = bot;
+
+  if (config.reactive) react(bot, state);
+
+  if (config.clicksPerSecond > 0) {
+    bot.clickCredit += config.clicksPerSecond * dt;
+    while (bot.clickCredit >= 1) {
+      bot.clickCredit -= 1;
+      if (wantsToClick(state) && clickBurn(state) > 0) bot.actions.clicks += 1;
+    }
+  }
+
+  if (state.playTime + 1e-9 >= bot.nextDecisionAt) {
+    bot.nextDecisionAt = state.playTime + config.decisionSeconds;
+    if (config.approve) approveNext(bot, state);
+    buyAll(bot, state);
+  }
+}
+
+// --- Kaufen -----------------------------------------------------------------
+
+function score(bot: Bot, state: GameState, id: ChannelId): number {
+  const def = CHANNEL_BY_ID[id];
+  const price = nextPrice(state, id);
+  if (bot.config.pick === 'cheapest') return -price;
+  let value = def.ratePerUnit + (def.filesPerUnit ?? 0) * FILE_VALUE;
+  // Der aktive Bot meidet sichtbare Kanäle, sobald die Presse aufmerksam wird.
+  if (bot.config.reactive) {
+    value *= 1 - 0.5 * SCANDAL.visibilityWeight[def.visibility] * Math.min(state.scandal * 2, 1);
+  }
+  return value / price;
+}
+
+/** Bester kaufbarer Kanal oder null. */
+export function chooseChannel(bot: Bot, state: GameState): ChannelId | null {
+  const budgetForBuying = state.cash - state.budget * bot.config.reserveShare;
+  // Der aktive Bot hält Vorgänge für den Rechnungshof zurück, wenn kein Gegengutachten mehr drin ist.
+  const reserve =
+    bot.config.reactive && hasPurchaseFiles(bot.rules) && state.cash < 2 * counterReportCost(state)
+      ? AUDIT_FILE_RESERVE
+      : 0;
+  const maxUnits = bot.rules.maxUnits ?? Number.POSITIVE_INFINITY;
+  let best: ChannelId | null = null;
+  let bestScore = Number.NEGATIVE_INFINITY;
+  for (const id of CHANNEL_IDS) {
+    if (needsApproval(state, id)) continue;
+    if (state.owned[id] >= maxUnits) continue;
+    if (nextPrice(state, id) > budgetForBuying) continue;
+    if (purchaseFiles(bot.rules, nextPrice(state, id)) + reserve > state.files) continue;
+    const s = score(bot, state, id);
+    if (s > bestScore) {
+      bestScore = s;
+      best = id;
+    }
+  }
+  return best;
+}
+
+function buyAll(bot: Bot, state: GameState): void {
+  for (let i = 0; i < 500; i++) {
+    const id = chooseChannel(bot, state);
+    if (!id) return;
+    const files = purchaseFiles(bot.rules, nextPrice(state, id));
+    if (buyChannel(state, id) !== 'ok') return;
+    // Nur im Was-wäre-wenn-Lauf: Den Vergabevermerk gibt es im Spielkern nicht.
+    state.files -= files;
+    bot.actions.purchases += 1;
+  }
+}
+
+function hasPurchaseFiles(rules: WhatIfRules): boolean {
+  return (rules.filesPerPurchase ?? 0) > 0 || (rules.eurosPerFile ?? 0) > 0;
+}
+
+/** Vorgänge für einen Kauf nach den Was-wäre-wenn-Regeln (0 im echten Spielkern). */
+export function purchaseFiles(rules: WhatIfRules, price: number): number {
+  const flat = rules.filesPerPurchase ?? 0;
+  const perEuro = rules.eurosPerFile ? Math.ceil(price / rules.eurosPerFile) : 0;
+  return flat + perEuro;
+}
+
+/** Genehmigt den billigsten noch gesperrten Kanal, sobald die Vorgänge reichen. */
+function approveNext(bot: Bot, state: GameState): void {
+  const locked = CHANNEL_IDS.filter((id) => needsApproval(state, id));
+  const next = locked[0];
+  if (!next) return;
+  if (bot.config.reactive) {
+    // Erst genehmigen, wenn der Kanal in Reichweite ist, und Vorgänge für den Rechnungshof behalten.
+    if (nextPrice(state, next) > state.budget * 0.5) return;
+    const cost = CHANNEL_BY_ID[next].approvalFiles ?? 0;
+    if (state.files < cost + AUDIT_FILE_RESERVE) return;
+  }
+  if (approveChannel(state, next) === 'ok') bot.actions.approvals += 1;
+}
+
+// --- Aktives Spiel ------------------------------------------------------------
+
+function wantsToClick(state: GameState): boolean {
+  return state.cash > 0 && !state.inquiry && state.scandal < SCANDAL_ALARM;
+}
+
+function react(bot: Bot, state: GameState): void {
+  const a = bot.actions;
+
+  if (state.grant && claimGrant(state)) a.grantsClaimed += 1;
+  if (state.accident && fixAccident(state)) a.accidentsFixed += 1;
+
+  if (state.audit) {
+    const answer = auditAnswer(state);
+    const result = answerAudit(state, answer);
+    if (result !== 'too-expensive' && result !== 'no-audit') a.auditsAnswered += 1;
+  }
+
+  if (state.inquiry) {
+    if (claimMemoryGap(state) === 'ok') a.memoryGaps += 1;
+  } else if (state.scandal >= SCANDAL_ALARM) {
+    // Gutachten kostet Geld, zählt also auch als Abfluss: erste Wahl.
+    if (state.cash >= reportCost(state) && commissionReport(state) === 'ok') {
+      a.reports += 1;
+    } else if (
+      state.playTime >= state.scandalFrozenUntil &&
+      state.files >= workingGroupCost(state) + AUDIT_FILE_RESERVE &&
+      foundWorkingGroup(state) === 'ok'
+    ) {
+      a.workingGroups += 1;
+    }
+  }
+
+  // Haushaltssperre: Sondermittel, wenn der Skandal das verträgt und sie bis Silvester abfließen.
+  // Sonst sinkt die Quote unter 100 % und der nächste Ansatz wird gekürzt.
+  if (
+    specialFundsAvailable(state) &&
+    canBurnUntilYearEnd(state, specialFundsAmount(state)) &&
+    state.scandal + 0.1 < SCANDAL.levelThresholds[1] &&
+    state.files >= specialFundsCost(state) &&
+    requestSpecialFunds(state) === 'ok'
+  ) {
+    a.specialFunds += 1;
+  }
+}
+
+/** Schaffen die Kanäle `amount` bis zum 31.12.? (mit Sicherheitsabschlag) */
+function canBurnUntilYearEnd(state: GameState, amount: number): boolean {
+  const left = YEAR_SECONDS - state.elapsedInYear;
+  return burnRate(state) * left >= amount * 1.2;
+}
+
+/** Sinnvolle Antwort: Gegengutachten zählt als Abfluss, sonst Vorgänge, notfalls Rüge. */
+export function auditAnswer(state: GameState): 'shred' | 'counter-report' | 'postpone' | 'ignore' {
+  if (state.cash >= counterReportCost(state)) return 'counter-report';
+  // Schreddern riskiert +15 % Skandal; bei hohem Skandal lieber verschieben.
+  if (state.files >= AUDIT.shredFiles && state.scandal + AUDIT.shredScandal < 0.9) return 'shred';
+  if (state.files >= AUDIT.postponeFiles) return 'postpone';
+  return 'ignore';
+}
