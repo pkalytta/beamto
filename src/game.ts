@@ -58,7 +58,16 @@ import type { ChannelCategory } from './content/channels';
 import type { NetworkNodeId } from './content/network';
 import { promote } from './core/career';
 import { unlockNode, type UnlockCheck } from './core/network';
-import { attachUnit, restaffUnit, setResponsibility, type OrgCheck } from './core/org';
+import {
+  attachUnit,
+  restaffUnit,
+  setResponsibility,
+  type OrgCheck,
+  type PostMode,
+} from './core/org';
+import { fillPost, type PostCheck } from './core/staffing';
+import type { PostId } from './content/staffing';
+import { STAFFING } from './content/balance';
 import type { OrgUnitType } from './content/org';
 import type { PromotionRecord } from './core/state';
 import type { UpgradeId } from './content/upgrades';
@@ -255,6 +264,14 @@ export class GameController {
     return this.act(() => restaffUnit(this.state, unitId));
   }
 
+  /**
+   * Planstelle besetzen (Stellenplan): Beamtenstelle ausschreiben oder befristet nach Tarif einstellen.
+   * `unitId` 0 = eigener Knoten.
+   */
+  fillPost(unitId: number, post: PostId, mode: PostMode = 'beamte'): PostCheck {
+    return this.act(() => fillPost(this.state, unitId, post, mode));
+  }
+
   setResponsibility(unitId: number, responsibility: ChannelCategory | null): boolean {
     return this.act(() => setResponsibility(this.state, unitId, responsibility));
   }
@@ -402,6 +419,7 @@ export class GameController {
   openOrgPlan(): void {
     this.orgPlanOpen.value = true;
     this.showHint('organigramm');
+    if (this.state.rank >= STAFFING.minRank) this.showHint('stellenplan');
   }
 
   closeOrgPlan(): void {
@@ -473,6 +491,7 @@ export class GameController {
     if (s.lobby.offer && !s.yearEnd) this.showHint('lobby');
     if (isCampaign(s)) this.showHint('wahl');
     if (this.orgPlanOpen.value) this.showHint('organigramm');
+    if (this.orgPlanOpen.value && s.rank >= STAFFING.minRank) this.showHint('stellenplan');
     if (this.networkOpen.value) this.showHint('netzwerk');
   }
 

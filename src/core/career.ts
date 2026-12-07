@@ -3,6 +3,7 @@ import { rankDef, SEILSCHAFTEN, type AppraisalLevel } from '../content/ranks';
 import { keepsStaffOnPromotion, networkStartBudgetFactor } from './network';
 import { announce } from './headlines';
 import { reorganizeForRank } from './org';
+import { vacatePostsOnPromotion } from './staffing';
 import { applyBudgetPolicy } from './politics';
 import { startNextYear } from './simulation';
 import { noUpgrades, pushNews, type GameState, type PromotionRecord } from './state';
@@ -100,6 +101,8 @@ export function promote(state: GameState): PromotionRecord | null {
   for (const unit of state.org.units) unit.staffed = keep;
   // Ab Rang 3 wird das alte eigene Referat ein Referat unter der neuen Abteilung (GDD 8.6).
   reorganizeForRank(state, keep);
+  // Stellenplan: Planstellen werden neu ausgeschrieben (mit „Vetternwirtschaft“ bleiben besetzte Beamtenstellen).
+  vacatePostsOnPromotion(state, keep);
 
   const def = rankDef(record.toRank);
   pushNews(

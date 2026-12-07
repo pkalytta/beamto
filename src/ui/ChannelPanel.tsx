@@ -5,7 +5,7 @@ import {
   type ChannelDef,
   type ChannelId,
 } from '../content/channels';
-import { channelRate, nextPrice, nextPurchaseFiles } from '../core/economy';
+import { approvalFiles, channelRate, nextPrice, nextPurchaseFiles } from '../core/economy';
 import { formatMoney, formatNumber, formatRate } from '../core/format';
 import { canBuy, needsApproval } from '../core/simulation';
 import { LobbyChannelBadge } from './Lobby';
@@ -93,7 +93,7 @@ function ChannelRow({
   const id = def.id as ChannelId;
   const owned = s.owned[id];
   const locked = needsApproval(s, id);
-  const approvalCost = def.approvalFiles ?? 0;
+  const approvalCost = approvalFiles(s, id);
   const price = nextPrice(s, id);
   const status = canBuy(s, id);
   const buyable = status === 'ok';

@@ -258,10 +258,11 @@ describe('GameController: Hilfe und Umlaufzettel', () => {
     expect(game.hintQueue.value).toEqual([]);
 
     game.setHintsEnabled(true);
-    expect(game.hintQueue.value).toEqual(['rang2', 'organigramm']);
+    expect(game.hintQueue.value).toEqual(['rang2', 'organigramm', 'stellenplan']);
     game.dismissHint();
     game.dismissHint();
-    expect(game.hintSettings.value.seen).toEqual(['rang2', 'organigramm']);
+    game.dismissHint();
+    expect(game.hintSettings.value.seen).toEqual(['rang2', 'organigramm', 'stellenplan']);
     game.closeOrgPlan();
     game.resetHints();
     expect(game.hintSettings.value.seen).toEqual([]);

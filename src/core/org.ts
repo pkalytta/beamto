@@ -1,4 +1,5 @@
 import type { ChannelCategory } from '../content/channels';
+import type { PostId } from '../content/staffing';
 import {
   ORG,
   ORG_UNIT_TYPES,
@@ -39,13 +40,40 @@ export interface OrgUnit {
   parent?: number | null;
 }
 
+/** Wie eine Planstelle besetzt ist: Beamtenstelle nach Ausschreibung oder befristet nach Tarif (E-Gruppe). */
+export type PostMode = 'beamte' | 'tarif';
+
+/** Besetzte, ausgeschriebene oder ausgelaufene Planstelle (Stellenplan, src/core/staffing.ts). */
+export interface Post {
+  /** OE, an der die Stelle hängt (0 = eigener Knoten). */
+  readonly unit: number;
+  readonly post: PostId;
+  /** Inhaber:in („Frau Dr. Fristlos“). */
+  readonly holder: string;
+  readonly mode: PostMode;
+  /** Spielzeit, ab der die Stelle besetzt ist (Beamtenstelle: Ende der Bewerbungsfrist). */
+  readonly from: number;
+  /** Nur Tarif: Ende der Befristung (Spielzeit). Danach ist die Stelle wieder frei. */
+  readonly until: number | null;
+  /** Kettenbefristung: Nummer des befristeten Vertrags in Folge (Beamtenstellen: 0). */
+  readonly chain: number;
+  /** Auslaufen der Befristung schon gemeldet? */
+  expired: boolean;
+}
+
 export interface OrgState {
   units: OrgUnit[];
   nextId: number;
+  /** Stellenplan: Planstellen mit Inhaber:in (freie Planstellen stehen nicht darin). */
+  posts: Post[];
+  /** Laufende Nummer für Namen neuer Inhaber:innen (Namensgenerator, kein Spiel-Zufall). */
+  hires: number;
+  /** Ausgelaufene Befristungen insgesamt (für Hinweis-Punkte und Statistik). */
+  expiredContracts: number;
 }
 
 export function createOrgState(): OrgState {
-  return { units: [], nextId: 1 };
+  return { units: [], nextId: 1, posts: [], hires: 0, expiredContracts: 0 };
 }
 
 /** Darf man im aktuellen Rang OEs anhängen? */

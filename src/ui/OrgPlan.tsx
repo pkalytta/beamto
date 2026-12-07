@@ -4,6 +4,7 @@ import { audio as defaultAudio, type AudioController } from '../audio/AudioContr
 import type { ChannelCategory } from '../content/channels';
 import { HOUSE_LEADERSHIP } from '../content/names';
 import { ORG, ORG_UNIT_TYPES, OWN_UNIT, RESPONSIBILITIES, type OrgUnitType } from '../content/org';
+import type { Laufbahn } from '../content/staffing';
 import { rankDef } from '../content/ranks';
 import { formatChange, formatMoney, formatPercent, formatRate } from '../core/format';
 import type { GameController } from '../game';
@@ -13,6 +14,8 @@ import { HelpTip } from './HelpTip';
 import {
   orgCheckReason,
   orgPlanModel,
+  postCheckReason,
+  type PostRow,
   RESPONSIBILITY_OPTIONS,
   responsibilityPreview,
   type OrgBranch,
@@ -88,6 +91,9 @@ function OrgPlanWindow({ game, audio }: { game: GameController; audio: AudioCont
   const m = orgPlanModel(game.state);
   const selectedUnit = m.units.find((u) => u.id === selected) ?? null;
   const toggle = (id: number): void => setSelected(id === selected ? null : id);
+  // Mobil: Stellenplan der ausgewählten OE (0 = eigener Knoten) als Blatt von unten.
+  const sheetPosts = selected === OWN_ID ? m.ownPosts : (selectedUnit?.posts ?? []);
+  const sheetTitle = selected === OWN_ID ? m.ownShort : (selectedUnit?.code ?? '');
 
   return (
     <div
@@ -132,7 +138,12 @@ function OrgPlanWindow({ game, audio }: { game: GameController; audio: AudioCont
           <Hierarchy rank={m.rank} />
           {m.available ? (
             <>
-              <OwnNode m={m} />
+              <OwnNode
+                m={m}
+                game={game}
+                selected={selected === OWN_ID}
+                onSelect={() => toggle(OWN_ID)}
+              />
               {m.branches.length > 0 ? (
                 <>
                   <Children
@@ -175,13 +186,23 @@ function OrgPlanWindow({ game, audio }: { game: GameController; audio: AudioCont
         </div>
 
         <Summary m={m} />
+        {sheetPosts.length > 0 && (
+          <PostSheet
+            title={sheetTitle}
+            posts={sheetPosts}
+            game={game}
+            onClose={() => setSelected(null)}
+          />
+        )}
         <footer class="flex gap-1 px-2 pb-1 font-pc text-base leading-5 text-ink">
           <p class="bevel-inset min-w-0 flex-1 truncate px-2" aria-live="polite">
-            {selectedUnit
-              ? `Türschild: ${selectedUnit.doorSign} · ${selectedUnit.lead}`
-              : m.available
-                ? 'Bereit. OE antippen, um das Türschild zu lesen.'
-                : 'Bereit. Keine Untergebenen gefunden.'}
+            {selected === OWN_ID
+              ? `Türschild: ${m.ownName} · Stellenplan ${m.ownShort}`
+              : selectedUnit
+                ? `Türschild: ${selectedUnit.doorSign} · ${selectedUnit.lead}`
+                : m.available
+                  ? 'Bereit. OE antippen, um das Türschild zu lesen.'
+                  : 'Bereit. Keine Untergebenen gefunden.'}
           </p>
           <p class="bevel-inset shrink-0 px-2 max-lg:hidden">
             Rang {m.rank} · {m.grade}
@@ -252,9 +273,24 @@ function OwnLabel() {
   );
 }
 
-function OwnNode({ m }: { m: OrgPlanModel }) {
+function OwnNode({
+  m,
+  game,
+  selected,
+  onSelect,
+}: {
+  m: OrgPlanModel;
+  game: GameController;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  const active = m.brakes.filter((b) => b.active);
   return (
-    <div class="w-full border-2 border-ink bg-paper text-ink shadow-hard lg:mx-auto lg:max-w-4xl">
+    <div
+      class={`w-full border-2 border-ink bg-paper text-ink shadow-hard lg:mx-auto lg:max-w-4xl ${
+        selected ? 'outline-2 outline-offset-2 outline-ink-blue' : ''
+      }`}
+    >
       <OwnLabel />
       <div class="flex flex-col gap-1 px-2 py-2 lg:grid lg:grid-cols-2 lg:gap-x-6">
         <p class="text-xl leading-5 lg:col-span-2">{m.ownName}</p>
@@ -283,6 +319,226 @@ function OwnNode({ m }: { m: OrgPlanModel }) {
             ? 'Vorzimmer: „Termine nur über das Vorzimmer des Vorzimmers“'
             : 'Türschild: „Bitte nicht klopfen – Grundsatzfrage in Klärung“'}
         </p>
+        {m.ownPosts.length > 0 && (
+          <section
+            class="flex flex-col gap-1 border-t-2 border-dashed border-paper-line pt-2 lg:col-span-2"
+            aria-label={`Stellenplan ${m.ownShort}`}
+          >
+            <p class="flex flex-wrap items-baseline justify-between gap-2">
+              <span>Stellenplan {m.ownShort}: Innerer Dienst und Sonderstellen</span>
+              <HelpTip game={game} chapter="stellenplan" tone="pc" />
+            </p>
+            {active.length > 0 ? (
+              <p class="text-base leading-5 text-stamp-red" data-testid="brakes">
+                Weiche Bremse: {active.map((b) => b.label).join(' · ')}
+              </p>
+            ) : (
+              <p class="text-base leading-5 text-stamp-green" data-testid="brakes">
+                Innerer Dienst vollständig: keine Bremse.
+              </p>
+            )}
+            <PostChips posts={m.ownPosts} onOpen={onSelect} />
+            <div class="max-lg:hidden">
+              <PostList posts={m.ownPosts} game={game} columns />
+            </div>
+          </section>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// --- Stellenplan --------------------------------------------------------------
+
+/** Auswahl-Kennung des eigenen Knotens (OEs haben Nummern ab 1). */
+const OWN_ID = 0;
+
+const GRADE_STYLE: Readonly<Record<Laufbahn, string>> = {
+  einfach: 'bg-paper-line text-ink',
+  mittel: 'bg-folder-beige text-ink',
+  gehoben: 'bg-ember text-ink',
+  hoeher: 'bg-ink-blue text-paper',
+  b: 'bg-stamp-red text-paper',
+};
+
+/** Besoldungsgruppe als Kästchen (VT323); befristet gestrichelt, frei nur umrandet. */
+function GradeBadge({ post }: { post: PostRow }) {
+  const occupied = post.status === 'filled' || post.status === 'advertised';
+  return (
+    <span
+      class={`inline-block w-10 shrink-0 border-2 border-ink text-center font-pc text-lg leading-5 ${
+        post.mode === 'tarif' ? 'border-dashed' : ''
+      } ${occupied ? GRADE_STYLE[post.laufbahn] : 'bg-white text-pc-shadow'}`}
+      title={`${post.laufbahnName}${post.mode === 'tarif' ? ', befristet' : ''}`}
+    >
+      {post.grade}
+    </span>
+  );
+}
+
+/** Kurzleiste: alle Planstellen als Besoldungsgruppen; mobil öffnet sie das Blatt. */
+function PostChips({
+  posts,
+  onOpen,
+  desktop = false,
+}: {
+  posts: readonly PostRow[];
+  onOpen: () => void;
+  /** Auch auf dem Desktop zeigen (kompakte Kästen ab Rang 3). */
+  desktop?: boolean;
+}) {
+  const filled = posts.filter((p) => p.working).length;
+  return (
+    <button
+      type="button"
+      class={`flex flex-wrap items-center gap-1 text-left ${desktop ? '' : 'lg:hidden'}`}
+      onClick={(e) => {
+        e.stopPropagation();
+        onOpen();
+      }}
+      aria-label={`Stellenplan: ${filled} von ${posts.length} Stellen besetzt`}
+    >
+      {posts.map((p) => (
+        <GradeBadge key={p.key} post={p} />
+      ))}
+      <span class="text-base leading-5 text-ink-blue">
+        {filled}/{posts.length} ▸
+      </span>
+    </button>
+  );
+}
+
+function postStatusText(p: PostRow): string {
+  if (p.status === 'advertised') {
+    return `Ausschreibung bis ${p.until ?? ''} · Favorit: ${p.holder ?? 'N. N.'}`;
+  }
+  if (p.status === 'filled') {
+    if (!p.working) return `${p.holder ?? ''} · ruht (OE unbesetzt)`;
+    if (p.mode === 'tarif') {
+      return `${p.holder ?? ''} · befristet bis ${p.until ?? ''}${
+        p.chain > 1 ? ` (Kettenbefristung Nr. ${p.chain})` : ''
+      }`;
+    }
+    return `${p.holder ?? ''} · ${p.laufbahnName}`;
+  }
+  return p.status === 'expired' ? 'frei · Befristung ausgelaufen' : 'frei';
+}
+
+function PostLine({ post, game }: { post: PostRow; game: GameController }) {
+  const open = post.status === 'vacant' || post.status === 'expired';
+  const reason =
+    open && post.beamteCheck !== 'ok' && post.tarifCheck !== 'ok'
+      ? postCheckReason(post.beamteCheck === 'no-tarif' ? post.tarifCheck : post.beamteCheck)
+      : open && post.beamteCheck === 'frozen'
+        ? postCheckReason('frozen')
+        : null;
+  return (
+    <li
+      class="flex flex-col gap-1 border-b-2 border-dotted border-paper-line pb-1"
+      title={post.flavor}
+      data-post={post.key}
+    >
+      <div class="flex items-baseline gap-2">
+        <GradeBadge post={post} />
+        <span class="min-w-0 flex-1 truncate" title={post.title}>
+          {post.title}
+        </span>
+        <span class="shrink-0 text-base leading-5 text-pc-dark max-lg:hidden">{post.effect}</span>
+      </div>
+      <p class="pl-12 text-base leading-4 text-pc-dark lg:hidden">{post.effect}</p>
+      <p
+        class={`truncate pl-12 text-base leading-4 ${open ? 'text-pc-shadow' : 'text-ink'}`}
+        title={postStatusText(post)}
+      >
+        {postStatusText(post)}
+      </p>
+      {open && (
+        <div class="flex flex-wrap items-center gap-1 pl-12">
+          <button
+            type="button"
+            class="bevel h-7 px-2 font-pc text-lg leading-5 text-ink disabled:text-pc-shadow max-lg:h-10"
+            disabled={post.beamteCheck !== 'ok'}
+            title="Beamtenstelle: besetzt nach der Bewerbungsfrist, bleibt bis zur Beförderung"
+            onClick={(e) => {
+              e.stopPropagation();
+              game.fillPost(post.unit, post.id, 'beamte');
+            }}
+          >
+            ausschreiben {post.beamteGrade} · {formatMoney(post.price)}
+          </button>
+          {post.tarifGrade && (
+            <button
+              type="button"
+              class="bevel h-7 px-2 font-pc text-lg leading-5 text-ink disabled:text-pc-shadow max-lg:h-10"
+              disabled={post.tarifCheck !== 'ok'}
+              title={`Tarif: sofort besetzt, aber befristet (${formatMoney(post.price)})`}
+              onClick={(e) => {
+                e.stopPropagation();
+                game.fillPost(post.unit, post.id, 'tarif');
+              }}
+            >
+              befristet {post.tarifGrade}
+            </button>
+          )}
+          {reason && <span class="text-base leading-5 text-stamp-red">{reason}</span>}
+        </div>
+      )}
+    </li>
+  );
+}
+
+function PostList({
+  posts,
+  game,
+  columns = false,
+}: {
+  posts: readonly PostRow[];
+  game: GameController;
+  /** Desktop: zweispaltig (eigener Knoten). */
+  columns?: boolean;
+}) {
+  return (
+    <ul class={`flex flex-col gap-1 ${columns ? 'lg:grid lg:grid-cols-2 lg:gap-x-6' : ''}`}>
+      {posts.map((p) => (
+        <PostLine key={p.key} post={p} game={game} />
+      ))}
+    </ul>
+  );
+}
+
+/** Mobil: Stellenplan einer OE als Blatt von unten. */
+function PostSheet({
+  title,
+  posts,
+  game,
+  onClose,
+}: {
+  title: string;
+  posts: readonly PostRow[];
+  game: GameController;
+  onClose: () => void;
+}) {
+  return (
+    <div
+      class="fixed inset-x-0 bottom-0 z-40 flex max-h-[70vh] flex-col border-t-4 border-ink bg-paper text-ink shadow-hard lg:hidden"
+      role="dialog"
+      aria-label={`Stellenplan ${title}`}
+    >
+      <header class="flex items-center gap-2 bg-pc-title px-2 py-1 text-white">
+        <h3 class="min-w-0 flex-1 truncate font-display text-base">
+          Stellenplan <span class="font-pc text-xl leading-4">{title}</span>
+        </h3>
+        <button
+          type="button"
+          class="bevel h-10 w-10 font-pc text-xl leading-3 text-ink"
+          aria-label="Stellenplan schließen"
+          onClick={onClose}
+        >
+          ×
+        </button>
+      </header>
+      <div class="min-h-0 overflow-y-auto p-3 font-pc text-lg leading-5">
+        <PostList posts={posts} game={game} />
       </div>
     </div>
   );
@@ -481,6 +737,17 @@ function UnitBox({
           </p>
         )}
 
+        {unit.posts.length > 0 && (
+          <div class="flex flex-col gap-1 border-t-2 border-dashed border-paper-line pt-1">
+            <PostChips posts={unit.posts} onOpen={onSelect} desktop={!detail} />
+            {detail && (
+              <div class="max-lg:hidden">
+                <PostList posts={unit.posts} game={game} />
+              </div>
+            )}
+          </div>
+        )}
+
         {!unit.staffed && (
           <div class="mt-1 flex flex-col items-start gap-1 border-t-2 border-dashed border-pc-shadow pt-2">
             <p class="pointer-events-none -rotate-3 border-[3px] border-double border-stamp-red bg-paper px-2 font-display text-base text-stamp-red uppercase">
@@ -538,7 +805,7 @@ function SlotBox({
   if (!slot.next) {
     return (
       <div class="flex h-full flex-col gap-1 border-2 border-dashed border-pc-shadow p-2 text-pc-shadow">
-        <p class="font-display text-base">Freie Planstelle</p>
+        <p class="font-display text-base">Freier Platz</p>
         <p>Platz {slot.index} der Leitungsspanne</p>
         <p>voraussichtlich {formatMoney(slot.price)}</p>
         <p class="text-base leading-5 italic">
@@ -555,7 +822,7 @@ function SlotBox({
       }`}
     >
       <p class="font-display text-base text-ink-blue">{label.add}</p>
-      <Value label="Planstelle">
+      <Value label="Einrichtung">
         <span>{formatMoney(slot.price)}</span>
       </Value>
       {slot.type !== 'arbeitsgruppe' && (
@@ -583,7 +850,7 @@ function SlotBox({
       )}
       {rest > 0 && (
         <p class="text-base leading-5 text-pc-shadow">
-          danach noch {rest} {rest === 1 ? 'Planstelle' : 'Planstellen'}, jeweils teurer
+          danach noch {rest} {rest === 1 ? 'Platz' : 'Plätze'}, jeweils teurer
         </p>
       )}
     </div>
@@ -728,7 +995,10 @@ function Summary({ m }: { m: OrgPlanModel }) {
       </p>
       <p class="bevel-inset px-2">{formatRate(m.totalFiles, 'Vorgänge/s')}</p>
       <p class="bevel-inset px-2">
-        Planstellen {m.staffedCount}/{m.slotCount} besetzt
+        OEs {m.staffedCount}/{m.slotCount} besetzt
+      </p>
+      <p class="bevel-inset px-2" title="Stellenplan: besetzte Planstellen im Dienst">
+        Stellen {m.postFilled}/{m.postCount}
       </p>
       <p class="bevel-inset px-2" title="Jede OE aus einem früheren Rang: +1 % auf alle Raten">
         Erbhof {formatChange(1 + m.heritageBonus)}

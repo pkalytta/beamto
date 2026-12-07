@@ -1,7 +1,8 @@
 /**
  * Ausgabenkanäle (die „Generatoren“). Rang 1: Referent:in, Titel 526 01 (GDD 4.1).
  * Rang 2: Referatsleitung, Titelgruppe 05 (GDD 4.2). Rang 3: Abteilungsleitung, Kapitel 1234 (GDD 4.2).
- * Kanäle eines Rangs bleiben in höheren Rängen verfügbar.
+ * Kanäle eines Rangs bleiben in höheren Rängen verfügbar, außer der Bürosachbearbeitung: Ab Rang 2 ersetzt sie der
+ * Stellenplan im Organigramm.
  */
 
 export type ChannelCategory =
@@ -25,6 +26,8 @@ export interface ChannelDef {
   readonly filesPerUnit?: number;
   /** Ab diesem Rang verfügbar (Standard: 1). */
   readonly minRank?: number;
+  /** Nur bis zu diesem Rang verfügbar (Standard: unbegrenzt). */
+  readonly maxRank?: number;
   readonly flavor: string;
 }
 
@@ -55,6 +58,8 @@ export const CHANNELS = [
     ratePerUnit: 1.5,
     visibility: 1,
     filesPerUnit: 0.05,
+    // Ab Rang 2 ersetzt der Stellenplan im Organigramm diesen Kanal (src/content/staffing.ts).
+    maxRank: 1,
     flavor: 'Tasse mit Aufschrift „Ich bin nicht zuständig“.',
   },
   {
@@ -248,5 +253,8 @@ export const CHANNEL_IDS: readonly ChannelId[] = CHANNELS.map((c) => c.id);
 
 /** Kanäle, die im angegebenen Rang zur Verfügung stehen. */
 export function channelsForRank(rank: number): readonly ChannelId[] {
-  return CHANNEL_IDS.filter((id) => (CHANNEL_BY_ID[id].minRank ?? 1) <= rank);
+  return CHANNEL_IDS.filter(
+    (id) =>
+      (CHANNEL_BY_ID[id].minRank ?? 1) <= rank && rank <= (CHANNEL_BY_ID[id].maxRank ?? Infinity),
+  );
 }

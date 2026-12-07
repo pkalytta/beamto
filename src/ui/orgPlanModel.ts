@@ -25,6 +25,34 @@ import {
 } from '../core/org';
 import type { GameState } from '../core/state';
 import { filesFactor } from '../core/upgrades';
+import { STAFFING, YEAR_SECONDS } from '../content/balance';
+import {
+  LAUFBAHNEN,
+  POST_BY_ID,
+  type Brake,
+  type Laufbahn,
+  type PostId,
+} from '../content/staffing';
+import { dayOfMonth, monthIndex } from '../core/calendar';
+import { formatPercent, formatRate } from '../core/format';
+import type { PostMode } from '../core/org';
+import {
+  brakeActive,
+  canFillPost,
+  staffFilesFactor,
+  OWN_NODE,
+  postAt,
+  postBaseRate,
+  postPlan,
+  postPrice,
+  postStatus,
+  postTitle,
+  postWorking,
+  signingDiscount,
+  staffingAvailable,
+  type PostCheck,
+  type PostStatus,
+} from '../core/staffing';
 
 /*
  * Ansichtsmodell für „ORGA-PLAN 2.0“ (GDD 8.5): rechnet aus dem Spielstand alles, was die Kästchen zeigen.
@@ -62,6 +90,53 @@ export interface OrgUnitRow {
   /** Preis für „Stelle ausschreiben“ (nur relevant, wenn unbesetzt). */
   readonly restaffPrice: number;
   readonly restaffCheck: OrgCheck;
+  /** Planstellen der OE (Stellenplan ab Rang 2). */
+  readonly posts: readonly PostRow[];
+}
+
+/** Eine Planstelle im Stellenplan einer OE oder des eigenen Knotens. */
+export interface PostRow {
+  /** Eindeutig im Organigramm: „OE:Stelle“. */
+  readonly key: string;
+  /** OE (0 = eigener Knoten). */
+  readonly unit: number;
+  readonly id: PostId;
+  /** Funktion, passend zur Anrede der Inhaber:in. */
+  readonly title: string;
+  readonly laufbahn: Laufbahn;
+  readonly laufbahnName: string;
+  /** Angezeigte Besoldungs- bzw. Entgeltgruppe (E-Gruppe bei Tarif). */
+  readonly grade: string;
+  readonly beamteGrade: string;
+  /** Entgeltgruppe für die befristete Einstellung (null = nur Beamtenstelle). */
+  readonly tarifGrade: string | null;
+  readonly status: PostStatus;
+  /** Besetzt und im Dienst (OE besetzt). */
+  readonly working: boolean;
+  readonly holder: string | null;
+  readonly mode: PostMode | null;
+  /** Ende der Bewerbungsfrist bzw. der Befristung als Datum („14.03.“, im Folgejahr mit Jahr). */
+  readonly until: string | null;
+  /** Kettenbefristung: Nummer des Vertrags in Folge (0 = Beamtenstelle). */
+  readonly chain: number;
+  readonly price: number;
+  /** Besoldung in €/s mit globalen Multiplikatoren (auch für freie Stellen: was sie besetzt verbrennt). */
+  readonly rate: number;
+  /** Vorgänge/s mit Upgrades und Orden. */
+  readonly files: number;
+  /** Was die Stelle bewirkt (eine kurze Zeile). */
+  readonly effect: string;
+  readonly beamteCheck: PostCheck;
+  readonly tarifCheck: PostCheck;
+  readonly flavor: string;
+}
+
+/** Weiche Bremse des einfachen Dienstes. */
+export interface BrakeRow {
+  readonly brake: Brake;
+  readonly active: boolean;
+  /** „Öfen und Papierkörbe −20 %“ */
+  readonly label: string;
 }
 
 export interface OrgSlotRow {
@@ -118,6 +193,87 @@ export interface OrgPlanModel {
   readonly heritageCount: number;
   /** „Erbhof“-Bonus auf alle Raten als Anteil (0,02 = +2 %). */
   readonly heritageBonus: number;
+  /** Stellenplan: Planstellen am eigenen Knoten (Innerer Dienst, Sonderstellen). */
+  readonly ownPosts: readonly PostRow[];
+  /** Weiche Bremsen und ob sie gerade wirken. */
+  readonly brakes: readonly BrakeRow[];
+  /** Planstellen insgesamt und davon besetzt (im Dienst). */
+  readonly postCount: number;
+  readonly postFilled: number;
+  /** Nachlass auf Genehmigungen durch Zeichnungsbefugnis (0 bis `STAFFING.signingMax`). */
+  readonly signing: number;
+}
+
+/** Was die weiche Bremse bremst, je Stelle des einfachen Dienstes. */
+export const BRAKE_LABELS: Readonly<Record<Brake, string>> = {
+  hausmeisterei: `Öfen und Papierkörbe −${formatPercent(STAFFING.brake, 0)}`,
+  botendienst: `Genehmigungen +${formatPercent(STAFFING.brake, 0)} Vorgänge`,
+  poststelle: `Vorgänge −${formatPercent(STAFFING.brake, 0)}`,
+};
+
+/** Zeitpunkt in Spielzeit als Datum: „14.03.“, im Folgejahr „14.03.2029“. */
+export function playDate(state: GameState, at: number): string {
+  const elapsed = state.elapsedInYear + Math.max(at - state.playTime, 0);
+  const offset = Math.floor(elapsed / YEAR_SECONDS);
+  const e = elapsed - offset * YEAR_SECONDS;
+  const year = state.year + offset;
+  const day = String(dayOfMonth(year, e)).padStart(2, '0');
+  const month = String(monthIndex(e) + 1).padStart(2, '0');
+  return `${day}.${month}.${offset > 0 ? year : ''}`;
+}
+
+/** Zeile einer Planstelle. `mult`/`filesMult` = globale Faktoren auf Raten und Vorgänge. */
+export function postRow(
+  state: GameState,
+  unitId: number,
+  id: PostId,
+  mult = globalMultiplier(state),
+  filesMult = filesMultiplier(state),
+): PostRow {
+  const def = POST_BY_ID[id];
+  const post = postAt(state, unitId, id);
+  const status = postStatus(state, post);
+  const occupied = status === 'filled' || status === 'advertised';
+  const holder = occupied ? (post?.holder ?? null) : null;
+  const mode = occupied ? (post?.mode ?? null) : null;
+  const rate = postBaseRate(state, unitId, id) * mult;
+  const files = def.files * filesMult;
+  let effect: string;
+  if (def.brake) effect = `löst Bremse: ${BRAKE_LABELS[def.brake]}`;
+  else if (def.signing) {
+    effect = `Zeichnungsbefugnis: Genehmigungen −${formatPercent(STAFFING.signingDiscount, 0)}`;
+  } else if (def.laufbahn === 'mittel')
+    effect = `Sachbearbeitung: ${formatRate(files, 'Vorgänge/s')}`;
+  else effect = `Abfluss: ${formatRate(rate)}`;
+  return {
+    key: `${unitId}:${id}`,
+    unit: unitId,
+    id,
+    title: postTitle(def, holder ?? undefined),
+    laufbahn: def.laufbahn,
+    laufbahnName: LAUFBAHNEN[def.laufbahn].name,
+    grade: mode === 'tarif' && def.tarif ? def.tarif : def.grade,
+    beamteGrade: def.grade,
+    tarifGrade: def.tarif,
+    status,
+    working: post !== undefined && postWorking(state, post),
+    holder,
+    mode,
+    until:
+      status === 'advertised' && post
+        ? playDate(state, post.from)
+        : status === 'filled' && post?.until != null
+          ? playDate(state, post.until)
+          : null,
+    chain: post?.mode === 'tarif' ? post.chain : 0,
+    price: postPrice(state, unitId, id),
+    rate,
+    files,
+    effect,
+    beamteCheck: canFillPost(state, unitId, id, 'beamte'),
+    tarifCheck: canFillPost(state, unitId, id, 'tarif'),
+    flavor: def.flavor,
+  };
 }
 
 /** Eigener Knoten im aktuellen Rang (Rang 2: Referat Z 4, ab Rang 3: Abteilung 2). */
@@ -128,7 +284,7 @@ export function ownUnit(rank: number): { short: string; name: string } {
 
 /** Faktor auf Vorgänge (Upgrades und Orden), wie in `filesRate`. */
 function filesMultiplier(state: GameState): number {
-  return filesFactor(state) * orderMultiplier(state);
+  return filesFactor(state) * orderMultiplier(state) * staffFilesFactor(state);
 }
 
 /** Anzahl besetzter OEs je Zuständigkeit, optional ohne eine bestimmte OE. */
@@ -187,6 +343,7 @@ export function orgPlanModel(state: GameState): OrgPlanModel {
       fromRank: u.rank,
       restaffPrice: restaffPrice(state, u.id),
       restaffCheck: u.staffed ? 'not-available' : canRestaff(state, u.id),
+      posts: postPlan(state, u.id).map((id) => postRow(state, u.id, id, mult, filesMult)),
     };
   };
   const units = state.org.units.map(row);
@@ -236,6 +393,17 @@ export function orgPlanModel(state: GameState): OrgPlanModel {
     : orgSlots(state);
 
   const heritageCount = state.org.units.filter((u) => u.rank < state.rank).length;
+  const ownPosts = postPlan(state, OWN_NODE).map((id) =>
+    postRow(state, OWN_NODE, id, mult, filesMult),
+  );
+  const allPosts = [...ownPosts, ...units.flatMap((u) => u.posts)];
+  const brakes: BrakeRow[] = staffingAvailable(state)
+    ? (Object.keys(BRAKE_LABELS) as Brake[]).map((brake) => ({
+        brake,
+        active: brakeActive(state, brake),
+        label: BRAKE_LABELS[brake],
+      }))
+    : [];
 
   return {
     available,
@@ -259,7 +427,34 @@ export function orgPlanModel(state: GameState): OrgPlanModel {
     totalFiles: units.reduce((sum, u) => sum + u.files, 0),
     heritageCount,
     heritageBonus: heritageMultiplier(state) - 1,
+    ownPosts,
+    brakes,
+    postCount: allPosts.length,
+    postFilled: allPosts.filter((p) => p.working).length,
+    signing: signingDiscount(state),
   };
+}
+
+/** Begründung, warum eine Planstelle gerade nicht besetzt werden kann (null = geht). */
+export function postCheckReason(check: PostCheck): string | null {
+  switch (check) {
+    case 'ok':
+      return null;
+    case 'year-closed':
+      return 'Haushaltsjahr abgeschlossen. Einstellungen erst im nächsten Jahr.';
+    case 'not-enough-cash':
+      return 'Haushaltsmittel reichen nicht.';
+    case 'occupied':
+      return 'Stelle ist besetzt oder ausgeschrieben.';
+    case 'unit-vacant':
+      return 'Erst die OE wiederbesetzen (Wiederbesetzungssperre).';
+    case 'frozen':
+      return 'Stellenbesetzungssperre (Haushaltssperre): nur befristete Einstellungen.';
+    case 'no-tarif':
+      return 'Leitungsstellen gibt es nur verbeamtet.';
+    case 'not-available':
+      return 'Planstelle im Stellenplan nicht vorgesehen.';
+  }
 }
 
 /** Begründung, warum eine Aktion im Organigramm gerade nicht geht (null = geht). */

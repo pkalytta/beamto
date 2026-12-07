@@ -10,7 +10,7 @@ import {
   type ChannelId,
 } from '../../src/content/channels';
 import { UPGRADE_BY_ID, UPGRADE_IDS, type UpgradeId } from '../../src/content/upgrades';
-import { burnRate, nextPrice, nextPurchaseFiles } from '../../src/core/economy';
+import { approvalFiles, burnRate, nextPrice, nextPurchaseFiles } from '../../src/core/economy';
 import {
   answerAudit,
   claimGrant,
@@ -41,6 +41,14 @@ import {
   unitPrice,
 } from '../../src/core/org';
 import type { OrgUnitType } from '../../src/content/org';
+import {
+  canFillPost,
+  fillPost,
+  OWN_NODE,
+  postPlan,
+  postPrice,
+  staffingAvailable,
+} from '../../src/core/staffing';
 import {
   approveChannel,
   buyChannel,
@@ -329,7 +337,7 @@ function approveNext(bot: Bot, state: GameState): void {
   if (bot.config.reactive) {
     // Erst genehmigen, wenn der Kanal in Reichweite ist, und Vorgänge für den Rechnungshof behalten.
     if (nextPrice(state, next) > state.budget * 0.5) return;
-    const cost = CHANNEL_BY_ID[next].approvalFiles ?? 0;
+    const cost = approvalFiles(state, next);
     if (state.files < cost + AUDIT_FILE_RESERVE) return;
   }
   if (approveChannel(state, next) === 'ok') bot.actions.approvals += 1;
@@ -494,6 +502,23 @@ function buyOrg(bot: Bot, state: GameState): void {
   for (const type of types) {
     while (canAttachUnit(state, type) === 'ok' && unitPrice(state, type) <= budgetForBuying()) {
       attachUnit(state, bot.config.pick === 'cheapest' ? null : bestCategory(state), type);
+    }
+  }
+  fillPosts(state, budgetForBuying);
+}
+
+/**
+ * Stellenplan (ab Rang 2): alle freien Planstellen besetzen, sobald sie in die Kasse passen, erst am eigenen Knoten
+ * (einfacher Dienst löst die Bremse), dann in den OEs der Reihe nach. Beamtenstelle per Ausschreibung; während der
+ * Stellenbesetzungssperre befristet nach Tarif.
+ */
+function fillPosts(state: GameState, budgetForBuying: () => number): void {
+  if (!staffingAvailable(state)) return;
+  for (const unitId of [OWN_NODE, ...state.org.units.map((u) => u.id)]) {
+    for (const id of postPlan(state, unitId)) {
+      if (postPrice(state, unitId, id) > budgetForBuying()) continue;
+      const mode = canFillPost(state, unitId, id, 'beamte') === 'frozen' ? 'tarif' : 'beamte';
+      fillPost(state, unitId, id, mode);
     }
   }
 }
