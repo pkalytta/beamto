@@ -5,6 +5,11 @@
  * stehen und wo jedes Objekt in der Welt liegt. Der Plan ist stabil: Jede Einheit hat einen
  * festen Platz, der nur von ihrer eigenen Nummer abhängt. Eine weitere Einheit fügt also nur
  * Objekte (und eventuell Räume) hinzu, verschiebt aber nie bestehende.
+ *
+ * Ab Rang 2 (Referatsleitung) zoomt die Szene heraus: Der ganze Grundriss des Referats steht,
+ * leere Rasterplätze erscheinen als Leerstand. Vor dem Rang-1-Block verläuft der Referatsflur mit
+ * den Büros der Sachgebiete (Türschild = Kürzel aus dem Organigramm) und der Teeküche. Rechts
+ * liegen die Räume der Rang-2-Kanäle und das Außengelände (Fahrbereitschaft, Behörden-Expo, Vorplatz).
  */
 import type { ChannelId } from '../content/channels';
 import { isoToScreen } from './iso';
@@ -25,7 +30,26 @@ export type RoomKind =
   | 'seminarraum'
   | 'registratur'
   | 'konferenzsaal'
-  | 'serverraum';
+  | 'serverraum'
+  // Rang 2
+  | 'sachgebiet'
+  | 'teekueche'
+  | 'moderationsraum'
+  | 'workshopraum'
+  | 'broschuerenlager'
+  | 'filmstudio'
+  | 'messegelaende'
+  | 'parkplatz'
+  // Leere Rasterplätze ab Rang 2: nur Boden und Wände, keine Objekte
+  | 'leerstand'
+  | 'freiflaeche';
+
+/** Raumarten unter freiem Himmel: keine Wände, kein Flur, Asphalt statt Teppich. */
+const OUTDOOR_KINDS: ReadonlySet<RoomKind> = new Set<RoomKind>([
+  'messegelaende',
+  'parkplatz',
+  'freiflaeche',
+]);
 
 export type ObjectKind =
   | 'stove'
@@ -40,7 +64,20 @@ export type ObjectKind =
   | 'report'
   | 'table'
   | 'screen'
-  | 'rack';
+  | 'rack'
+  // Rang 2
+  | 'emptydesk'
+  | 'kitchen'
+  | 'fridge'
+  | 'bistro'
+  | 'modchart'
+  | 'pinboard'
+  | 'pallet'
+  | 'altpapier'
+  | 'filmcam'
+  | 'greenscreen'
+  | 'booth'
+  | 'limo';
 
 export interface Room {
   /** Stabiler Schlüssel, z. B. `buero-2`. */
@@ -48,7 +85,7 @@ export interface Room {
   readonly kind: RoomKind;
   /** Laufende Nummer innerhalb der Raumart (0-basiert). */
   readonly index: number;
-  /** Türschild, kurz. */
+  /** Türschild, kurz. Leer bei Leerstand und Freifläche. */
   readonly sign: string;
   readonly name: string;
   /** Rasterposition im Bebauungsplan. */
@@ -60,13 +97,15 @@ export interface Room {
   /** Hintere Wand entlang x (bei y) bzw. entlang y (bei x) ist eine Außenwand in voller Höhe. */
   readonly outerWallX: boolean;
   readonly outerWallY: boolean;
+  /** Unter freiem Himmel (Parkplatz, Messegelände): ohne Wände und Flur. */
+  readonly outdoor: boolean;
 }
 
 export interface PlacedObject {
   /** Stabiler Schlüssel, z. B. `kanonenofen#3` oder `deko:konferenzsaal-0:table`. */
   readonly id: string;
   readonly kind: ObjectKind;
-  /** Kanal, zu dem das Objekt gehört (für Unfälle), `null` für die Grundausstattung. */
+  /** Kanal, zu dem das Objekt gehört (für Unfälle und die Auswahl), `null` für die Grundausstattung. */
   readonly channel: ChannelId | null;
   /** Nummer der Einheit im Kanal, -1 für Ausstattung ohne eigene Einheit. */
   readonly unit: number;
@@ -91,6 +130,12 @@ export interface Overflow {
   readonly room: string;
 }
 
+/** Aushang in einem Raum, z. B. „Wiederbesetzungssperre“ an einem unbesetzten Sachgebiet. */
+export interface Notice {
+  readonly room: string;
+  readonly text: string;
+}
+
 export interface TileRect {
   readonly x: number;
   readonly y: number;
@@ -99,16 +144,34 @@ export interface TileRect {
 }
 
 export interface BuildingLayout {
+  /** Rang, für den der Plan gilt (bestimmt den Grundriss). */
+  readonly rank: number;
   readonly rooms: readonly Room[];
+  /** Leere Rasterplätze im Grundriss (erst ab Rang 2): Leerstand drinnen, Freifläche draußen. */
+  readonly vacant: readonly Room[];
   readonly objects: readonly PlacedObject[];
   readonly overflow: readonly Overflow[];
+  readonly notices: readonly Notice[];
   /** Kachelbereich des Gebäudes inklusive Flure. */
   readonly building: TileRect;
-  /** Vorplatz neben dem Gebäude (Presse, Übertragungswagen). */
+  /** Vorplatz neben dem Gebäude (Presse, Übertragungswagen, Behördenschild). */
   readonly plaza: TileRect;
+  /** Weitere Außenflächen (Asphalt), die zum Bild gehören. */
+  readonly grounds: readonly TileRect[];
+  /** Referatsflur ab Rang 2 (mit Läufer), sonst null. */
+  readonly corridor: TileRect | null;
 }
 
 export type OwnedCounts = Readonly<Record<ChannelId, number>>;
+
+/** Was der Bebauungsplan über Rang und Organigramm wissen muss. */
+export interface LayoutContext {
+  readonly rank: number;
+  /** Sachgebiete in der Reihenfolge des Organigramms. */
+  readonly units: readonly { readonly code: string; readonly staffed: boolean }[];
+}
+
+const RANK1: LayoutContext = { rank: 1, units: [] };
 
 type Slot = readonly [x: number, y: number];
 
@@ -134,7 +197,35 @@ const PLAN: Readonly<Record<RoomKind, readonly Slot[]>> = {
   registratur: [[2, 2]],
   konferenzsaal: [[3, 2]],
   serverraum: [[2, 3]],
+  // Rang 2: Referatsflur vor dem Rang-1-Block, Kanalräume rechts daneben, Außengelände ganz rechts.
+  sachgebiet: [
+    [0, 4],
+    [1, 4],
+    [2, 4],
+    [3, 4],
+  ],
+  teekueche: [[4, 4]],
+  moderationsraum: [[4, 0]],
+  workshopraum: [[4, 1]],
+  broschuerenlager: [[4, 2]],
+  filmstudio: [[4, 3]],
+  parkplatz: [[5, 1]],
+  messegelaende: [[5, 2]],
+  leerstand: [],
+  freiflaeche: [],
 };
+
+/**
+ * Grundriss ab Rang 2: 5 × 5 Rasterplätze im Haus, dazu rechts die Außenspalte mit dem Vorplatz.
+ * Die Außenspalte beginnt eine Reihe weiter vorn: So ragt sie im Bild weder seitlich noch nach
+ * unten über das Haus hinaus, und der ganze Grundriss passt bei Zoom ½ ins Bild.
+ */
+const RANK2_INDOOR = 5;
+const RANK2_OUTDOOR: readonly Slot[] = [
+  [5, 1],
+  [5, 2],
+];
+const RANK2_PLAZA: Slot = [5, 3];
 
 /** Plätze im Raum (lokale Kacheln) je Objektart. */
 const Z4_STOVES: readonly Slot[] = [
@@ -172,6 +263,25 @@ const CONFERENCE_CHAIRS: readonly Slot[] = [
   [5, 5],
 ];
 const RACKS: readonly Slot[] = grid([1, 2, 3, 4, 5, 6], [2, 5]);
+// Rang 2
+const MOD_CHARTS: readonly Slot[] = grid([1, 2, 3, 4, 5, 6], [1, 2]);
+const STUHLKREIS: readonly Slot[] = [
+  [3, 4],
+  [4, 4],
+  [2, 5],
+  [5, 5],
+  [3, 6],
+  [4, 6],
+];
+const PINBOARDS: readonly Slot[] = grid([1, 2, 3, 4, 5, 6], [1, 4]);
+const PALLETS: readonly Slot[] = grid([1, 2, 3, 4, 5, 6], [1, 2, 4, 5]);
+const FILM_GEAR: readonly Slot[] = grid([1, 2, 3, 4, 5, 6], [4, 6]);
+const BOOTHS: readonly Slot[] = grid([0, 3, 6], [1, 5]);
+const LIMOS: readonly Slot[] = grid([1, 2, 3, 4, 5, 6], [1, 5]);
+const SG_DESKS: readonly Slot[] = [
+  [1, 1],
+  [4, 4],
+];
 
 /** Wie viele Einheiten je Raum sichtbar werden. */
 export const CAPACITY = {
@@ -185,22 +295,48 @@ export const CAPACITY = {
   reports: REPORTS.length,
   conferenceChairs: CONFERENCE_CHAIRS.length,
   racks: RACKS.length,
+  modCharts: MOD_CHARTS.length,
+  pinboards: PINBOARDS.length,
+  pallets: PALLETS.length,
+  filmGear: FILM_GEAR.length,
+  booths: BOOTHS.length,
+  limos: LIMOS.length,
 } as const;
 
 export const MAX_OFFICES = PLAN.buero.length;
 export const MAX_BOILER_ROOMS = PLAN.heizraum.length;
+/** Büros für Sachgebiete am Referatsflur (Leitungsspanne in Rang 2). */
+export const MAX_UNIT_OFFICES = PLAN.sachgebiet.length;
+/** Aushang an unbesetzten Sachgebieten (GDD 8.6). */
+export const VACANCY_NOTICE = 'Wiederbesetzungssperre';
+
+type SingleRoomKind =
+  | 'reisestelle'
+  | 'seminarraum'
+  | 'registratur'
+  | 'konferenzsaal'
+  | 'serverraum'
+  | 'moderationsraum'
+  | 'workshopraum'
+  | 'broschuerenlager'
+  | 'filmstudio'
+  | 'messegelaende'
+  | 'parkplatz';
 
 const SINGLE_ROOMS: Readonly<
-  Record<
-    'reisestelle' | 'seminarraum' | 'registratur' | 'konferenzsaal' | 'serverraum',
-    { channel: ChannelId; sign: string; name: string }
-  >
+  Record<SingleRoomKind, { channel: ChannelId; sign: string; name: string }>
 > = {
   reisestelle: { channel: 'dienstreise', sign: 'R 11', name: 'Reisestelle' },
   seminarraum: { channel: 'fortbildung', sign: 'S 12', name: 'Seminarraum' },
   registratur: { channel: 'gutachten', sign: 'A 13', name: 'Registratur (Gutachten)' },
   konferenzsaal: { channel: 'fachtagung', sign: 'SAAL', name: 'Konferenzsaal' },
   serverraum: { channel: 'lizenzen', sign: 'IT', name: 'Serverraum' },
+  moderationsraum: { channel: 'moderation', sign: 'M 21', name: 'Moderationsraum' },
+  workshopraum: { channel: 'workshop', sign: 'W 22', name: 'Workshopraum' },
+  broschuerenlager: { channel: 'broschuere', sign: 'L 23', name: 'Broschürenlager' },
+  filmstudio: { channel: 'imagefilm', sign: 'F 24', name: 'Filmstudio' },
+  messegelaende: { channel: 'messestand', sign: 'EXPO', name: 'Behörden-Expo' },
+  parkplatz: { channel: 'dienstwagen', sign: 'P', name: 'Fahrbereitschaft' },
 };
 
 function grid(xs: readonly number[], ys: readonly number[]): Slot[] {
@@ -218,29 +354,44 @@ function count(owned: OwnedCounts, id: ChannelId): number {
   return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
 }
 
-/** Berechnet Räume und Objekte aus den gekauften Einheiten. */
-export function computeLayout(owned: OwnedCounts): BuildingLayout {
+function makeRoom(kind: RoomKind, index: number, sign: string, name: string, slot: Slot): Room {
+  const [gx, gy] = slot;
+  const outdoor = OUTDOOR_KINDS.has(kind);
+  const placeholder = kind === 'leerstand' || kind === 'freiflaeche';
+  return {
+    id: placeholder ? `${kind}-${gx}-${gy}` : `${kind}-${index}`,
+    kind,
+    index,
+    sign,
+    name,
+    gx,
+    gy,
+    x: gx * ROOM_PITCH,
+    y: gy * ROOM_PITCH,
+    outerWallX: !outdoor && gy === 0,
+    outerWallY: !outdoor && gx === 0,
+    outdoor,
+  };
+}
+
+function byGrid(a: Room, b: Room): number {
+  return a.gy - b.gy || a.gx - b.gx;
+}
+
+/**
+ * Berechnet Räume und Objekte aus den gekauften Einheiten. Ohne `context` gilt Rang 1 ohne Organigramm.
+ */
+export function computeLayout(owned: OwnedCounts, context: LayoutContext = RANK1): BuildingLayout {
   const rooms: Room[] = [];
   const objects: PlacedObject[] = [];
   const overflow: Overflow[] = [];
+  const notices: Notice[] = [];
+  const rank = Math.max(1, Math.floor(context.rank) || 1);
 
   const addRoom = (kind: RoomKind, index: number, sign: string, name: string): Room => {
     const slot = PLAN[kind][index];
     if (!slot) throw new Error(`Kein Bauplatz für ${kind} ${index}`);
-    const [gx, gy] = slot;
-    const room: Room = {
-      id: `${kind}-${index}`,
-      kind,
-      index,
-      sign,
-      name,
-      gx,
-      gy,
-      x: gx * ROOM_PITCH,
-      y: gy * ROOM_PITCH,
-      outerWallX: gy === 0,
-      outerWallY: gx === 0,
-    };
+    const room = makeRoom(kind, index, sign, name, slot);
     rooms.push(room);
     return room;
   };
@@ -254,9 +405,11 @@ export function computeLayout(owned: OwnedCounts): BuildingLayout {
     w = 1,
     d = 1,
     variant = 0,
+    tag = '',
   ): void => {
+    const deko = `deko:${room.id}:${kind}${tag ? `:${tag}` : ''}`;
     objects.push({
-      id: unit >= 0 && channel ? `${channel}#${unit}` : `deko:${room.id}:${kind}`,
+      id: unit >= 0 && channel ? `${channel}#${unit}` : deko,
       kind,
       channel,
       unit,
@@ -349,10 +502,11 @@ export function computeLayout(owned: OwnedCounts): BuildingLayout {
 
   // Einzelräume der übrigen Kanäle: ein Raum mit fester Ausstattung und Plätzen je Einheit.
   const single = (
-    kind: keyof typeof SINGLE_ROOMS,
+    kind: SingleRoomKind,
     unitKind: ObjectKind,
     slots: readonly Slot[],
     furnish: (room: Room, channel: ChannelId) => void,
+    [w, d]: readonly [number, number] = [1, 1],
   ): void => {
     const { channel, sign, name } = SINGLE_ROOMS[kind];
     const n = count(owned, channel);
@@ -361,7 +515,7 @@ export function computeLayout(owned: OwnedCounts): BuildingLayout {
     furnish(room, channel);
     const visible = Math.min(n, slots.length);
     for (let i = 0; i < visible; i++) {
-      place(room, unitKind, channel, i, slots[i]!, 1, 1, variantOf(i, slots.length, 3));
+      place(room, unitKind, channel, i, slots[i]!, w, d, variantOf(i, slots.length, 3));
     }
     if (n > visible) overflow.push({ channel, count: n - visible, room: room.id });
   };
@@ -379,19 +533,120 @@ export function computeLayout(owned: OwnedCounts): BuildingLayout {
   });
   single('serverraum', 'rack', RACKS, () => undefined);
 
-  rooms.sort((a, b) => a.gy - b.gy || a.gx - b.gx);
+  // Rang 2: Kanalräume rechts vom Rang-1-Block und das Außengelände.
+  single('moderationsraum', 'modchart', MOD_CHARTS, (room, ch) =>
+    STUHLKREIS.forEach((slot, i) => place(room, 'chair', ch, -1, slot, 1, 1, i % 3, `${i}`)),
+  );
+  single('workshopraum', 'pinboard', PINBOARDS, (room, ch) =>
+    place(room, 'table', ch, -1, [2, 6], 4, 2),
+  );
+  single('broschuerenlager', 'pallet', PALLETS, (room, ch) =>
+    place(room, 'altpapier', ch, -1, [3, 7], 2, 1),
+  );
+  single('filmstudio', 'filmcam', FILM_GEAR, (room, ch) =>
+    place(room, 'greenscreen', ch, -1, [2, 1], 4, 1),
+  );
+  single('messegelaende', 'booth', BOOTHS, () => undefined, [2, 2]);
+  single('parkplatz', 'limo', LIMOS, () => undefined, [1, 2]);
 
-  const maxGx = Math.max(...rooms.map((r) => r.gx));
-  const maxGy = Math.max(...rooms.map((r) => r.gy));
-  const building: TileRect = {
-    x: 0,
-    y: 0,
-    w: (maxGx + 1) * ROOM_PITCH,
-    d: (maxGy + 1) * ROOM_PITCH,
+  // Organigramm (ab Rang 2): Jedes Sachgebiet bezieht ein Büro am Referatsflur, dazu die Teeküche.
+  if (rank >= 2) {
+    context.units.slice(0, MAX_UNIT_OFFICES).forEach((unit, i) => {
+      const room = addRoom('sachgebiet', i, unit.code, `Sachgebiet ${unit.code}`);
+      const kind: ObjectKind = unit.staffed ? 'desk' : 'emptydesk';
+      SG_DESKS.forEach((slot, j) =>
+        place(room, kind, null, -1, slot, 2, 2, variantOf(i * 2 + j, 5, 4), `${j}`),
+      );
+      place(room, 'cabinet', null, -1, [1, 5]);
+      if (!unit.staffed) notices.push({ room: room.id, text: VACANCY_NOTICE });
+    });
+
+    const tk = addRoom('teekueche', 0, 'TK', 'Teeküche');
+    place(tk, 'kitchen', null, -1, [1, 1], 3, 1);
+    place(tk, 'fridge', null, -1, [5, 1]);
+    place(tk, 'bistro', null, -1, [3, 4]);
+    place(tk, 'chair', null, -1, [2, 4], 1, 1, 0, 'a');
+    place(tk, 'chair', null, -1, [4, 4], 1, 1, 1, 'b');
+  }
+
+  rooms.sort(byGrid);
+
+  if (rank < 2) {
+    const maxGx = Math.max(...rooms.map((r) => r.gx));
+    const maxGy = Math.max(...rooms.map((r) => r.gy));
+    const building: TileRect = {
+      x: 0,
+      y: 0,
+      w: (maxGx + 1) * ROOM_PITCH,
+      d: (maxGy + 1) * ROOM_PITCH,
+    };
+    const plaza: TileRect = { x: building.w + 1, y: 1, w: 5, d: 6 };
+    return {
+      rank,
+      rooms,
+      vacant: [],
+      objects,
+      overflow,
+      notices,
+      building,
+      plaza,
+      grounds: [],
+      corridor: null,
+    };
+  }
+
+  // Ab Rang 2 steht der ganze Grundriss: Was noch nicht gebaut ist, bleibt Leerstand.
+  const taken = new Set(rooms.map((r) => `${r.gx},${r.gy}`));
+  const vacant: Room[] = [];
+  for (let gy = 0; gy < RANK2_INDOOR; gy++) {
+    for (let gx = 0; gx < RANK2_INDOOR; gx++) {
+      if (!taken.has(`${gx},${gy}`)) {
+        vacant.push(makeRoom('leerstand', 0, '', 'Leerstand', [gx, gy]));
+      }
+    }
+  }
+  for (const slot of RANK2_OUTDOOR) {
+    if (!taken.has(`${slot[0]},${slot[1]}`)) {
+      vacant.push(makeRoom('freiflaeche', 0, '', 'Freifläche', slot));
+    }
+  }
+  vacant.sort(byGrid);
+
+  const span = RANK2_INDOOR * ROOM_PITCH;
+  const building: TileRect = { x: 0, y: 0, w: span, d: span };
+  const plaza: TileRect = {
+    x: RANK2_PLAZA[0] * ROOM_PITCH,
+    y: RANK2_PLAZA[1] * ROOM_PITCH,
+    w: ROOM_PITCH,
+    d: ROOM_PITCH,
   };
-  const plaza: TileRect = { x: building.w + 1, y: 1, w: 5, d: 6 };
+  // Außenspalte rechts neben dem Haus: Parkplatz, Messegelände, Vorplatz.
+  const outdoorRows = RANK2_OUTDOOR.map(([, gy]) => gy);
+  const firstRow = Math.min(...outdoorRows, RANK2_PLAZA[1]);
+  const lastRow = Math.max(...outdoorRows, RANK2_PLAZA[1]);
+  const grounds: TileRect[] = [
+    {
+      x: span,
+      y: firstRow * ROOM_PITCH,
+      w: ROOM_PITCH,
+      d: (lastRow - firstRow + 1) * ROOM_PITCH,
+    },
+  ];
+  // Der Referatsflur verläuft zwischen dem Rang-1-Block und den Büros der Sachgebiete.
+  const corridor: TileRect = { x: 0, y: (RANK2_INDOOR - 1) * ROOM_PITCH - 1, w: span, d: 1 };
 
-  return { rooms, objects, overflow, building, plaza };
+  return {
+    rank,
+    rooms,
+    vacant,
+    objects,
+    overflow,
+    notices,
+    building,
+    plaza,
+    grounds,
+    corridor,
+  };
 }
 
 export interface ScreenRect {
@@ -401,9 +656,9 @@ export interface ScreenRect {
   readonly height: number;
 }
 
-/** Bildschirmrechteck (Weltpixel) von Gebäude und Vorplatz, inklusive Wandhöhe. */
+/** Bildschirmrechteck (Weltpixel) von Gebäude, Vorplatz und Außenflächen, inklusive Wandhöhe. */
 export function layoutScreenBounds(layout: BuildingLayout, margin = 8): ScreenRect {
-  const corners = [layout.building, layout.plaza].flatMap((r) => [
+  const corners = [layout.building, layout.plaza, ...layout.grounds].flatMap((r) => [
     isoToScreen(r.x, r.y),
     isoToScreen(r.x + r.w, r.y),
     isoToScreen(r.x, r.y + r.d),

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'preact/hooks';
 import {
   CHANNEL_BY_ID,
   channelsForRank,
@@ -9,7 +10,41 @@ import { formatMoney, formatNumber, formatRate } from '../core/format';
 import { canBuy, needsApproval } from '../core/simulation';
 import type { GameController } from '../game';
 
+/** So lange bleibt ein in der Szene angeklickter Kanal hervorgehoben. */
+const SELECTION_MS = 4000;
+
+/**
+ * In der Szene angeklickten Kanal in der Liste zeigen: Zeile ins Bild holen, nach ein paar Sekunden
+ * oder bei einem Klick woanders die Auswahl aufheben. Klicks in die Szene behandelt die Szene selbst.
+ */
+function useSelectedChannel(game: GameController, list: { current: HTMLElement | null }) {
+  const selected = game.selectedChannel.value;
+  useEffect(() => {
+    if (!selected) return;
+    const row = () => list.current?.querySelector<HTMLElement>(`[data-channel="${selected}"]`);
+    // Erst nach dem nächsten Frame: Mobil wird der Reiter „Kanäle“ eventuell gerade erst sichtbar.
+    const frame = requestAnimationFrame(() =>
+      row()?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }),
+    );
+    const timer = window.setTimeout(() => game.selectChannel(null), SELECTION_MS);
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest('canvas') || (target && row()?.contains(target))) return;
+      game.selectChannel(null);
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+      document.removeEventListener('pointerdown', onPointerDown, true);
+    };
+  }, [game, selected, list]);
+  return selected;
+}
+
 export function ChannelPanel({ game }: { game: GameController }) {
+  const list = useRef<HTMLUListElement>(null);
+  const selected = useSelectedChannel(game, list);
   return (
     <section
       aria-label="Ausgabenkanäle"
@@ -25,11 +60,11 @@ export function ChannelPanel({ game }: { game: GameController }) {
           <h2 class="font-display text-base uppercase">Ausgabenkanäle</h2>
           <span class="text-sm text-ink-blue">Umlaufmappe I</span>
         </div>
-        <ul class="space-y-2">
+        <ul ref={list} class="space-y-2">
           {channelsForRank(game.state.rank)
             .map((id) => CHANNEL_BY_ID[id])
             .map((c) => (
-              <ChannelRow key={c.id} game={game} def={c} />
+              <ChannelRow key={c.id} game={game} def={c} selected={c.id === selected} />
             ))}
         </ul>
       </div>
@@ -37,7 +72,15 @@ export function ChannelPanel({ game }: { game: GameController }) {
   );
 }
 
-function ChannelRow({ game, def }: { game: GameController; def: ChannelDef }) {
+function ChannelRow({
+  game,
+  def,
+  selected,
+}: {
+  game: GameController;
+  def: ChannelDef;
+  selected: boolean;
+}) {
   const s = game.state;
   const id = def.id as ChannelId;
   const owned = s.owned[id];
@@ -50,11 +93,14 @@ function ChannelRow({ game, def }: { game: GameController; def: ChannelDef }) {
 
   return (
     <li
-      class={`paper flex items-center justify-between gap-2 border-folder-green-dark p-2 ${
+      data-channel={id}
+      class={`paper relative flex scroll-my-3 items-center justify-between gap-2 border-folder-green-dark p-2 ${
         locked ? 'bg-folder-beige' : ''
-      }`}
+      } ${selected ? 'outline-4 outline-offset-0 outline-ember' : ''}`}
       title={def.flavor}
+      aria-current={selected ? 'true' : undefined}
     >
+      {selected && <SelectedMarker />}
       <div class="min-w-0">
         <div class="flex flex-wrap items-center gap-1">
           <span class="font-display text-base leading-5">{def.name}</span>
@@ -103,6 +149,27 @@ function ChannelRow({ game, def }: { game: GameController; def: ChannelDef }) {
         </button>
       )}
     </li>
+  );
+}
+
+/** Pixel-Pfeil links an der Zeile: Dieser Kanal wurde in der Szene angeklickt. */
+function SelectedMarker() {
+  return (
+    <>
+      <svg
+        class="absolute top-1/2 -left-3 h-3 w-2 -translate-y-1/2"
+        viewBox="0 0 4 6"
+        shape-rendering="crispEdges"
+        aria-hidden="true"
+      >
+        <rect x="0" y="0" width="2" height="6" fill="#2B2420" />
+        <rect x="2" y="1" width="1" height="4" fill="#2B2420" />
+        <rect x="3" y="2" width="1" height="2" fill="#2B2420" />
+        <rect x="1" y="1" width="1" height="4" fill="#FFCF3F" />
+        <rect x="2" y="2" width="1" height="2" fill="#FFCF3F" />
+      </svg>
+      <span class="sr-only">In der Szene ausgewählt.</span>
+    </>
   );
 }
 
