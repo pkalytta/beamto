@@ -54,3 +54,11 @@ describe('Wirtschaft', () => {
     });
   });
 });
+
+describe('Quote bei Gleitkomma-Drift', () => {
+  it('wertet einen Rest unter 1 € als 100 % und kürzt nicht', () => {
+    expect(quota(24_999.999999999894, 25_000)).toBe(1);
+    expect(nextBudget(25_000, 24_999.999999999894)).toBe(Math.round(24_999.999999999894 * 1.25));
+    expect(quota(24_998, 25_000)).toBeLessThan(1);
+  });
+});

@@ -83,7 +83,10 @@ export function filesRate(state: GameState): number {
 
 /** Mittelabflussquote = Abfluss ÷ Ansatz. */
 export function quota(spent: number, budget: number): number {
-  return budget > 0 ? spent / budget : 0;
+  if (budget <= 0) return 0;
+  // Ein Rest unter 1 € gilt als vollständig abgeflossen (Gleitkomma-Drift beim Aufsummieren vieler Ticks).
+  if (budget - spent < 1) return Math.max(spent / budget, 1);
+  return spent / budget;
 }
 
 /**
