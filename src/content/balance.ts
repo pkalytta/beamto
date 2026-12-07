@@ -159,3 +159,28 @@ export const ORDER_BONUS = {
 
 export const MONTHS_PER_YEAR = 12;
 export const YEAR_SECONDS = BALANCE.monthSeconds * MONTHS_PER_YEAR;
+
+/**
+ * Stellenplan (GDD 14, „Verschiedene Stellen“): Planstellen im Organigramm ab Rang 2. Die Planstellen selbst stehen
+ * in src/content/staffing.ts.
+ */
+export const STAFFING = {
+  /** Ab diesem Rang gibt es Planstellen; der Kanal „Bürosachbearbeitung (A6)“ gibt es nur darunter. */
+  minRank: 2,
+  /**
+   * Weiche Bremse des einfachen Dienstes: Ohne Hausmeisterei laufen Öfen und Papierkörbe (Kategorie „Büro &
+   * Beschaffung“) um diesen Anteil langsamer, ohne Poststelle entstehen so viel weniger Vorgänge, ohne Botendienst
+   * kosten Genehmigungen so viel mehr Vorgänge.
+   */
+  brake: 0.2,
+  /** Ausschreibung (Beamtenstelle): Bewerbungsfrist in Sekunden Spielzeit, bis die Stelle besetzt ist. */
+  advertSeconds: BALANCE.monthSeconds,
+  /** Tarifbeschäftigte (E-Gruppen): sofort besetzt, aber befristet auf so viele Sekunden Spielzeit. */
+  contractSeconds: BALANCE.monthSeconds * 12,
+  /** Zeichnungsbefugnis: Jede besetzte Stelle des gehobenen Dienstes senkt die Vorgänge je Genehmigung … */
+  signingDiscount: 0.03,
+  /** … höchstens um diesen Anteil. */
+  signingMax: 0.3,
+  /** Alte Spielstände ab Rang 2: So viele gekaufte Bürosachbearbeitungen ergeben eine besetzte Planstelle. */
+  unitsPerPost: 4,
+} as const;

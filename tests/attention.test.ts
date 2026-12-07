@@ -132,7 +132,8 @@ describe('Hinweis-Punkte: Modell', () => {
     s.cash = 1e12;
     expect(keys(s, 'organigramm')).toEqual([]);
     s.rank = 2;
-    expect(keys(s, 'organigramm')).toEqual([`org:frei:2:${s.org.nextId}`]);
+    // Dazu der Stellenplan: freie, bezahlbare Planstelle am eigenen Knoten.
+    expect(keys(s, 'organigramm')).toEqual([`org:frei:2:${s.org.nextId}`, 'org:stelle:2:0:0']);
     s.cash = 0;
     expect(keys(s, 'organigramm')).toEqual([]);
   });

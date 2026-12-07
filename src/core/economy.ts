@@ -12,6 +12,13 @@ import { rankDef } from '../content/ranks';
 import { isDecember } from './calendar';
 import { networkCategoryPrice, networkCategoryRate, seilschaftMultiplier } from './network';
 import { heritageMultiplier, orgBaseRate, orgFilesRate, responsibilityFactor } from './org';
+import {
+  approvalFactor,
+  staffBaseRate,
+  staffChannelFactor,
+  staffFilesFactor,
+  staffFilesRate,
+} from './staffing';
 import { projectsBaseRate, projectsSavingsBaseRate, projectsVisibleBaseRate } from './projectRates';
 import type { GameState } from './state';
 import { lobbyFilesFactor, lobbyPriceFactor, lobbyRateFactor } from './lobbyState';
@@ -52,6 +59,16 @@ export function nextPrice(state: GameState, id: ChannelId): number {
  */
 export function nextPurchaseFiles(state: GameState, id: ChannelId): number {
   return purchaseFiles(nextPrice(state, id), awardFilesFactor(state) / rankDef(state.rank).signing);
+}
+
+/**
+ * Vorgänge für die einmalige Genehmigung eines Kanals. Ab Rang 2 teurer ohne Botendienst (weiche Bremse) und
+ * günstiger mit Zeichnungsbefugnis im gehobenen Dienst (Stellenplan).
+ */
+export function approvalFiles(state: GameState, id: ChannelId): number {
+  const base = CHANNEL_BY_ID[id].approvalFiles ?? 0;
+  const factor = approvalFactor(state);
+  return factor === 1 ? base : Math.ceil(base * factor);
 }
 
 /** Euro je Klick auf „Geldschein verbrennen“. */
@@ -104,15 +121,16 @@ function baseChannelRate(state: GameState, id: ChannelId): number {
     channelRateFactor(state, id) *
     networkCategoryRate(state, def.category) *
     responsibilityFactor(state, def.category) *
+    staffChannelFactor(state, def.category) *
     lobbyRateFactor(state, id) *
     politicsChannelFactor(state, id) *
     globalMultiplier(state)
   );
 }
 
-/** Verbrennung des Organigramms in €/s (OEs und Leitungsaufwand, GDD 8.3). */
+/** Verbrennung des Organigramms in €/s (OEs, Leitungsaufwand und Planstellen, GDD 8.3). */
 export function orgRate(state: GameState): number {
-  const base = orgBaseRate(state);
+  const base = orgBaseRate(state) + staffBaseRate(state);
   return base > 0 ? base * globalMultiplier(state) : 0;
 }
 
@@ -178,8 +196,9 @@ export function filesRate(state: GameState): number {
     0,
   );
   return (
-    (BALANCE.baseFilesPerSecond + fromChannels + orgFilesRate(state)) *
+    (BALANCE.baseFilesPerSecond + fromChannels + orgFilesRate(state) + staffFilesRate(state)) *
     filesFactor(state) *
+    staffFilesFactor(state) *
     orderMultiplier(state) *
     lobbyFilesFactor(state) *
     politicsFilesFactor(state)

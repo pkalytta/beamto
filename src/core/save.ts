@@ -7,7 +7,9 @@ import { MAX_RANK } from '../content/ranks';
 import { TUTORIAL_STEP_COUNT } from '../content/tutorial';
 import { UPGRADE_IDS, type UpgradeId } from '../content/upgrades';
 import { scandalLevel } from './economy';
-import { createOrgState, reorganizeForRank, type OrgState, type OrgUnit } from './org';
+import { createOrgState, reorganizeForRank, type OrgState, type OrgUnit, type Post } from './org';
+import { POST_IDS, type PostId } from '../content/staffing';
+import { dropInvalidPosts, migrateSachbearbeitung } from './staffing';
 import { sanitizeLobby } from './lobbyState';
 import { sanitizeConsulting } from './consultingState';
 import { sanitizeNames } from './names';
@@ -431,6 +433,10 @@ function sanitizeState(raw: RawState): GameState {
   state.org = orgState(raw.org, state.rank);
   // Ab Rang 3 hängen Sachgebiete unter Referaten (repariert auch Stände ohne Referat Z 4).
   reorganizeForRank(state, false);
+  // Stellenplan: Planstellen müssen zu OE und Rang passen; alte Stände ab Rang 2 bringen ihre gekaufte
+  // Bürosachbearbeitung als besetzte Planstellen mit.
+  dropInvalidPosts(state);
+  migrateSachbearbeitung(state);
   state.headlines = sanitizeHeadlines(raw.headlines, state, base.headlines);
   if (state.headlines.filler.length === 0) refreshFiller(state);
   return state;
@@ -481,8 +487,39 @@ function orgState(value: unknown, rank: number): OrgState {
     if (u.type !== 'sachgebiet' || (u.parent != null && !referate.has(u.parent))) u.parent = null;
   }
   const maxId = units.reduce((m, u) => Math.max(m, u.id), 0);
-  const org = { units, nextId: Math.max(Math.floor(amount(value.nextId, 1)), maxId + 1) };
+  const org: OrgState = {
+    units,
+    nextId: Math.max(Math.floor(amount(value.nextId, 1)), maxId + 1),
+    posts: posts(value.posts),
+    hires: count(value.hires),
+    expiredContracts: count(value.expiredContracts),
+  };
   return rank >= ORG_UNIT_TYPES.referat.minRank ? org : withoutRank3Units(org);
+}
+
+const POST_ID_SET = new Set<string>(POST_IDS);
+
+/** Planstellen des Stellenplans (ob sie zu OE und Rang passen, prüft `dropInvalidPosts`). */
+function posts(value: unknown): Post[] {
+  if (!Array.isArray(value)) return [];
+  const out: Post[] = [];
+  for (const p of value) {
+    if (!isRecord(p) || typeof p.post !== 'string' || !POST_ID_SET.has(p.post)) continue;
+    const unit = Math.floor(amount(p.unit, NaN));
+    if (!Number.isFinite(unit)) continue;
+    const mode = p.mode === 'tarif' ? 'tarif' : 'beamte';
+    out.push({
+      unit,
+      post: p.post as PostId,
+      holder: typeof p.holder === 'string' ? p.holder.slice(0, 60) : 'N. N.',
+      mode,
+      from: moment(p.from),
+      until: mode === 'tarif' ? moment(p.until) : null,
+      chain: mode === 'tarif' ? Math.max(count(p.chain, 1), 1) : 0,
+      expired: p.expired === true,
+    });
+  }
+  return out;
 }
 
 /** Unter Rang 3 gibt es keine Referate und Arbeitsgruppen (z. B. manipulierter Spielstand). */

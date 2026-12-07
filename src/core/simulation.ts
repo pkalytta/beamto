@@ -1,6 +1,7 @@
 import { BALANCE, YEAR_SECONDS } from '../content/balance';
 import { CHANNEL_BY_ID, type ChannelId } from '../content/channels';
 import {
+  approvalFiles,
   budgetCalculation,
   burnRate,
   capacityRate,
@@ -26,6 +27,7 @@ import { closeYearPolitics, startYearPolitics, tickPolitics } from './politics';
 import { politicsWaivesApproval, purchaseBlocked } from './politicsEffects';
 import { tickProjects } from './projects';
 import { tickConsulting } from './consulting';
+import { tickStaffing } from './staffing';
 
 /*
  * Alle Funktionen hier und in events.ts/scandal.ts verändern den übergebenen Zustand direkt.
@@ -58,6 +60,7 @@ export function advance(state: GameState, seconds: number, options: AdvanceOptio
   updateLobby(state, dt, { offline });
   tickProjects(state, dt, offline);
   tickConsulting(state, dt, offline);
+  tickStaffing(state);
 
   const before = state.playTime;
   state.elapsedInYear += dt;
@@ -174,9 +177,13 @@ export type BuyResult =
   /** Haushaltssperre oder vorläufige Haushaltsführung (GDD 2.3). */
   | 'frozen';
 
-/** Ist der Kanal im aktuellen Rang verfügbar? */
+/**
+ * Ist der Kanal im aktuellen Rang verfügbar? Die Bürosachbearbeitung gibt es nur in Rang 1, danach ersetzt sie
+ * der Stellenplan im Organigramm.
+ */
 export function channelUnlocked(state: GameState, id: ChannelId): boolean {
-  return (CHANNEL_BY_ID[id].minRank ?? 1) <= state.rank;
+  const def = CHANNEL_BY_ID[id];
+  return (def.minRank ?? 1) <= state.rank && state.rank <= (def.maxRank ?? Infinity);
 }
 
 export function needsApproval(state: GameState, id: ChannelId): boolean {
@@ -215,7 +222,7 @@ export type ApproveResult = 'ok' | 'not-needed' | 'locked' | 'not-enough-files';
 
 /** Erteilt die Genehmigung für einen Kanal gegen Vorgänge. */
 export function approveChannel(state: GameState, id: ChannelId): ApproveResult {
-  const cost = CHANNEL_BY_ID[id].approvalFiles ?? 0;
+  const cost = approvalFiles(state, id);
   if (cost <= 0 || state.approved[id]) return 'not-needed';
   if (!channelUnlocked(state, id)) return 'locked';
   if (state.files < cost) return 'not-enough-files';

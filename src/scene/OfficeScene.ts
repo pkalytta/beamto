@@ -1,3 +1,4 @@
+import { sceneOwned } from '../core/staffing';
 import Phaser from 'phaser';
 import { CHANNEL_IDS, type ChannelId } from '../content/channels';
 import { isDecember } from '../core/calendar';
@@ -291,7 +292,9 @@ export class OfficeScene extends Phaser.Scene {
   /* ------------------------------------------------------------ Layout */
 
   private syncLayout(force: boolean): void {
-    const { owned, rank, org } = this.game_.state;
+    const { rank, org } = this.game_.state;
+    // Ab Rang 2 sitzen die Planstellen des mittleren Dienstes an den Büro-Schreibtischen (Stellenplan).
+    const owned = sceneOwned(this.game_.state);
     const units = org.units.map((u) => ({
       code: u.code,
       staffed: u.staffed,

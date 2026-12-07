@@ -1103,7 +1103,7 @@ Nachtragshaushalt, Jubiläumsbeschaffung.
     Ansprechpersonen der Beratungshäuser einheitlich (Dr. Ferdinand Folie, Dr. Clarissa Zielbild …). In der Szene
     zeigen Figuren und Schreibtische beim Antippen ein Namensschild mit Name, Funktion und Spruch, erneutes Antippen
     wechselt den Spruch (`src/scene/nameTexts.ts`, `src/scene/nameplates.ts`). Tests in `tests/names.test.ts`.
-- [ ] **Verschiedene Stellen (Besoldungsgruppen A3, A6, A9, A13 … und B):** Personal nicht nur als ein Kanal
+- [x] **Verschiedene Stellen (Besoldungsgruppen A3, A6, A9, A13 … und B):** Personal nicht nur als ein Kanal
   „Bürosachbearbeitung (A6)“, sondern als Stellenplan mit Laufbahnen:
   - **Einfacher Dienst (A3–A5):** Botendienst, Poststelle, Hausmeisterei: billig, wenig Abfluss, aber Voraussetzung
     für anderes (ohne Botendienst kein Umlauf, ohne Hausmeister keine Öfen?).
@@ -1126,6 +1126,31 @@ Nachtragshaushalt, Jubiläumsbeschaffung.
     „Bürosachbearbeitung (A6)“, Rang 1 bleibt wie heute. Der **einfache Dienst** ist eine **weiche Bremse**, keine
     Sperre: ohne Hausmeisterei laufen Öfen langsamer, ohne Botendienst dauern Genehmigungen länger. Umsetzung nach
     dem Entwurf zu Rang 4 (Stellenplan und Rang 4 hängen zusammen).
+  - **Umgesetzt (Stellenplan für Rang 2 und 3):** Planstellen in `src/content/staffing.ts`, Konstanten in `STAFFING`
+    (`src/content/balance.ts`), Logik in `src/core/staffing.ts`, Zustand in `state.org.posts` (mit `hires`,
+    `expiredContracts`, Sanitizer in `src/core/save.ts`). Am eigenen Knoten: Hausmeisterei A4, Botendienst A3,
+    Poststelle A5, dazu in Rang 2 Geschäftszimmer A7 und Referent:in für Grundsatzfragen A13, ab Rang 3 Vorzimmer A9,
+    Leitung Stabsstelle Strategie B3 (3 Mio. €, 3.000 €/s) und Beauftragte:r für Beauftragte B2 (1,5 Mio. €,
+    1.500 €/s). Je Sachgebiet A6 und A8 (Sachbearbeitung, 0,15 bzw. 0,2 Vorgänge/s, ab 3.000 €) und A11
+    (Zeichnungsbefugnis), je Referat A12, A13, A14; Preis und Besoldung wachsen mit der Stufe wie die Sachgebiete
+    (×4). Der Kanal `sachbearbeitung` hat `maxRank: 1` (Rang 1 unverändert, ab Rang 2 weder kaufbar noch angezeigt).
+    **Weiche Bremse** −20 %: ohne Hausmeisterei Kategorie Büro & Beschaffung (Öfen, Papierkörbe) langsamer, ohne
+    Poststelle weniger Vorgänge, ohne Botendienst Genehmigungen +20 % Vorgänge. Zeichnungsbefugnis: −3 % je
+    besetzter Stelle des gehobenen Dienstes (höchstens −30 %). **Besetzen:** Ausschreibung (Preis sofort, besetzt
+    nach einem Monat Bewerbungsfrist, bleibt bis zur Beförderung) oder befristet nach Tarif (E-Gruppe, sofort, läuft
+    nach einem Jahr aus; dieselbe Person erneut befristet = Kettenbefristung mit Meldung ab dem 3. Vertrag).
+    **Stellenbesetzungssperre** während der Haushaltssperre (nur befristet). Beförderung: Stellenplan wird neu
+    ausgeschrieben, mit „Vetternwirtschaft“ bleiben besetzte Beamtenstellen. **Migration:** alte Stände ab Rang 2
+    leiten je 4 gekaufte Bürosachbearbeitungen in eine besetzte Stelle des mittleren Dienstes über (Rest:
+    Personalüberhang). Namen der Inhaber:innen aus dem Generator (Namensraum `stelle`). UI im ORGA-PLAN
+    (`src/ui/OrgPlan.tsx`, `src/ui/orgPlanModel.ts`): Zeilen mit Besoldungsgruppe, Inhaber:in, Wirkung,
+    „ausschreiben“/„befristet“, kompakt als Leiste aus Besoldungsgruppen, mobil als Blatt von unten; Hinweis-Punkt
+    „Planstelle frei und bezahlbar“; Dienstanweisung Abschnitt 16a und Umlaufzettel (`src/content/staffingHelp.ts`).
+    Szene: Besetzte Stellen des mittleren Dienstes sitzen an den Büro-Schreibtischen (`sceneOwned`, einzige
+    Änderung in `src/scene/OfficeScene.ts`). Bot besetzt alle Planstellen (`scripts/sim/bot.ts`), Balancing in
+    `docs/BALANCING.md` Abschnitt 16, Tests in `tests/staffing.test.ts`. **Noch offen:** Stellenhebung zum
+    Jahresende, Zulagen, Altersabgänge, politische Beamtin, Kleidung/Pflanze je Laufbahn in der Szene, Namen der
+    Schreibtisch-Figuren passend zu den Inhaber:innen.
 - [x] **Hintergrund-Isometrie:** Die Szene hört am Gebäude- bzw. Vorplatzrand auf. Drumherum eine Umgebung im selben
   Pixel-Stil: Bäume und Hecken, Zaun mit Pförtnerhäuschen, Straße mit Bushaltestelle und parkenden Autos, Fahrradständer,
   Laternen, Nachbargebäude (andere erfundene Bundesämter), Fahnenmasten ohne Hoheitszeichen.

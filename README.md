@@ -38,6 +38,11 @@ in Betrieb. Ränge 4 bis 6 folgen.
   Sachgebieten (das alte Referat Z 4 wird eines davon) und befristete Arbeitsgruppen, die sich zum Jahreswechsel
   auflösen. Nach jeder Beförderung bleibt die Struktur,
   aber die Stellen sind unbesetzt („Stelle ausschreiben“).
+- **Stellenplan mit Laufbahnen** ab Rang 2 (ersetzt den Kanal „Bürosachbearbeitung (A6)“): Planstellen im
+  Organigramm vom einfachen Dienst (Hausmeisterei, Botendienst, Poststelle als weiche Bremse) über Sachbearbeitung
+  (A6, A8), Zeichnungsbefugnis (A11, A12) und Referent:innen (A13, A14) bis zu B-Stellen ab Rang 3 (Stabsstelle,
+  Beauftragte für Beauftragte). Ausschreiben dauert einen Monat, befristet nach Tarif geht sofort, läuft aber nach
+  einem Jahr aus (Kettenbefristung). In der Haushaltssperre gilt die Stellenbesetzungssperre.
 - **Wahljahre & Haushaltsereignisse:** Alle vier Jahre Wahlabend mit Hochrechnung; eine von sechs erfundenen Parteien
   (oder die Große Koalition) übernimmt die Hausleitung und bringt per Koalitionsvertrag Vor- und Nachteile. Zum
   Jahresbeginn kommt das **Haushaltsrundschreiben**: vorläufige Haushaltsführung, Nachtragshaushalt, Schuldenbremse,

@@ -1,3 +1,4 @@
+import { staffCount } from './staffing';
 import { BALANCE, OFFLINE, SPECIAL_FUNDS, YEAR_SECONDS } from '../content/balance';
 import { announce } from './headlines';
 import { random } from './rng';
@@ -103,7 +104,7 @@ export function applyOffline(state: GameState, awaySeconds: number): OfflineRepo
     spent: state.spentThisYear - spentBefore,
     files: state.files - filesBefore,
     yearEnded: wasRunning && state.yearEnd !== null,
-    unreachable: gameSeconds > 0 ? rollUnreachable(state, state.owned.sachbearbeitung) : 0,
+    unreachable: gameSeconds > 0 ? rollUnreachable(state, staffCount(state)) : 0,
   };
 }
 

@@ -21,6 +21,8 @@ import { PHASE_PILOT } from '../content/projects';
 import { awaitingVendor, projectDef } from '../core/projectRates';
 import { availableProjects } from '../core/projects';
 import { needsApproval } from '../core/simulation';
+import { approvalFiles } from '../core/economy';
+import { openPostsAffordable } from '../core/staffing';
 import type { GameState } from '../core/state';
 import { canBuyUpgrade } from '../core/upgrades';
 import { jubileeOffers } from './politicsView';
@@ -96,7 +98,7 @@ export function attentionItems(state: GameState): AttentionItem[] {
   for (const id of channelsForRank(state.rank)) {
     const def = CHANNEL_BY_ID[id];
     add('kanaele', `kanal:${id}`, `Neuer Kanal: ${def.name}`, id);
-    if (open && needsApproval(state, id) && state.files >= (def.approvalFiles ?? 0)) {
+    if (open && needsApproval(state, id) && state.files >= approvalFiles(state, id)) {
       add(
         'kanaele',
         `kanal:genehmigung:${id}:${state.rank}`,
@@ -187,6 +189,16 @@ export function attentionItems(state: GameState): AttentionItem[] {
     }
     if (state.org.units.some((u) => canRestaff(state, u.id) === 'ok')) {
       add('organigramm', `org:vakant:${state.rank}`, 'Unbesetzte Stelle ausschreibbar');
+    }
+    // Stellenplan: freie Planstelle bezahlbar. Neu auffällig erst, wenn neue Planstellen dazukommen (neue oder
+    // wiederbesetzte OE) oder eine Befristung ausläuft, nicht nach jeder Einstellung.
+    if (openPostsAffordable(state)) {
+      const units = state.org.units.filter((u) => u.staffed).length;
+      add(
+        'organigramm',
+        `org:stelle:${state.rank}:${units}:${state.org.expiredContracts}`,
+        'Planstelle frei und bezahlbar',
+      );
     }
   }
 

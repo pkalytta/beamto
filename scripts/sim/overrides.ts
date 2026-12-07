@@ -1,7 +1,7 @@
 /**
  * „Was wäre, wenn“: überschreibt Balancing-Konstanten nur im laufenden Prozess der Simulation.
  * src/ bleibt unverändert. Beispiel: `SCANDAL.gainPerSecond=0.006`, `CHANNEL.papierkorb.basePrice=80` oder
- * `RANKS.2.startBudget=60000000` (Rang 3, Index ab 0).
+ * `RANKS.2.startBudget=60000000` (Rang 3, Index ab 0) oder `POST.sb-a6.files=0.1` (Planstelle).
  */
 import * as balance from '../../src/content/balance';
 import { CHANNEL_BY_ID, type ChannelId } from '../../src/content/channels';
@@ -12,6 +12,7 @@ import { BOT_CONSULTING } from './consultingBot';
 import * as politics from '../../src/content/politics';
 import { ORG, ORG_UNIT_TYPES } from '../../src/content/org';
 import { RANKS } from '../../src/content/ranks';
+import { POST_BY_ID } from '../../src/content/staffing';
 
 type Table = Record<string, unknown>;
 
@@ -32,6 +33,9 @@ const TABLES: Record<string, Table> = {
   BUDGET_FREEZE: politics.BUDGET_FREEZE,
   ORG,
   ORG_UNIT_TYPES,
+  STAFFING: balance.STAFFING,
+  // Planstellen nach Id, z. B. POST.sb-a6.files
+  POST: POST_BY_ID as unknown as Table,
   // Ränge nach Index (0 = Rang 1), z. B. RANKS.2.startBudget
   RANKS: RANKS as unknown as Table,
 };

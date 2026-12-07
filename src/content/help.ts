@@ -17,11 +17,14 @@ import {
   ORDER_BONUS,
   SCANDAL,
   SPECIAL_FUNDS,
+  STAFFING,
   YEAR_SECONDS,
 } from './balance';
+import { POST_BY_ID } from './staffing';
 import { CHANNELS, type ChannelDef, type Visibility } from './channels';
 import { LOBBY_HELP_CHAPTER, LOBBY_HINT } from './lobbyHelp';
 import { CONSULTING_HELP_CHAPTER, CONSULTING_HINT } from './consultingHelp';
+import { STAFFING_HELP_CHAPTER, STAFFING_HINT } from './staffingHelp';
 import { NETWORK_NODES } from './network';
 import { BAU_PROJECT_CHAPTER, IT_PROJECT_CHAPTER, PROJECT_HINT_TEXT } from './projectHelp';
 import { ORG, ORG_UNIT_TYPES, OWN_UNIT, RESPONSIBILITIES } from './org';
@@ -68,6 +71,7 @@ export type HelpChapterId =
   | 'befoerderung'
   | 'netzwerk'
   | 'organigramm'
+  | 'stellenplan'
   | 'itprojekte'
   | 'bauprojekte'
   | 'glossar'
@@ -135,9 +139,10 @@ const VISIBILITY: Readonly<Record<Visibility, string>> = { 1: 'niedrig', 2: 'mit
 function channelFact(c: ChannelDef): HelpFact {
   const approval = c.approvalFiles ? ` · Genehmigung ${num(c.approvalFiles)} V.` : '';
   const files = c.filesPerUnit ? ` · +${formatRate(c.filesPerUnit, 'V./s')}` : '';
+  const only = c.maxRank ? ` · nur bis Rang ${num(c.maxRank)}` : '';
   return {
     label: c.name,
-    value: `${money(c.basePrice)} · ${formatRate(c.ratePerUnit)} · ${VISIBILITY[c.visibility]}${files}${approval}`,
+    value: `${money(c.basePrice)} · ${formatRate(c.ratePerUnit)} · ${VISIBILITY[c.visibility]}${files}${approval}${only}`,
   };
 }
 
@@ -314,7 +319,7 @@ export const HELP_CHAPTERS: readonly HelpChapter[] = [
       {
         title: 'Woher Vorgänge kommen',
         text: [
-          `Sie selbst erzeugen ${formatRate(BALANCE.baseFilesPerSecond, 'Vorgänge/s')}. Jede Bürosachbearbeitung bringt ${formatRate(ALL_CHANNELS.find((c) => c.id === 'sachbearbeitung')?.filesPerUnit ?? 0, 'Vorgänge/s')} dazu, Sachgebiete im Organigramm ${formatRate(SACHGEBIET.files, 'Vorgänge/s')}. Anträge wie „Formulare mit Durchschlag“ vervielfachen das.`,
+          `Sie selbst erzeugen ${formatRate(BALANCE.baseFilesPerSecond, 'Vorgänge/s')}. In Rang 1 bringt jede Bürosachbearbeitung ${formatRate(ALL_CHANNELS.find((c) => c.id === 'sachbearbeitung')?.filesPerUnit ?? 0, 'Vorgänge/s')} dazu; ab Rang ${STAFFING.minRank} ersetzt sie der Stellenplan (Sachbearbeitung ab ${formatRate(POST_BY_ID['sb-a6'].files, 'Vorgänge/s')} je Planstelle), Sachgebiete im Organigramm bringen ${formatRate(SACHGEBIET.files, 'Vorgänge/s')}. Anträge wie „Formulare mit Durchschlag“ vervielfachen das.`,
         ],
       },
       {
@@ -343,6 +348,7 @@ export const HELP_CHAPTERS: readonly HelpChapter[] = [
         title: 'Genehmigung',
         text: [
           'Große Kanäle brauchen vor dem ersten Kauf eine einmalige Genehmigung in Vorgängen. Sie gilt bis zur Beförderung.',
+          `Ab Rang ${STAFFING.minRank} kostet eine Genehmigung ohne Botendienst ${pct(STAFFING.brake)} mehr, jede Zeichnungsbefugnis im gehobenen Dienst spart ${pct(STAFFING.signingDiscount)} (höchstens ${pct(STAFFING.signingMax)}).`,
         ],
         facts: ALL_CHANNELS.filter((c) => (c.approvalFiles ?? 0) > 0).map((c) => ({
           label: c.name,
@@ -777,6 +783,7 @@ export const HELP_CHAPTERS: readonly HelpChapter[] = [
           ]
         : [{ label: 'Organigramm', value: `ab Rang ${SACHGEBIET.minRank}` }],
   },
+  STAFFING_HELP_CHAPTER,
   IT_PROJECT_CHAPTER,
   BAU_PROJECT_CHAPTER,
   CONSULTING_HELP_CHAPTER,
@@ -925,7 +932,8 @@ export type HintId =
   | 'lobby'
   | 'wahl'
   | 'projekte'
-  | 'beratung';
+  | 'beratung'
+  | 'stellenplan';
 
 export interface HintDef {
   readonly id: HintId;
@@ -953,7 +961,7 @@ export const HINTS: Readonly<Record<HintId, HintDef>> = {
   rang2: {
     id: 'rang2',
     title: `Ernannt: ${rank2.title}, ${rank2.grade}`,
-    text: `Sie verwalten jetzt ${rank2.area}. Neu: ${num(ALL_CHANNELS.filter((c) => c.minRank === rank2.rank).length)} weitere Kanäle und das Organigramm mit Sachgebieten. Anträge und Genehmigungen müssen neu gestellt werden. Die Beurteilung beginnt bei null; „übertrifft“ gibt es ab ${money(rank2.appraisal[0])}.`,
+    text: `Sie verwalten jetzt ${rank2.area}. Neu: ${num(ALL_CHANNELS.filter((c) => c.minRank === rank2.rank).length)} weitere Kanäle und das Organigramm mit Sachgebieten und Planstellen (statt Bürosachbearbeitung). Anträge und Genehmigungen müssen neu gestellt werden. Die Beurteilung beginnt bei null; „übertrifft“ gibt es ab ${money(rank2.appraisal[0])}.`,
     chapter: 'organigramm',
   },
   rang3: {
@@ -983,6 +991,7 @@ export const HINTS: Readonly<Record<HintId, HintDef>> = {
     chapter: 'itprojekte',
   },
   beratung: CONSULTING_HINT,
+  stellenplan: STAFFING_HINT,
 };
 
 export const HINT_IDS: readonly HintId[] = Object.keys(HINTS) as HintId[];

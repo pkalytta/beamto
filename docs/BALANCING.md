@@ -738,3 +738,49 @@ Abweichungen im Jahr der Beförderung selbst (active 2037: Median-Quote 84 % →
 
 Software-Rendering ohne GPU ist der schlechteste Fall. Die neuen Animationen (Kranhaken, Mischmaschine, Keller,
 Grundschleifen der Rang-3-Objekte) ruhen außerhalb des Bildausschnitts. Das p95 ist dadurch sogar besser als in Rang 2.
+
+## 16. Stellenplan mit Laufbahnen (07.12.2026)
+
+Ab Rang 2 ersetzt der Stellenplan im Organigramm den Kanal „Bürosachbearbeitung (A6)“ (`maxRank: 1`). Die Bots
+besetzen jede freie Planstelle, sobald sie in die Kasse passt: erst den Inneren Dienst am eigenen Knoten (löst die
+weiche Bremse), dann die Stellen der OEs der Reihe nach, als Beamtenstelle per Ausschreibung, während der
+Stellenbesetzungssperre (Haushaltssperre) befristet nach Tarif. Ausgelaufene Befristungen besetzen sie neu.
+
+`npm run sim -- --seeds 5 --years 14 --summary` (Median), vorher → nachher:
+
+| Strategie | Rang 2 ab | Rang 3 ab | Rang 2, Jahr 1 (100 % am, Sperre) | Ansatz Rang 2, Jahr 2 bis 5 | Rang 3, Jahr 1 bis 4 |
+|---|---|---|---|---|---|
+| active | 2032 → 2032 | 2037 → 2037 | 20.07. → 20.07., 235 → 238 s | 1,99 / 5,84 / 12,86 / 23,45 Mio. € → 2,41 / 7,07 / 19,27 / 32,84 Mio. € | 264 Mio. € / 632 Mio. € / 2,46 / 4,83 Mrd. € → 264 Mio. € / 1,32 / 1,84 / 5,39 Mrd. € |
+| greedy | 2034 → 2034 | – → – (Seed 5: 2040) | 31.07. → 15.04., 307 → 516 s | 1,35 / 2,05 / 5,67 / 10,23 Mio. € → 1,35 / 2,05 / 6,35 / 13,31 Mio. € | – |
+| idle | 2037 → 2037 | – | 10.12. → 12.07., 47 → 347 s | 1,27 / 1,32 / 0,95 Mio. € → 1,27 / 2,42 / 1,53 Mio. € | – |
+
+Je Seed sind alle Beförderungsjahre gleich geblieben; einzig greedy Seed 5 erreicht Rang 3 jetzt 2040 (vorher nicht
+innerhalb von 14 Jahren). **Rang 1 ist Ziffer für Ziffer gleich:** alle 115 Rang-1-Zeilen der Einzelläufe
+(`npm run sim -- --seeds 5 --years 14`) sind identisch.
+
+**Vorgänge/s zum Jahresende** (Median, eigene Auswertung mit `runCampaign`), vorher → nachher:
+
+| Strategie | Rang 2, Jahr 1 bis 4 | Rang 3, Jahr 1 bis 4 |
+|---|---|---|
+| active | 10,7 / 17,8 / 21,9 / 25,1 → 14,8 / 20,0 / 23,6 / 27,2 | 105 / 139 / 141 / 168 → 127 / 136 / 152 / 162 |
+| greedy | 3,2 / 10,0 / 15,7 / 23,3 → 4,3 / 13,2 / 17,8 / 25,4 | – |
+| idle | 2,0 / 2,7 / 3,0 / 3,5 → 2,9 / 3,8 / 4,2 / 4,8 | – |
+
+In Rang 2 entstehen durchgehend mehr Vorgänge als mit der Bürosachbearbeitung. Die zwei Rang-3-Jahre mit 2 bis
+4 % weniger liegen an anderen Kaufverläufen (Lobby-Angebote, Anträge), nicht am Stellenplan: Allein die Planstellen
+eines voll ausgebauten Rang 3 bringen rund 8 Vorgänge/s, die alte Bürosachbearbeitung (rund 60 Einheiten) 3.
+
+- **Vorgänge je Stelle:** Mit 0,2 bzw. 0,25 Vorgängen/s je Sachbearbeitung lag Rang 2 schon im ersten Jahr beim
+  Dreifachen der alten Bürosachbearbeitung, die Ansätze liefen davon (active Rang 2, Jahr 2: 5,6 statt 2,2 Tsd. €/s).
+  Mit 0,15 / 0,2 (Geschäftszimmer 0,15, Zeichnungsbefugnis 0,05) bringt ein voll besetztes Rang-2-Organigramm
+  rund 1,85 Vorgänge/s aus Planstellen, so viel wie 37 alte Einheiten.
+- **Zeichnungsbefugnis −3 % je Stelle, höchstens −30 %:** Mit −5 % (höchstens −40 %) sparten die Bots in Rang 2
+  fast die Hälfte aller Genehmigungen; das beschleunigte den Ausbau spürbar. −3 % ist ein Bonus, kein Hebel.
+- **Weiche Bremse −20 %:** Die drei Stellen kosten zusammen 6.000 €; die Bots lösen sie in den ersten Sekunden. Für
+  Spieler:innen ist sie nach der Beförderung die erste Aufgabe im Organigramm, keine Sperre.
+- **Früher 100 % im ersten Rang-2-Jahr:** Stellen kosten einmalig und verbrennen danach Besoldung, der Startansatz
+  von 750.000 € ist deshalb früher weg (mehr Sekunden Haushaltssperre). Die Beförderung hängt am Abfluss im Rang und
+  bleibt gleich; der Startansatz bleibt unverändert.
+- **Rang 3:** Größere Ansätze im 2. Jahr (1,32 statt 0,63 Mrd. €), danach wieder ähnlich, Quote ab Jahr 3 wie
+  vorher an der Wand (91 bis 100 %, active Jahr 4 64 %). Die B-Stellen (3 und 1,5 Mio. €) sind am Anfang von
+  Rang 3 sofort bezahlbar und bringen zusammen 4.500 €/s, im Vergleich zu den Kanälen (bis 225.000 €/s) wenig.
