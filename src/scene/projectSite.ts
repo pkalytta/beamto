@@ -202,6 +202,8 @@ export class ProjectSite {
   private objects: Phaser.GameObjects.GameObject[] = [];
   private readonly texts = new Map<string, Phaser.GameObjects.Text>();
   private labelScale = 0;
+  /** Racks der IT-Projekte (Kachelecke, Störung), für die Scheine im Lüftungsschlitz (ambient.ts). */
+  racks: readonly { readonly x: number; readonly y: number; readonly halted: boolean }[] = [];
 
   constructor(private readonly scene: Phaser.Scene) {}
 
@@ -269,6 +271,10 @@ export class ProjectSite {
   private rebuild(site: ProjectSiteLayout, summary: SiteSummary): void {
     this.clear();
     const scene = this.scene;
+    this.racks = site.racks.flatMap((spot, i) => {
+      const p = summary.it[i];
+      return p ? [{ x: spot.x, y: spot.y, halted: p.halted }] : [];
+    });
 
     site.racks.forEach((spot, i) => {
       const p = summary.it[i];

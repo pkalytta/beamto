@@ -164,11 +164,11 @@ export class OfficeScene extends Phaser.Scene {
     this.syncVisuals(false);
     this.updateSmoke(delta);
     this.updateNotes(delta);
-    this.ambient.update(delta, this.visuals, this.game_.state.owned);
     this.updateFlashes(delta);
     this.syncSelection();
     this.syncLabelScale(false);
     this.site.update(this.game_.state);
+    this.ambient.update(delta, this.visuals, this.game_.state.owned, this.site.racks);
   }
 
   /* ------------------------------------------------------------ Layout */

@@ -122,6 +122,13 @@ interface Entry {
   removed: boolean;
 }
 
+/** Rack eines IT-Projekts (projectSite.ts): kein Kanal-Objekt, verbrennt aber genauso. */
+export interface ProjectRack {
+  readonly x: number;
+  readonly y: number;
+  readonly halted: boolean;
+}
+
 interface FigureView {
   readonly place: FigurePlacement;
   readonly sprite: Phaser.GameObjects.Sprite;
@@ -135,6 +142,8 @@ export class AmbientController {
   private readonly figures = new Map<string, FigureView>();
   /** Sichtbare Einheiten je Kanal (für den Kanal-Faktor). */
   private readonly units = new Map<ChannelId, number>();
+  /** Nächstes Ereignis je Projekt-Rack, Schlüssel = Kachelposition. */
+  private readonly projectRacks = new Map<string, number>();
   private owned: Readonly<Partial<Record<ChannelId, number>>> = {};
   private vis: AmbientVisuals = { accident: null, big: false, scandal: 0, flowing: false };
   private readonly arc: Phaser.GameObjects.Particles.ParticleEmitter;
@@ -331,6 +340,7 @@ export class AmbientController {
     delta: number,
     vis: AmbientVisuals,
     owned: Readonly<Partial<Record<ChannelId, number>>>,
+    racks: readonly ProjectRack[] = [],
   ): void {
     this.owned = owned;
     if (vis.accident !== this.vis.accident || vis.big !== this.vis.big) {
@@ -358,6 +368,32 @@ export class AmbientController {
       this.fire(e);
     }
     for (const f of this.figures.values()) this.duckFigure(f, delta, press);
+    this.updateProjectRacks(delta, racks, view);
+  }
+
+  /** IT-Projekte: auch ihre Racks schlucken Scheine, außer bei Störung. */
+  private updateProjectRacks(
+    delta: number,
+    racks: readonly ProjectRack[],
+    view: Phaser.Geom.Rectangle,
+  ): void {
+    if (racks.length === 0) {
+      this.projectRacks.clear();
+      return;
+    }
+    const base = (INTERVAL.rack ?? 4000) / (this.vis.big ? 2 : 1);
+    for (const r of racks) {
+      const k = `${r.x},${r.y}`;
+      const next = (this.projectRacks.get(k) ?? Math.random() * base) - delta;
+      if (next > 0) {
+        this.projectRacks.set(k, next);
+        continue;
+      }
+      this.projectRacks.set(k, base * (0.6 + Math.random() * 0.8));
+      const home = isoToScreen(r.x, r.y);
+      if (r.halted || !this.vis.flowing || !this.inView(home, view)) continue;
+      this.noteIntoRack(r.x, r.y);
+    }
   }
 
   private interval(e: Entry): number {
@@ -593,19 +629,8 @@ export class AmbientController {
         return this.gesture(obj.room, 0.2);
       case 'bistro':
         return this.puff('steam', this.at(e, 0.44, 0.46, 16), 1);
-      case 'rack': {
-        // Ein Schein verschwindet im Lüftungsschlitz
-        const z = [9, 17, 25][Phaser.Math.Between(0, 2)]!;
-        const to = this.at(e, 0.62, 0.8, z);
-        const from = this.at(e, 0.62, 1.5, z + 6);
-        this.send(this.arc, 'note', from, {
-          dx: to.x - from.x,
-          dy: to.y - from.y,
-          ms: 520,
-          flags: FADE_IN | FADE_OUT,
-        });
-        return;
-      }
+      case 'rack':
+        return this.noteIntoRack(obj.x, obj.y);
       case 'modchart':
         return this.fillOrDrop(e, MOD_CARDS, MOD_SLOTS, 0.4, (i) => cardFrame(modCardColor(v, i)));
       case 'pinboard':
@@ -627,6 +652,24 @@ export class AmbientController {
         return this.bunny(e);
       default:
     }
+  }
+
+  /** Ein Schein verschwindet im Lüftungsschlitz eines Racks (Kachelecke x, y). */
+  private noteIntoRack(x: number, y: number): void {
+    const z = [9, 17, 25][Phaser.Math.Between(0, 2)]!;
+    const to = isoToScreen(x + 0.62, y + 0.8, z);
+    const from = isoToScreen(x + 0.62, y + 1.5, z + 6);
+    this.send(
+      this.arc,
+      'note',
+      { x: Math.round(from.x), y: Math.round(from.y) },
+      {
+        dx: Math.round(to.x - from.x),
+        dy: Math.round(to.y - from.y),
+        ms: 520,
+        flags: FADE_IN | FADE_OUT,
+      },
+    );
   }
 
   /** Stempel knallt, ein Vorgang steigt auf (daher kommen die Vorgänge). */
