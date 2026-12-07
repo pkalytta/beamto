@@ -565,6 +565,9 @@ Externe:r weiter und verkauft dem BAMA Gutachten (ein neuer Spielmodus, nur als 
 - Schwellen (Abfluss im Rang): Rang 1 300.000 € / 1,2 Mio. €, Rang 2 15 Mio. € / 60 Mio. €.
 - Seilschaften: `floor( sqrt(Abfluss im Rang / 100.000 €) )`, also etwa 3 bis 4 nach Rang 1.
 - Startansatz: Rang 1 40.000 €, Rang 2 750.000 €.
+- Rang 4 bis 6 (noch gesperrt, Zahlen seit 07.12.2026 nach [ENTWURF-RANG4.md](ENTWURF-RANG4.md)): Start 5 Mrd. €,
+  100 Mrd. €, 2 Bio. €; Schwellen 60 / 240 Mrd. €, 1,2 / 5 Bio. €, 25 / 100 Bio. €. Rang 4 wird nach Variante A
+  (Gebäudeflügel) gebaut, nach dem Stellenplan.
 - Zurückgesetzt werden Kanäle, Genehmigungen, Anträge, Skandal und laufende Ereignisse. Es bleiben Verdienstorden,
   Personalakte, Netzwerk-Baum und das Organigramm (unbesetzt, siehe 8.6).
 - Spielbar sind vorerst Rang 1 bis 3 (M11). In Rang 3 zeigt die Beurteilung schon den Weg zu Rang 4, die
