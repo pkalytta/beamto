@@ -382,7 +382,8 @@ export class OfficeScene extends Phaser.Scene {
   /**
    * Öfen und Papierkörbe verbrennen beim Antippen sofort einen Schein (und wählen ihren Kanal aus).
    * Alle anderen Kanal-Objekte wählen beim Loslassen ihren Kanal aus, damit man die Kamera auch
-   * auf ihnen ziehen kann. Die Schreibtische der Sachgebiete öffnen das Organigramm.
+   * auf ihnen ziehen kann. Die Schreibtische der Sachgebiete zeigen erst das Namensschild und öffnen beim
+   * zweiten Tipp das Organigramm.
    */
   private makeClickable(view: ObjectView): void {
     const { obj, sprite } = view;
@@ -413,8 +414,12 @@ export class OfficeScene extends Phaser.Scene {
     sprite.on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, (pointer: Phaser.Input.Pointer) => {
       if (pointer.button !== 0 || this.drag?.active || this.pinch) return;
       this.ambient.trigger(obj.id);
-      if (unitOffice) this.game_.openOrgPlan();
-      else this.select(view, true);
+      if (!unitOffice) this.select(view, true);
+      // Erst das Namensschild (nameplates.ts), beim zweiten Tipp das Organigramm. Dieser Handler läuft vor dem
+      // des Namensschilds und sieht deshalb noch den Stand vor dem Tipp.
+      else if (!this.nameplates.hasDeskTag(obj) || this.nameplates.isTagShowing(obj.id)) {
+        this.game_.openOrgPlan();
+      }
     });
   }
 

@@ -4,7 +4,9 @@
  *  - Figuren und Schreibtische: Antippen zeigt ein kurzes Namensschild mit Name, Funktion und Spruch.
  *    Erneutes Antippen wechselt den Spruch; nach ein paar Sekunden oder beim Tipp ins Leere verschwindet es.
  *  - Türschilder: Unter dem Kürzel steht der Langname, sobald man nah genug heranzoomt (ab Zoom 3) oder das
- *    Schild antippt.
+ *    Schild antippt. Das Schild selbst ist nicht interaktiv (Objekte darunter haben Vorrang); der Tipp wird über
+ *    den Szenen-Tipp ins Leere erkannt.
+ *  - Sachgebiets-Schreibtische: erster Tipp zeigt das Namensschild, zweiter Tipp öffnet das Organigramm.
  *
  * Alles als PixelLabel (Pixelschrift), skaliert wie die übrigen Schilder (labelScaleFor). Die Texte kommen aus
  * nameTexts.ts. OfficeScene meldet nur neue Schilder, Objekte und Figuren an und ruft `update` auf.
@@ -73,11 +75,15 @@ export class Nameplates {
   ) {
     this.ctx = nameContext(game.state);
     this.ctxKey = nameContextKey(this.ctx);
-    // Tipp ins Leere räumt das Namensschild ab.
+    // Tipp ins Leere: Türschild unter dem Zeiger zeigt seinen Langnamen, sonst verschwindet das Namensschild.
+    // Türschilder sind bewusst nicht interaktiv, damit sie keine Taps auf Objekte darunter abfangen.
     scene.input.on(
       Phaser.Input.Events.POINTER_UP,
       (pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
-        if (over.length === 0 && isTap(pointer)) this.hideTag();
+        if (over.length > 0 || !isTap(pointer)) return;
+        const door = this.doorAt(pointer.worldX, pointer.worldY);
+        if (door) this.toggleDoor(door);
+        else this.hideTag();
       },
     );
   }
@@ -87,13 +93,6 @@ export class Nameplates {
     const door: Door = { roomId: room.id, sign, long: null, until: 0 };
     this.doors.set(room.id, door);
     this.rooms.set(room.id, room);
-    sign.setInteractive({ useHandCursor: true });
-    sign.on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, (pointer: Phaser.Input.Pointer) => {
-      if (!isTap(pointer)) return;
-      const now = this.scene.time.now;
-      door.until = door.until > now ? 0 : now + SHOW_MS;
-      this.syncDoor(door);
-    });
     this.syncDoor(door);
     sign.once(Phaser.GameObjects.Events.DESTROY, () => {
       door.long?.destroy();
@@ -122,6 +121,30 @@ export class Nameplates {
       if (!isTap(pointer)) return;
       this.showTag(place.id, sprite, (tap) => figureTag(place, this.ctx, tap));
     });
+  }
+
+  /** Zeigt gerade das Namensschild zu diesem Objekt? (Sachgebiets-Schreibtische: zweiter Tipp öffnet das Organigramm.) */
+  isTagShowing(key: string): boolean {
+    return this.tag !== null && this.tag.key === key && this.tag.until > this.scene.time.now;
+  }
+
+  /** Bekäme dieser Schreibtisch beim Antippen ein Namensschild (sitzt dort jemand)? */
+  hasDeskTag(obj: PlacedObject): boolean {
+    const room = this.rooms.get(obj.room);
+    return hasNameTag(obj.kind) && room !== undefined && deskTag(obj, room, this.ctx, 0) !== null;
+  }
+
+  private doorAt(x: number, y: number): Door | null {
+    for (const door of this.doors.values()) {
+      if (door.sign.visible && door.sign.getBounds().contains(x, y)) return door;
+    }
+    return null;
+  }
+
+  private toggleDoor(door: Door): void {
+    const now = this.scene.time.now;
+    door.until = door.until > now ? 0 : now + SHOW_MS;
+    this.syncDoor(door);
   }
 
   /** Pro Frame: Zoom, Spielstand (Namen, OEs), Umbauten und Ablaufzeiten nachführen. */

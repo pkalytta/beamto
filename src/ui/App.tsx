@@ -102,6 +102,8 @@ function ScenePanel({ game }: { game: GameController }) {
   useEffect(() => {
     if (!host.current) return;
     const phaser = createPhaserGame(host.current, game);
+    // Für Tests im Dev-Server: window.phaser (Szene über phaser.scene.getScene(...)).
+    if (import.meta.env.DEV) Object.assign(window, { phaser });
     return () => phaser.destroy(true);
   }, [game]);
 
