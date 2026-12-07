@@ -1,9 +1,13 @@
 import { ORDER_IDS, type OrderId } from '../content/achievements';
 import { BALANCE, YEAR_SECONDS } from '../content/balance';
-import { CHANNEL_IDS, type ChannelId } from '../content/channels';
+import { CHANNEL_IDS, type ChannelCategory, type ChannelId } from '../content/channels';
+import { NETWORK_IDS, type NetworkNodeId } from '../content/network';
+import { RESPONSIBILITIES } from '../content/org';
+import { MAX_RANK } from '../content/ranks';
 import { TUTORIAL_STEP_COUNT } from '../content/tutorial';
 import { UPGRADE_IDS, type UpgradeId } from '../content/upgrades';
 import { scandalLevel } from './economy';
+import { createOrgState, type OrgState, type OrgUnit } from './org';
 import {
   HEADLINE_MEMORY,
   reachedMilestones,
@@ -15,6 +19,7 @@ import {
   createInitialState,
   type FileNote,
   type GameState,
+  type PromotionRecord,
   type Stats,
   type TutorialState,
   type YearEndReport,
@@ -399,10 +404,75 @@ function sanitizeState(raw: RawState): GameState {
     stats: stats(raw.stats, base.stats, clicks),
     orders: orders(raw.orders),
     tutorial: tutorial(raw.tutorial),
+    rank: clamp(Math.floor(amount(raw.rank, base.rank, 1)), 1, MAX_RANK),
+    // Ältere Spielstände kennen nur Rang 1: Der gesamte Abfluss zählt dann zur Beurteilung.
+    rankSpent: amount(raw.rankSpent, amount(raw.lifetimeSpent, base.lifetimeSpent)),
+    seilschaften: count(raw.seilschaften, base.seilschaften),
+    seilschaftenEarned: count(raw.seilschaftenEarned, base.seilschaftenEarned),
+    network: networkRecord(raw.network),
+    org: orgState(raw.org),
+    promotions: promotions(raw.promotions),
   };
   state.headlines = sanitizeHeadlines(raw.headlines, state, base.headlines);
   if (state.headlines.filler.length === 0) refreshFiller(state);
   return state;
+}
+
+function networkRecord(value: unknown): Partial<Record<NetworkNodeId, boolean>> {
+  const out: Partial<Record<NetworkNodeId, boolean>> = {};
+  if (!isRecord(value)) return out;
+  for (const id of NETWORK_IDS) if (value[id] === true) out[id] = true;
+  return out;
+}
+
+const CATEGORIES = new Set<string>(Object.keys(RESPONSIBILITIES));
+
+function orgState(value: unknown): OrgState {
+  const base = createOrgState();
+  if (!isRecord(value) || !Array.isArray(value.units)) return base;
+  const units: OrgUnit[] = [];
+  const seen = new Set<number>();
+  for (const u of value.units) {
+    if (!isRecord(u) || u.type !== 'sachgebiet') continue;
+    const id = Math.floor(amount(u.id, NaN));
+    if (!Number.isFinite(id) || id < 1 || seen.has(id)) continue;
+    seen.add(id);
+    units.push({
+      id,
+      type: 'sachgebiet',
+      code: typeof u.code === 'string' ? u.code.slice(0, 40) : `SG ${id}`,
+      lead: typeof u.lead === 'string' ? u.lead.slice(0, 60) : 'N. N.',
+      responsibility:
+        typeof u.responsibility === 'string' && CATEGORIES.has(u.responsibility)
+          ? (u.responsibility as ChannelCategory)
+          : null,
+      staffed: u.staffed === true,
+      rank: clamp(Math.floor(amount(u.rank, 2)), 1, MAX_RANK),
+    });
+  }
+  const maxId = units.reduce((m, u) => Math.max(m, u.id), 0);
+  return { units, nextId: Math.max(Math.floor(amount(value.nextId, 1)), maxId + 1) };
+}
+
+function promotions(value: unknown): PromotionRecord[] {
+  if (!Array.isArray(value)) return [];
+  const out: PromotionRecord[] = [];
+  for (const p of value) {
+    if (!isRecord(p)) continue;
+    const year = Math.floor(amount(p.year, NaN));
+    const fromRank = Math.floor(amount(p.fromRank, NaN));
+    const toRank = Math.floor(amount(p.toRank, NaN));
+    if (![year, fromRank, toRank].every(Number.isFinite)) continue;
+    out.push({
+      year,
+      fromRank: clamp(fromRank, 1, MAX_RANK),
+      toRank: clamp(toRank, 1, MAX_RANK),
+      appraisal: clamp(Math.floor(amount(p.appraisal, 1)), 0, 2),
+      rankSpent: amount(p.rankSpent, 0),
+      seilschaften: count(p.seilschaften),
+    });
+  }
+  return out;
 }
 
 /**

@@ -6,10 +6,13 @@ import { AUDIT, BALANCE } from '../../src/content/balance';
 import { CHANNEL_IDS, type ChannelId } from '../../src/content/channels';
 import { isDecember } from '../../src/core/calendar';
 import { capacityRate, nextBudget, quota } from '../../src/core/economy';
+import { appraisal, promote } from '../../src/core/career';
 import { advance, startNextYear } from '../../src/core/simulation';
 import { createInitialState, type GameState, type YearEndReport } from '../../src/core/state';
 import {
+  botAfterPromotion,
   botTick,
+  botWantsPromotion,
   createBot,
   type BotActions,
   type BotConfig,
@@ -53,6 +56,14 @@ export interface YearRow {
   /** Bis zum Jahresende bewilligte Anträge (insgesamt, nicht nur in diesem Jahr). */
   readonly upgrades: number;
   readonly nextBudget: number;
+  /** Dienstrang in diesem Jahr. */
+  readonly rank: number;
+  /** Beurteilungsstufe am Jahresende (0 bis 2). */
+  readonly appraisal: number;
+  /** Zum Jahresende befördert? */
+  readonly promoted: boolean;
+  /** Besetzte Organisationseinheiten am Jahresende. */
+  readonly orgUnits: number;
 }
 
 export interface CampaignOptions {
@@ -175,8 +186,15 @@ export function runCampaign(options: CampaignOptions): YearRow[] {
       owned: { ...state.owned },
       upgrades: Object.values(state.upgrades).filter(Boolean).length,
       nextBudget: end.nextBudget,
+      rank: state.rank,
+      appraisal: appraisal(state),
+      promoted: botWantsPromotion(bot, state),
+      orgUnits: state.org.units.filter((u) => u.staffed).length,
     });
-    startNextYear(state);
+    if (botWantsPromotion(bot, state)) {
+      promote(state);
+      botAfterPromotion(bot, state);
+    } else startNextYear(state);
     applyYearChangeRules(state, rules);
   }
   return rows;

@@ -19,6 +19,7 @@ import { isGraubuch, resetYearStats, trackDecember, yearRecord } from './history
 import { refund, spend } from './ledger';
 import { addScandal, scandalForClick, updateScandal } from './scandal';
 import { addNote, type GameState, type YearEndReport } from './state';
+import { networkCarryOver } from './network';
 
 /*
  * Alle Funktionen hier und in events.ts/scandal.ts verändern den übergebenen Zustand direkt.
@@ -106,8 +107,10 @@ export function startNextYear(state: GameState): void {
   const report = state.yearEnd;
   if (!report) return;
   state.year = report.year + 1;
-  state.budget = report.nextBudget;
-  state.cash = report.nextBudget;
+  // Netzwerk „Ausgabereste übertragen“: ein Teil des Rests verfällt nicht.
+  const carry = Math.round(Math.max(report.rest, 0) * networkCarryOver(state));
+  state.budget = report.nextBudget + carry;
+  state.cash = report.nextBudget + carry;
   state.spentThisYear = 0;
   state.files = Math.min(state.files, BALANCE.filesCarryCap);
   state.elapsedInYear = 0;
@@ -132,7 +135,12 @@ export function clickBurn(state: GameState): number {
 }
 
 export type BuyResult =
-  'ok' | 'not-approved' | 'too-expensive' | 'not-enough-files' | 'year-closed';
+  'ok' | 'locked' | 'not-approved' | 'too-expensive' | 'not-enough-files' | 'year-closed';
+
+/** Ist der Kanal im aktuellen Rang verfügbar? */
+export function channelUnlocked(state: GameState, id: ChannelId): boolean {
+  return (CHANNEL_BY_ID[id].minRank ?? 1) <= state.rank;
+}
 
 export function needsApproval(state: GameState, id: ChannelId): boolean {
   return (CHANNEL_BY_ID[id].approvalFiles ?? 0) > 0 && !state.approved[id];
@@ -140,6 +148,7 @@ export function needsApproval(state: GameState, id: ChannelId): boolean {
 
 export function canBuy(state: GameState, id: ChannelId): BuyResult {
   if (state.yearEnd) return 'year-closed';
+  if (!channelUnlocked(state, id)) return 'locked';
   if (needsApproval(state, id)) return 'not-approved';
   const price = nextPrice(state, id);
   if (price > state.cash) return 'too-expensive';
@@ -159,12 +168,13 @@ export function buyChannel(state: GameState, id: ChannelId): BuyResult {
   return 'ok';
 }
 
-export type ApproveResult = 'ok' | 'not-needed' | 'not-enough-files';
+export type ApproveResult = 'ok' | 'not-needed' | 'locked' | 'not-enough-files';
 
 /** Erteilt die Genehmigung für einen Kanal gegen Vorgänge. */
 export function approveChannel(state: GameState, id: ChannelId): ApproveResult {
   const cost = CHANNEL_BY_ID[id].approvalFiles ?? 0;
   if (cost <= 0 || state.approved[id]) return 'not-needed';
+  if (!channelUnlocked(state, id)) return 'locked';
   if (state.files < cost) return 'not-enough-files';
   state.files -= cost;
   state.approved[id] = true;

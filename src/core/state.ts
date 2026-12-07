@@ -1,8 +1,10 @@
 import type { OrderId } from '../content/achievements';
 import { BALANCE } from '../content/balance';
 import { CHANNEL_IDS, type ChannelId } from '../content/channels';
+import type { NetworkNodeId } from '../content/network';
 import { UPGRADE_IDS, type UpgradeId } from '../content/upgrades';
 import { createHeadlineState, refreshFiller, type HeadlineState } from './headlines';
+import { createOrgState, type OrgState } from './org';
 
 export { pushNews } from './headlines';
 
@@ -76,6 +78,20 @@ export interface TutorialState {
   skipped: boolean;
   /** Die Erklärung zur Mittelabflussquote wurde abgezeichnet. */
   quotaSeen: boolean;
+}
+
+/** Eintrag „Beurteilungen“ in der Personalakte: eine Beförderung. */
+export interface PromotionRecord {
+  /** Haushaltsjahr, zu dessen Ende befördert wurde. */
+  readonly year: number;
+  readonly fromRank: number;
+  readonly toRank: number;
+  /** Beurteilungsstufe zum Zeitpunkt der Beförderung (1 = übertrifft, 2 = herausragend). */
+  readonly appraisal: number;
+  /** Mittelabfluss im alten Rang. */
+  readonly rankSpent: number;
+  /** Erhaltene Seilschaften. */
+  readonly seilschaften: number;
 }
 
 /** Laufende Rechnungshof-Prüfung. */
@@ -167,6 +183,21 @@ export interface GameState {
   /** Verliehene Verdienstorden: Id → Haushaltsjahr der Verleihung. */
   orders: Partial<Record<OrderId, number>>;
   tutorial: TutorialState;
+
+  /** Dienstrang 1 (Referent:in) bis 6 (Staatssekretär:in), GDD 7. */
+  rank: number;
+  /** Mittelabfluss im aktuellen Rang: Grundlage der dienstlichen Beurteilung. */
+  rankSpent: number;
+  /** Verfügbare Seilschaften (Prestige-Währung). */
+  seilschaften: number;
+  /** Je erhaltene Seilschaften (für den passiven Bonus). */
+  seilschaftenEarned: number;
+  /** Freigeschaltete Knoten im Netzwerk-Baum. */
+  network: Partial<Record<NetworkNodeId, boolean>>;
+  /** Organigramm: angehängte Organisationseinheiten (GDD 8). */
+  org: OrgState;
+  /** Personalakte: Beurteilungen und Beförderungen, älteste zuerst. */
+  promotions: PromotionRecord[];
 }
 
 function recordOf<T>(value: T): Record<ChannelId, T> {
@@ -216,6 +247,13 @@ export function createInitialState(seed = 1): GameState {
     stats: createStats(),
     orders: {},
     tutorial: { step: 0, open: true, skipped: false, quotaSeen: false },
+    rank: 1,
+    rankSpent: 0,
+    seilschaften: 0,
+    seilschaftenEarned: 0,
+    network: {},
+    org: createOrgState(),
+    promotions: [],
   };
   refreshFiller(state);
   return state;

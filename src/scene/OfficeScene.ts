@@ -589,4 +589,10 @@ const OVERFLOW_NAMES: Readonly<Record<ChannelId, string>> = {
   gutachten: 'Gutachten',
   fachtagung: 'Gäste',
   lizenzen: 'Racks',
+  moderation: 'Flipcharts',
+  workshop: 'Pinnwände',
+  broschuere: 'Paletten',
+  imagefilm: 'Drohnen',
+  messestand: 'Stände',
+  dienstwagen: 'Wagen',
 };

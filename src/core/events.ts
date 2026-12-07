@@ -7,6 +7,7 @@ import { grantFunds, spend } from './ledger';
 import { chance, pick, random } from './rng';
 import { addScandal } from './scandal';
 import type { GameState } from './state';
+import { networkAuditFactor } from './network';
 
 /*
  * Zufallsereignisse (GDD 5 und 6): Rechnungshof-Prüfung, Effizienz-Unfälle, Fördermittelbescheid.
@@ -65,7 +66,11 @@ function spawnEvents(state: GameState, dt: number): void {
     !state.audit &&
     !state.postponedAudit &&
     state.playTime >= state.auditCooldownUntil &&
-    chance(state, AUDIT.chancePerSecond * (1 + AUDIT.scandalFactor * state.scandal), dt)
+    chance(
+      state,
+      AUDIT.chancePerSecond * (1 + AUDIT.scandalFactor * state.scandal) * networkAuditFactor(state),
+      dt,
+    )
   ) {
     const target = pickAuditTarget(state);
     if (target) startAudit(state, target);

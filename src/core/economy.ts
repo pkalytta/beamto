@@ -1,6 +1,8 @@
 import { ACCIDENT, BALANCE, GRANT, ORDER_BONUS, SCANDAL, YEAR_SECONDS } from '../content/balance';
 import { CHANNEL_BY_ID, CHANNEL_IDS, type ChannelDef, type ChannelId } from '../content/channels';
 import { isDecember } from './calendar';
+import { networkCategoryPrice, networkCategoryRate, seilschaftMultiplier } from './network';
+import { heritageMultiplier, orgBaseRate, orgFilesRate, responsibilityFactor } from './org';
 import type { GameState } from './state';
 import {
   awardFilesFactor,
@@ -17,7 +19,12 @@ export function channelPrice(def: ChannelDef, owned: number, factor = 1): number
 }
 
 export function nextPrice(state: GameState, id: ChannelId): number {
-  return channelPrice(CHANNEL_BY_ID[id], state.owned[id], priceFactor(state, id));
+  const def = CHANNEL_BY_ID[id];
+  return channelPrice(
+    def,
+    state.owned[id],
+    priceFactor(state, id) * networkCategoryPrice(state, def.category),
+  );
 }
 
 /** Vorgänge für den Kauf der nächsten Einheit (Vergabevermerk, ggf. durch Upgrades gesenkt). */
@@ -50,10 +57,15 @@ export function orderMultiplier(state: GameState): number {
   return 1 + ORDER_BONUS.ratePerOrder * Object.keys(state.orders).length;
 }
 
-/** Multiplikator auf alle Kanäle: Dezemberfieber, Presse, U-Ausschuss, Mittelabfluss-Rausch, Orden. */
+/** Dauerhafte Boni aus der Laufbahn: Orden, Seilschaften, „Erbhof“ erhaltener OEs. */
+export function careerMultiplier(state: GameState): number {
+  return orderMultiplier(state) * seilschaftMultiplier(state) * heritageMultiplier(state);
+}
+
+/** Multiplikator auf alle Kanäle: Dezemberfieber, Presse, U-Ausschuss, Mittelabfluss-Rausch, Laufbahn. */
 export function globalMultiplier(state: GameState): number {
   let m = isDecember(state.elapsedInYear) ? BALANCE.decemberMultiplier + decemberBonus(state) : 1;
-  m *= orderMultiplier(state);
+  m *= careerMultiplier(state);
   const level = scandalLevel(state);
   m *= level === 3 ? SCANDAL.inquiryMultiplier : SCANDAL.levelMultipliers[level];
   if (isRushActive(state)) m *= GRANT.rushMultiplier;
@@ -62,12 +74,22 @@ export function globalMultiplier(state: GameState): number {
 
 /** Rate eines Kanals ohne Rücksicht auf Unfälle (Grundlage für Verbrennung und Einsparung). */
 function baseChannelRate(state: GameState, id: ChannelId): number {
+  if (state.owned[id] === 0) return 0;
+  const def = CHANNEL_BY_ID[id];
   return (
     state.owned[id] *
-    CHANNEL_BY_ID[id].ratePerUnit *
+    def.ratePerUnit *
     channelRateFactor(state, id) *
+    networkCategoryRate(state, def.category) *
+    responsibilityFactor(state, def.category) *
     globalMultiplier(state)
   );
+}
+
+/** Verbrennung des Organigramms in €/s (OEs und Leitungsaufwand, GDD 8.3). */
+export function orgRate(state: GameState): number {
+  const base = orgBaseRate(state);
+  return base > 0 ? base * globalMultiplier(state) : 0;
 }
 
 /** Verbrennungsrate eines Kanals in €/s. Ein Kanal mit Effizienz-Unfall verbrennt nichts. */
@@ -78,7 +100,7 @@ export function channelRate(state: GameState, id: ChannelId): number {
 
 /** Gesamte Verbrennungsrate in €/s, die die Kanäle anstreben (ohne Rücksicht auf die Kasse). */
 export function burnRate(state: GameState): number {
-  return CHANNEL_IDS.reduce((sum, id) => sum + channelRate(state, id), 0);
+  return CHANNEL_IDS.reduce((sum, id) => sum + channelRate(state, id), orgRate(state));
 }
 
 /** Einsparung durch einen Effizienz-Unfall in €/s. Das Geld fließt in die Kasse zurück. */
@@ -107,7 +129,8 @@ export function visibleRate(state: GameState): number {
   return CHANNEL_IDS.reduce(
     (sum, id) =>
       sum + channelRate(state, id) * SCANDAL.visibilityWeight[CHANNEL_BY_ID[id].visibility],
-    0,
+    // Verwaltung im Organigramm fällt kaum auf.
+    orgRate(state) * SCANDAL.visibilityWeight[1],
   );
 }
 
@@ -122,7 +145,11 @@ export function filesRate(state: GameState): number {
     (sum, id) => sum + state.owned[id] * (CHANNEL_BY_ID[id].filesPerUnit ?? 0),
     0,
   );
-  return (BALANCE.baseFilesPerSecond + fromChannels) * filesFactor(state) * orderMultiplier(state);
+  return (
+    (BALANCE.baseFilesPerSecond + fromChannels + orgFilesRate(state)) *
+    filesFactor(state) *
+    orderMultiplier(state)
+  );
 }
 
 /** Mittelabflussquote = Abfluss ÷ Ansatz. */

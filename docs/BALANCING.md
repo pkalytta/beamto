@@ -474,3 +474,24 @@ Unfälle. Rügen kürzen danach wie bisher um je 5 %.
   wodurch die Grundrate im Jahr um das Zwei- bis Dreifache wächst. Die Bedarfsanmeldung schaut nur auf das Vorjahr.
   Ansätze für später: Mittelfreigabe in Quartalstranchen (Kasse wird quartalsweise gefüllt) oder Sondermittel, die
   sich an der Grundrate statt am Ansatz bemessen.
+
+## 10. Beförderung und Rang 2 (07.12.2026)
+
+Die Bots nehmen die Beförderung bei „herausragend“ an. Danach stecken sie alle Seilschaften in die billigsten
+verfügbaren Netzwerk-Knoten. Sachgebiete kaufen sie vor den Kanälen, sobald sie in die Kasse passen: greedy und active
+mit der Zuständigkeit der Kategorie mit der höchsten Kanal-Grundrate, idle ohne. Unbesetzte Stellen besetzen sie
+sofort wieder. Neue Spalten in der Jahrestabelle: Rang (↑ = Beförderung zum Jahresende), Beurteilung,
+besetzte OEs.
+
+`npm run sim -- --seeds 5 --years 14` (Median):
+
+| Strategie | Beförderung nach | Rang 2, Jahr 1–3 | Rang 2 danach |
+|---|---|---|---|
+| active | 5 Jahren (≈ 1 h) | 100 % am 08.07., 25.09., 10.11. | Wand ab Jahr 4 (96 %, 99 %, 100 %, 68 %) |
+| greedy | 8 Jahren | 100 % am 16.08., 26.06., 06.08. | ab Jahr 5 unter 100 % |
+| idle | 10 Jahren | 97 %, 77 %, 100 % | schwankt um 95 % |
+
+- Startansatz Rang 2: Mit 250.000 € waren die ersten Jahre zu leicht (Sperre 250 bis 500 s). Mit 750.000 € liegt er
+  etwas über dem letzten Rang-1-Ansatz des aktiven Bots.
+- Schwellen Rang 2 (15 Mio. € / 60 Mio. €): active erreicht „übertrifft“ im 4. Jahr, „herausragend“ im 6. bis 7. Jahr.
+  Bis Rang 3 spielbar ist, ist das nur Anzeige.

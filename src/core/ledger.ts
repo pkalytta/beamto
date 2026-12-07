@@ -12,6 +12,7 @@ export function spend(state: GameState, amount: number): number {
   state.cash -= paid;
   state.spentThisYear += paid;
   state.lifetimeSpent += paid;
+  state.rankSpent += paid;
   trackCash(state);
   return paid;
 }
@@ -21,6 +22,7 @@ export function refund(state: GameState, amount: number): number {
   const back = Math.min(Math.max(amount, 0), state.spentThisYear);
   state.cash += back;
   state.spentThisYear -= back;
+  state.rankSpent = Math.max(state.rankSpent - back, 0);
   trackCash(state);
   return back;
 }

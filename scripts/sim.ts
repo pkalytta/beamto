@@ -128,6 +128,12 @@ const SHORT: Record<ChannelId, string> = {
   gutachten: 'G',
   fachtagung: 'T',
   lizenzen: 'L',
+  moderation: 'Mo',
+  workshop: 'W',
+  broschuere: 'B',
+  imagefilm: 'I',
+  messestand: 'Me',
+  dienstwagen: 'Dw',
 };
 
 function plain(text: string): string {
@@ -168,6 +174,9 @@ function table(header: string[], rows: string[][], markdown: boolean): string {
 
 const YEAR_HEADER = [
   'Jahr',
+  'Rang',
+  'Beurt.',
+  'OE',
   'Ansatz',
   '+Zuweis.',
   'Quote',
@@ -191,6 +200,9 @@ const YEAR_HEADER = [
 function yearCells(r: YearRow): string[] {
   return [
     String(r.year),
+    String(r.rank) + (r.promoted ? ' ↑' : ''),
+    ['–', 'übertr.', 'herausr.'][r.appraisal] ?? '–',
+    String(r.orgUnits),
     money(r.startBudget),
     money(r.addedFunds),
     pct(r.quota),
@@ -221,6 +233,7 @@ function median(values: number[]): number {
 const SUMMARY_HEADER = [
   'Strategie',
   'Jahr',
+  'Rang',
   'Ansatz',
   'Quote',
   '100 % erreicht',
@@ -242,6 +255,9 @@ function summaryCells(strategy: StrategyName, rows: YearRow[]): string[] {
   return [
     strategy,
     String(first.year),
+    m((r) => r.rank)
+      .toFixed(1)
+      .replace('.', ','),
     money(m((r) => r.startBudget)),
     pct(m((r) => r.quota)),
     `${full.length}/${rows.length}`,

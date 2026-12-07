@@ -3,7 +3,12 @@
  * verändern, genau wie das UI. Kein Zufall, keine Uhr: Bei gleichem Seed spielt ein Bot immer gleich.
  */
 import { AUDIT, SCANDAL, YEAR_SECONDS } from '../../src/content/balance';
-import { CHANNEL_BY_ID, CHANNEL_IDS, type ChannelId } from '../../src/content/channels';
+import {
+  CHANNEL_BY_ID,
+  CHANNEL_IDS,
+  type ChannelCategory,
+  type ChannelId,
+} from '../../src/content/channels';
 import { UPGRADE_BY_ID, UPGRADE_IDS, type UpgradeId } from '../../src/content/upgrades';
 import { burnRate, nextPrice, nextPurchaseFiles } from '../../src/core/economy';
 import {
@@ -23,7 +28,24 @@ import {
   reportCost,
   workingGroupCost,
 } from '../../src/core/scandal';
-import { approveChannel, buyChannel, clickBurn, needsApproval } from '../../src/core/simulation';
+import { NETWORK_BY_ID, NETWORK_IDS } from '../../src/content/network';
+import { appraisal, canPromote } from '../../src/core/career';
+import { unlockNode } from '../../src/core/network';
+import {
+  attachUnit,
+  canAttachUnit,
+  canRestaff,
+  restaffPrice,
+  restaffUnit,
+  unitPrice,
+} from '../../src/core/org';
+import {
+  approveChannel,
+  buyChannel,
+  channelUnlocked,
+  clickBurn,
+  needsApproval,
+} from '../../src/core/simulation';
 import type { GameState } from '../../src/core/state';
 import { buyUpgrade } from '../../src/core/upgrades';
 
@@ -208,7 +230,7 @@ export function chooseChannel(bot: Bot, state: GameState): ChannelId | null {
   let best: ChannelId | null = null;
   let bestScore = Number.NEGATIVE_INFINITY;
   for (const id of CHANNEL_IDS) {
-    if (needsApproval(state, id)) continue;
+    if (!channelUnlocked(state, id) || needsApproval(state, id)) continue;
     if (state.owned[id] >= maxUnits) continue;
     if (nextPrice(state, id) > budgetForBuying) continue;
     if (purchaseFiles(bot.rules, state, id) + reserve > state.files) continue;
@@ -222,6 +244,7 @@ export function chooseChannel(bot: Bot, state: GameState): ChannelId | null {
 }
 
 function buyAll(bot: Bot, state: GameState): void {
+  buyOrg(bot, state);
   for (let i = 0; i < 500; i++) {
     const id = chooseChannel(bot, state);
     if (!id) return;
@@ -268,7 +291,7 @@ function buyUpgrades(bot: Bot, state: GameState): void {
 
 /** Genehmigt den billigsten noch gesperrten Kanal, sobald die Vorgänge reichen. */
 function approveNext(bot: Bot, state: GameState): void {
-  const locked = CHANNEL_IDS.filter((id) => needsApproval(state, id));
+  const locked = CHANNEL_IDS.filter((id) => channelUnlocked(state, id) && needsApproval(state, id));
   const next = locked[0];
   if (!next) return;
   if (bot.config.reactive) {
@@ -339,4 +362,55 @@ export function auditAnswer(state: GameState): 'shred' | 'counter-report' | 'pos
   if (state.files >= AUDIT.shredFiles && state.scandal + AUDIT.shredScandal < 0.9) return 'shred';
   if (state.files >= AUDIT.postponeFiles) return 'postpone';
   return 'ignore';
+}
+
+// --- Laufbahn und Organigramm (M8) -------------------------------------------
+
+/** Kategorie mit der höchsten Kanal-Grundrate: dort lohnt eine Zuständigkeit am meisten. */
+function bestCategory(state: GameState): ChannelCategory {
+  const sums = new Map<ChannelCategory, number>();
+  for (const id of CHANNEL_IDS) {
+    const def = CHANNEL_BY_ID[id];
+    sums.set(def.category, (sums.get(def.category) ?? 0) + state.owned[id] * def.ratePerUnit);
+  }
+  let best: ChannelCategory = 'oeffentlichkeit';
+  let bestValue = -1;
+  for (const [cat, v] of sums) {
+    if (v > bestValue) {
+      bestValue = v;
+      best = cat;
+    }
+  }
+  return best;
+}
+
+/** Wiederbesetzen und Sachgebiete anhängen, sobald sie in die Kasse passen (idle: nur Wiederbesetzung). */
+function buyOrg(bot: Bot, state: GameState): void {
+  const budgetForBuying = state.cash - state.budget * bot.config.reserveShare;
+  for (const unit of state.org.units) {
+    if (canRestaff(state, unit.id) === 'ok' && restaffPrice(state, unit.id) <= budgetForBuying) {
+      restaffUnit(state, unit.id);
+    }
+  }
+  while (
+    canAttachUnit(state) === 'ok' &&
+    unitPrice(state) <= state.cash - state.budget * bot.config.reserveShare
+  ) {
+    attachUnit(state, bot.config.pick === 'cheapest' ? null : bestCategory(state));
+  }
+}
+
+/** Bots nehmen die Beförderung erst bei „herausragend“ an (mehr Seilschaften). */
+export function botWantsPromotion(_bot: Bot, state: GameState): boolean {
+  return canPromote(state) === 'ok' && appraisal(state) === 2;
+}
+
+/** Nach der Beförderung: Seilschaften in die billigsten verfügbaren Netzwerk-Knoten stecken. */
+export function botAfterPromotion(_bot: Bot, state: GameState): void {
+  const order = [...NETWORK_IDS].sort((a, b) => NETWORK_BY_ID[a].cost - NETWORK_BY_ID[b].cost);
+  let progress = true;
+  while (progress) {
+    progress = false;
+    for (const id of order) if (unlockNode(state, id) === 'ok') progress = true;
+  }
 }

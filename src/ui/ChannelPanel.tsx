@@ -1,4 +1,9 @@
-import { CHANNELS, type ChannelDef, type ChannelId } from '../content/channels';
+import {
+  CHANNEL_BY_ID,
+  channelsForRank,
+  type ChannelDef,
+  type ChannelId,
+} from '../content/channels';
 import { channelRate, nextPrice, nextPurchaseFiles } from '../core/economy';
 import { formatMoney, formatNumber, formatRate } from '../core/format';
 import { canBuy, needsApproval } from '../core/simulation';
@@ -21,9 +26,11 @@ export function ChannelPanel({ game }: { game: GameController }) {
           <span class="text-sm text-ink-blue">Umlaufmappe I</span>
         </div>
         <ul class="space-y-2">
-          {CHANNELS.map((c) => (
-            <ChannelRow key={c.id} game={game} def={c} />
-          ))}
+          {channelsForRank(game.state.rank)
+            .map((id) => CHANNEL_BY_ID[id])
+            .map((c) => (
+              <ChannelRow key={c.id} game={game} def={c} />
+            ))}
         </ul>
       </div>
     </section>

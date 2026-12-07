@@ -5,6 +5,7 @@ import { announce } from './headlines';
 import { spend } from './ledger';
 import { addNote, type GameState } from './state';
 import { scandalGainFactor } from './upgrades';
+import { networkScandalDecayFactor } from './network';
 
 /*
  * Skandal-Meter (GDD 6.1). Sichtbare Verschwendung treibt den Skandal,
@@ -63,7 +64,9 @@ export function updateScandal(state: GameState, dt: number, paidShare: number): 
   }
   const frozen = state.playTime < state.scandalFrozenUntil;
   const gain = frozen ? 0 : scandalForSpending(state, visibleRate(state) * paidShare * dt, 1);
-  state.scandal = clamp01(state.scandal - SCANDAL.decayPerSecond * dt);
+  state.scandal = clamp01(
+    state.scandal - SCANDAL.decayPerSecond * networkScandalDecayFactor(state) * dt,
+  );
   addScandal(state, gain);
 }
 

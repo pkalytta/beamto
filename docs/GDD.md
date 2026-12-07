@@ -464,6 +464,18 @@ Wer will, kann auch früh befördert werden (weniger Seilschaften), um schneller
 Nach Rang 6 folgt das **Postgame „Ruhestand“**: Mit Aufsichtsratsposten und Beraterverträgen spielt man als
 Externe:r weiter und verkauft dem BAMA Gutachten (ein neuer Spielmodus, nur als Idee).
 
+**Umsetzung in M8 (Stand 07.12.2026, Werte in `src/content/ranks.ts`):**
+
+- Befördert wird **zum Jahreswechsel**: Der Jahresabschluss bietet die Beförderung an, sobald die Beurteilung
+  mindestens „übertrifft die Anforderungen“ lautet („Wegloben“). Bei „herausragend“ gibt es eine Seilschaft extra.
+- Schwellen (Abfluss im Rang): Rang 1 300.000 € / 1,2 Mio. €, Rang 2 15 Mio. € / 60 Mio. €.
+- Seilschaften: `floor( sqrt(Abfluss im Rang / 100.000 €) )`, also etwa 3 bis 4 nach Rang 1.
+- Startansatz: Rang 1 40.000 €, Rang 2 750.000 €.
+- Zurückgesetzt werden Kanäle, Genehmigungen, Anträge, Skandal und laufende Ereignisse. Es bleiben Verdienstorden,
+  Personalakte, Netzwerk-Baum und das Organigramm (unbesetzt, siehe 8.6).
+- Spielbar sind vorerst Rang 1 und 2. In Rang 2 zeigt die Beurteilung schon den Weg zu Rang 3, die Beförderung
+  bleibt aber gesperrt („Stellenplan noch nicht genehmigt“).
+
 ### 7.1 Netzwerk-Baum (Seilschaften ausgeben)
 
 | Knoten | Effekt |
@@ -479,6 +491,11 @@ Externe:r weiter und verkauft dem BAMA Gutachten (ein neuer Spielmodus, nur als 
 | **Doppelhaushalt** | Jahresabschluss nur alle 2 Jahre, das Budget dafür doppelt |
 
 Zusätzlich gibt jede Seilschaft passiv **+2 % auf alle Verbrennungsraten**.
+
+**Umsetzung in M8 (`src/content/network.ts`):** Baum mit Vorgängern und Kosten in Seilschaften: Parteibuch (1) →
+Stammtisch (1), Golfclub (2), Vetternwirtschaft (2); Stammtisch → Fraktionsdisziplin (2), Schwager im Bauamt (3,
+wirkt erst mit Bau-Kanälen); Golfclub → Drehtür (3); Fraktionsdisziplin → Ausgabereste übertragen (4).
+Der Doppelhaushalt folgt später. Der passive Bonus zählt alle je erhaltenen Seilschaften, auch ausgegebene.
 
 ---
 
@@ -572,6 +589,23 @@ Behörden lösen sich nie auf, sie werden nur umbenannt. Das ist auch die Regel 
 
 Das hat zwei Vorteile: Der Neustart nach einer Beförderung fühlt sich nicht wie ein Verlust an, und das Organigramm
 wird über das ganze Spiel zu einem wachsenden, persönlichen Bauwerk.
+
+### 8.6a Umsetzung in M8 (Rang 2)
+
+Werte in `src/content/org.ts`:
+
+- Eigener Knoten in Rang 2: **Referat Z 4 „Grundsatzfragen des Mittelabflusses“**. Er hat einen Leitungsaufwand von
+  20 €/s (×1,15 je besetzter OE darunter, Parkinson).
+- Darunter passen **4 Sachgebiete** (Leitungsspanne).
+  - **Preis:** das erste 40.000 €, jedes weitere ×2,5.
+  - **Wirkung:** je 40 €/s und 0,4 Vorgänge/s.
+  - **Zuständigkeit:** frei wählbar, eine Kanal-Kategorie: +25 %, Doppelzuständigkeit +50 %.
+- Die Raten des Organigramms gelten als Sichtbarkeit „niedrig“ und laufen durch alle globalen Multiplikatoren
+  (Dezember, Skandal, Orden, Seilschaften).
+- Nach der Beförderung sind alle Stellen unbesetzt; „Stelle ausschreiben“ kostet 50 % des Neupreises.
+  Mit „Vetternwirtschaft“ bleiben sie besetzt.
+- Jede OE aus einem früheren Rang gibt +1 % auf alle Raten („Erbhof“).
+- Noch nicht umgesetzt: Mitzeichnung, Umorganisation, Umbenennung, Kompetenzstreit, weitere OE-Typen (ab Rang 3).
 
 ### 8.7 Beispiel-Organigramm (Rang 4, Vizepräsidium)
 
@@ -834,3 +868,13 @@ Bildschirmfotos: `docs/screenshots/mobile-*.png` (iPhone 13 und Pixel 7).
   **Ton: trocken-bissig im Stil politischer Satiremagazine** (Verwaltungssprache auf die Spitze getrieben).
   Echte Muster (Flughafen, Berater, Beschaffungsdeals) dürfen anklingen, aber immer verfremdet und ohne reale Namen.
   Die Ensemble-Figuren (siehe 1.3) liefern Zitate, etwa: Pressesprecher Glattzunge: „Wir prüfen das.“
+- [ ] **Beratungsfirmen und Berater:innen einstellen:** externe Beratung als eigene Spielmechanik, nicht nur als Kanal.
+  Man beauftragt erfundene Beratungshäuser (z. B. *McKonsult & Partner*, siehe 4.2, oder weitere Fantasiefirmen wie
+  „Synergon Strategy Group“, „Dr. Folie & Partner“, „Kosten-Kreativ KG“). Wunsch der Spielleitung war eine Anspielung
+  wie „McSchwinsey“; umgesetzt wird das bewusst verfremdet, ohne Namen, die an reale Firmen oder Personen erinnern.
+  - Berater:innen als Einheiten mit Tagessatz (verbrennt pro Sekunde), Laufzeit und Folgeauftrag-Automatik
+    („Anschlussberatung zur Umsetzung der Beratungsergebnisse“).
+  - Sehr hohe Rate, sehr niedrige Sichtbarkeit, aber jedes Engagement erhöht das Risiko einer „Berateraffäre“
+    (Skandal-Sprung, U-Ausschuss mit gelöschten Handydaten).
+  - Wechselwirkung mit Netzwerk-Baum (Golfclub, Drehtür in die Wirtschaft) und Zuständigkeit „Beratung & Gutachten“.
+  - Ideal ab Rang 3 (GDD 4.2), passt zu Lobby (6.4) und zum Postgame „Ruhestand“, in dem man selbst Berater:in wird.

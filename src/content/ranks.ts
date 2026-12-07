@@ -1,0 +1,112 @@
+/**
+ * Dienstränge (GDD 7). Die Beförderung richtet sich nach Leistung: Die dienstliche Beurteilung ergibt sich aus dem
+ * Mittelabfluss im aktuellen Rang. Spielbar sind bisher Rang 1 und 2, die übrigen sind schon für die Anzeige da.
+ */
+
+export interface RankDef {
+  readonly rank: number;
+  readonly title: string;
+  /** Besoldungsgruppe als Rang-Anzeige. */
+  readonly grade: string;
+  /** Verantwortungsbereich im Bundeshaushalt (GDD 2.2). */
+  readonly area: string;
+  /** Kurzform des Bereichs für die Kopfzeile. */
+  readonly areaShort: string;
+  /** Haushaltsansatz im ersten Jahr des Rangs. */
+  readonly startBudget: number;
+  /**
+   * Schwellen der dienstlichen Beurteilung (Mittelabfluss im Rang):
+   * „übertrifft die Anforderungen“, „… in herausragender Weise“.
+   */
+  readonly appraisal: readonly [number, number];
+  /** Schon spielbar? Sonst endet die Laufbahn vorerst hier. */
+  readonly playable: boolean;
+}
+
+export const RANKS: readonly RankDef[] = [
+  {
+    rank: 1,
+    title: 'Referent:in',
+    grade: 'A13',
+    area: 'Titel 526 01 – Gutachten und Untersuchungen',
+    areaShort: 'Titel 526 01',
+    startBudget: 40_000,
+    appraisal: [300_000, 1_200_000],
+    playable: true,
+  },
+  {
+    rank: 2,
+    title: 'Referatsleiter:in',
+    grade: 'A16',
+    area: 'TGr. 05 – Öffentlichkeitsarbeit und Sonstiges',
+    areaShort: 'TGr. 05',
+    startBudget: 750_000,
+    appraisal: [15_000_000, 60_000_000],
+    playable: true,
+  },
+  {
+    rank: 3,
+    title: 'Abteilungsleiter:in',
+    grade: 'B3',
+    area: 'Kapitel 1234 – Bundesamt für Mittelabfluss, Abt. 2',
+    areaShort: 'Kap. 1234',
+    startBudget: 5_000_000,
+    appraisal: [500_000_000, 2_000_000_000],
+    playable: false,
+  },
+  {
+    rank: 4,
+    title: 'Vizepräsident:in',
+    grade: 'B6',
+    area: 'Behördenhaushalt des BAMA',
+    areaShort: 'Behördenhaushalt',
+    startBudget: 100_000_000,
+    appraisal: [2e10, 8e10],
+    playable: false,
+  },
+  {
+    rank: 5,
+    title: 'Präsident:in',
+    grade: 'B8',
+    area: 'Behördenhaushalt des BAMA (alle Kapitel)',
+    areaShort: 'Behördenhaushalt',
+    startBudget: 2_000_000_000,
+    appraisal: [5e11, 2e12],
+    playable: false,
+  },
+  {
+    rank: 6,
+    title: 'Staatssekretär:in',
+    grade: 'B11',
+    area: 'Einzelplan 33 – Haushaltsvollzug',
+    areaShort: 'Epl. 33',
+    startBudget: 50_000_000_000,
+    appraisal: [1e13, 4e13],
+    playable: false,
+  },
+];
+
+export const MAX_RANK = RANKS.length;
+
+export function rankDef(rank: number): RankDef {
+  return RANKS[Math.min(Math.max(Math.round(rank), 1), MAX_RANK) - 1] ?? RANKS[0]!;
+}
+
+/** Stufen der dienstlichen Beurteilung (0 bis 2). */
+export const APPRAISAL_LABELS = [
+  'entspricht den Anforderungen',
+  'übertrifft die Anforderungen',
+  'übertrifft die Anforderungen in herausragender Weise',
+] as const;
+
+export type AppraisalLevel = 0 | 1 | 2;
+
+/** Seilschaften (Prestige-Währung) bei der Beförderung (GDD 7). */
+export const SEILSCHAFTEN = {
+  /** `floor(sqrt(Abfluss im Rang / divisor))` */
+  divisor: 100_000,
+  /** Zusatz bei Beurteilung „herausragend“ (Leistungsprämie). */
+  outstandingBonus: 1,
+  /** Jede je erhaltene Seilschaft gibt passiv so viel auf alle Raten. */
+  ratePerSeilschaft: 0.02,
+} as const;

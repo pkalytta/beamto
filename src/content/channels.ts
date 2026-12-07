@@ -1,6 +1,6 @@
 /**
- * Ausgabenkanäle (die „Generatoren“). Rang 1: Referent:in, Titel 526 01.
- * Werte laut GDD Abschnitt 4.1.
+ * Ausgabenkanäle (die „Generatoren“). Rang 1: Referent:in, Titel 526 01 (GDD 4.1).
+ * Rang 2: Referatsleitung, Titelgruppe 05 (GDD 4.2). Kanäle eines Rangs bleiben in höheren Rängen verfügbar.
  */
 
 export type ChannelCategory =
@@ -22,6 +22,8 @@ export interface ChannelDef {
   readonly approvalFiles?: number;
   /** Erzeugte Vorgänge je Einheit und Sekunde. */
   readonly filesPerUnit?: number;
+  /** Ab diesem Rang verfügbar (Standard: 1). */
+  readonly minRank?: number;
   readonly flavor: string;
 }
 
@@ -102,6 +104,71 @@ export const CHANNELS = [
     approvalFiles: 500,
     flavor: '300 Lizenzen für 12 Mitarbeitende.',
   },
+  // --- Rang 2: Referatsleitung -------------------------------------------------
+  {
+    id: 'moderation',
+    name: 'Externe Moderation',
+    category: 'beratung',
+    basePrice: 3_000,
+    ratePerUnit: 6,
+    visibility: 2,
+    minRank: 2,
+    flavor: 'Fragt zum Auftakt, welches Tier man heute wäre.',
+  },
+  {
+    id: 'workshop',
+    name: 'Workshop mit Post-its',
+    category: 'personal',
+    basePrice: 15_000,
+    ratePerUnit: 25,
+    visibility: 2,
+    filesPerUnit: 0.2,
+    minRank: 2,
+    flavor: 'Ergebnis: drei Pinnwände, ein Foto davon, kein Protokoll.',
+  },
+  {
+    id: 'broschuere',
+    name: 'Broschüre (Auflage 50.000)',
+    category: 'oeffentlichkeit',
+    basePrice: 60_000,
+    ratePerUnit: 90,
+    visibility: 3,
+    minRank: 2,
+    flavor: 'Geht direkt vom Drucker ins Altpapier. Hochglanz.',
+  },
+  {
+    id: 'imagefilm',
+    name: 'Imagefilm „Wir sind Verwaltung“',
+    category: 'oeffentlichkeit',
+    basePrice: 250_000,
+    ratePerUnit: 330,
+    visibility: 3,
+    approvalFiles: 150,
+    minRank: 2,
+    flavor: 'Drohnenflug über den Parkplatz, dazu Klaviermusik.',
+  },
+  {
+    id: 'messestand',
+    name: 'Messestand auf der „Behörden-Expo“',
+    category: 'oeffentlichkeit',
+    basePrice: 1_000_000,
+    ratePerUnit: 1_200,
+    visibility: 2,
+    approvalFiles: 400,
+    minRank: 2,
+    flavor: 'Mit Glücksrad. Hauptpreis: ein Kugelschreiber.',
+  },
+  {
+    id: 'dienstwagen',
+    name: 'Dienstwagen-Pool',
+    category: 'reisen',
+    basePrice: 4_000_000,
+    ratePerUnit: 4_500,
+    visibility: 2,
+    approvalFiles: 1_000,
+    minRank: 2,
+    flavor: 'Zwölf Limousinen für die Fahrt zur Kantine.',
+  },
 ] as const satisfies readonly ChannelDef[];
 
 export type ChannelId = (typeof CHANNELS)[number]['id'];
@@ -111,3 +178,8 @@ export const CHANNEL_BY_ID: Readonly<Record<ChannelId, ChannelDef>> = Object.fro
 ) as Record<ChannelId, ChannelDef>;
 
 export const CHANNEL_IDS: readonly ChannelId[] = CHANNELS.map((c) => c.id);
+
+/** Kanäle, die im angegebenen Rang zur Verfügung stehen. */
+export function channelsForRank(rank: number): readonly ChannelId[] {
+  return CHANNEL_IDS.filter((id) => (CHANNEL_BY_ID[id].minRank ?? 1) <= rank);
+}
