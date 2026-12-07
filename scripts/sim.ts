@@ -9,7 +9,7 @@
  *   --what-if REGEL  Regel, die es im Kern noch nicht gibt (mehrfach möglich):
  *                    fixRounding · filesPerPurchase=N · maxUnits=N
  *                    filesCarryCap=N · unitRetention=ANTEIL
- *   --preset NAME    Vorschlagspaket aus scripts/sim/presets.ts (alt)
+ *   --preset NAME    Vorschlagspaket aus scripts/sim/presets.ts (alt, ohne-politik)
  *   --summary        nur die Zusammenfassung (Median über alle Seeds)
  *   --markdown       Tabellen als Markdown (für docs/BALANCING.md)
  */
@@ -194,6 +194,7 @@ const YEAR_HEADER = [
   'Klicks',
   'Rate',
   'Anträge',
+  'Politik',
   'Kanäle',
   'Lobby',
 ];
@@ -221,6 +222,7 @@ function yearCells(r: YearRow): string[] {
     String(r.actions.clicks),
     plain(formatRate(r.rateAtEnd)),
     String(r.upgrades),
+    r.politics,
     ownedText(r.owned),
     `${r.actions.lobbyAccepted}/${r.lobbyAffairs}`,
   ];
@@ -330,6 +332,9 @@ function main(): void {
       'Anträge = bis Jahresende bewilligte Upgrades · ' +
       'Lobby = angenommene Angebote (Median) / Lobbyaffären (Summe über Seeds)',
     `Kanäle: ${CHANNEL_IDS.map((id) => `${SHORT[id]}=${id}`).join(', ')}`,
+    'Politik: Hausleitung zu Jahresbeginn (– = kommissarisch, A+B = Große Koalition) · ' +
+      'VH = vorläufige Haushaltsführung, NH = Nachtragshaushalt, SB = Schuldenbremse, ' +
+      'JU = Jubiläum, HS = Haushaltssperre',
   );
   console.log(out.join('\n'));
 }

@@ -34,7 +34,7 @@ export const NETWORK_NODES = [
     cost: 1,
     requires: [],
     effect: { kind: 'startBudget', factor: 1.1 },
-    summary: 'Startansatz jedes Rangs +10 %',
+    summary: 'Startansatz jedes Rangs +10 % · bei Wahlen wird zweimal ausgezählt',
     flavor: 'Mitgliedsnummer im Lebenslauf, ganz oben.',
   },
   {

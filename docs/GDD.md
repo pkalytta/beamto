@@ -130,48 +130,55 @@ wachsenden Budget mithalten, ohne dass der Skandal explodiert.
 
 ### 2.3 Haushaltsereignisse und Wahljahre
 
-Manche Jahre haben einen **Jahresmodifikator**, der beim Jahreswechsel angekündigt wird (Umlaufschreiben „Haushaltsrundschreiben“):
+Über dem BAMA steht das Ministerium, und das Ministerium führt eine **erfundene Partei**. Zum Jahreswechsel kann ein
+**Haushaltsrundschreiben** kommen. Die Uhr steht, bis es abgezeichnet ist. Alle Werte stehen in
+`src/content/politics.ts`, die Hilfe (Kapitel 2a) liest sie von dort. Der Zufall kommt aus einem eigenen Strom
+(`state.politics.rng`, aus dem Seed), damit Wahlen den übrigen Spielablauf nicht verschieben.
 
 | Ereignis | Wann | Wirkung |
 |---|---|---|
-| **Wahljahr** | alle 4 Jahre | Vor der Wahl: Skandal zählt doppelt („Wahlkampf“), danach Koalitionsvertrag mit einem zufälligen Lieblingskanal (+50 %) |
-| **Vorläufige Haushaltsführung** | nach einer Wahl, zufällig | Bis März sind nur „unabweisbare Ausgaben“ erlaubt: neue Kanäle gesperrt, laufende Kanäle −50 % |
-| **Nachtragshaushalt** | zufällig, ab Rang 2 | Im Sommer gibt es +25 % Budget, das bis Dezember zusätzlich abfließen muss |
-| **Schuldenbremse** | selten | Ansatz −20 %, dafür zählt jede eingesparte Million als Seilschaft (Belohnung fürs Gegenteil) |
-| **Haushaltssperre** | selten, bei hohem Skandal | Für zwei Monate keine Käufe, nur Klicks und bestehende Kanäle |
-| **Jubiläumsjahr** | alle 25 Spieljahre | Festschrift und Festakt als einmalige Riesen-Kanäle |
+| **Wahl** | alle 4 Haushaltsjahre am 31.12., erstmals 2030 | Neue Hausleitung (Partei) für 4 Jahre ab dem 1.1. |
+| **Wahlkampf** | im Wahljahr ab Juli | Skandal steigt doppelt so schnell |
+| **Vorläufige Haushaltsführung** | im Jahr nach einer Wahl, 50 % | Bis Ende Februar keine neuen Kanäle und keine Anträge, laufende Kanäle −50 %. Begonnene Kanäle dürfen ausgebaut werden, Personal ist unabweisbar |
+| **Nachtragshaushalt** | ab Rang 2, 25 % | Ab Juli einmal abrufbar: +25 % Ansatz und Kasse, die bis Silvester zusätzlich abfließen müssen |
+| **Schuldenbremse** | selten: 8 % je Jahr (unter LHD 16 %), ab dem 3. Jahr | Ansatz −20 %. Je 10 % des Ansatzes, die am 31.12. übrig sind, eine Seilschaft, höchstens 2. Der Rest kürzt trotzdem den nächsten Ansatz |
+| **Haushaltssperre** | ab 60 % Skandal, im Mittel alle 300 s, höchstens einmal im Jahr, bis September | 2 Monate keine Käufe und keine Anträge, nur Klicks und laufende Kanäle |
+| **Jubiläumsjahr** | alle 25 Jahre seit der Gründung 1958 (2033, 2058) | Festschrift (15 % des Ansatzes, 20 Vorgänge) und Festakt (30 %, 50 Vorgänge, Skandal +10 %) je einmal beschaffbar |
 
-Alle Ereignisse erscheinen auch im Ticker und in der Personalakte.
+- Nie zweimal Schuldenbremse in Folge und keine Schuldenbremse zusammen mit Nachtragshaushalt oder Jubiläum.
+- Kürzungen des Ansatzes (Schuldenbremse, Liga für Haushaltsdisziplin) gelten zu Jahresbeginn, solange noch nichts
+  abgeflossen ist. Nach einer Beförderung gelten sie auch für den neuen Startansatz.
+- Alle Ereignisse erscheinen im Ticker, in der Anzeige „Hausleitung“ in der rechten Spalte und in der Personalakte
+  (Lebenslauf, Abschnitt „Wahlen und Haushaltsereignisse“).
 
-#### TODO: Hausleitung in Parteien-Hand (Wahl alle 4 Jahre)
+#### Hausleitung in Parteien-Hand
 
-Im Wahljahr wird ausgewürfelt, welche **erfundene Partei** das Haus (das übergeordnete Ministerium) für die nächsten
-vier Haushaltsjahre führt. Jede Partei bringt **Vorteile und Nachteile** mit, die als „Koalitionsvertrag“-Umlauf
-angekündigt werden. Keine echten Parteinamen, Farben-Kombinationen oder Logos; die Parteien stehen für Haltungen,
-nicht für reale Vorbilder.
+Keine echten Parteinamen, Farben-Kombinationen oder Logos. Die Parteien stehen für Haltungen zum Geldausgeben, nicht
+für reale Vorbilder. Jede bringt einen Lieblingskanal, ein Motto und eine erfundene Ministerfigur mit.
 
-Entwurf (Namen und Werte vorläufig):
-
-| Partei (erfunden) | Boost | Nachteil |
+| Partei (erfunden) | Vorteil | Nachteil |
 |---|---|---|
-| **Partei der Sachlichen Mitte (PSM)** | Gutachten und Beratung +50 % | Skandal steigt 20 % schneller („Berateraffäre“) |
-| **Bündnis Zukunft Digital (BZD)** | IT-Kanäle +100 %, Lizenzen ohne Genehmigung | Effizienz-Unfälle doppelt so häufig („Digitalisierung“) |
-| **Liga für Haushaltsdisziplin (LHD)** | Rechnungshof kommt halb so oft | Ansatz −20 %, Wachstum nur ×1,5 (Schuldenbremse) |
-| **Volksfront Heimat & Ofen (VHO)** | Öfen und Papierkörbe +50 %, Klick ×2 | Fortbildungen und Dienstreisen −50 % |
-| **Union der Tagungsfreunde (UdT)** | Fachtagungen +100 %, Dienstreisen +50 % | Vorgänge −25 % (alle sind unterwegs) |
-| **Bewegung Neue Ehrlichkeit (BNE)** | Skandal sinkt doppelt so schnell | Sondermittel gesperrt, Gutachten wirken halb |
+| **Partei der Sachlichen Mitte (PSM)** | Gutachten und Beratung ×1,5 | Skandal-Anstieg +20 % („Berateraffäre“) |
+| **Bündnis Zukunft Digital (BZD)** | IT und Lizenzen ×2, ohne Genehmigung | Effizienz-Unfälle ×2 |
+| **Liga für Haushaltsdisziplin (LHD)** | Rechnungshof-Prüfungen −50 % | Ansatz zu Jahresbeginn −20 % (Globale Minderausgabe) |
+| **Liste Warme Stube (LWS)** | Öfen und Papierkörbe ×1,5, Euro je Schein ×2 | Fortbildung und Dienstreise ×0,5 |
+| **Union der Tagungsfreunde (UdT)** | Fachtagung und Messestand ×2, Reisen ×1,5 | Vorgänge −25 % (alle sind unterwegs) |
+| **Bewegung Neue Ehrlichkeit (BNE)** | Skandal klingt doppelt so schnell ab | Sondermittel gesperrt, Gutachten „Wirtschaftlichkeit bestätigt“ wirkt halb |
 
-- **Würfeln:** gewichteter Zufall mit dem Spiel-Seed, damit die Ergebnisse reproduzierbar bleiben. Ein neutrales
-  Ergebnis „Große Koalition“ (alle Effekte halbiert) ist möglich.
-- **Beeinflussen (später):** Mit Seilschaften oder Lobbykontakten lassen sich die Gewichte vor der Wahl verschieben.
-  „Parteibuch“ als Upgrade: +1 Wurf, der bessere zählt.
+- **Würfeln:** Jede Partei hat ein Grundgewicht (15 bis 17), die regierende +4 Amtsbonus. Der Skandal-Höchststand im
+  Wahljahr stärkt die Sparsamen (je 100 % Skandal BNE +8, LHD +4). Jedes Gewicht wird mit einem Zufall zwischen 0,2
+  und 1,8 multipliziert, dazu 2 bis 6 % „Sonstige“.
+- **Große Koalition:** Liegt die stärkste Partei unter 22 %, regiert sie mit der zweitstärksten. Alle Faktoren gelten
+  zur Hälfte (×2 wird ×1,5, −20 % wird −10 %), Schalter wie „Sondermittel gesperrt“ oder „ohne Genehmigung“ entfallen.
+- **Vor der ersten Wahl** führt eine kommissarische Hausleitung ohne Wirkungen. Alte Spielstände laden so.
+- **Parteibuch (Netzwerk):** Es wird zweimal ausgezählt. „Besser“ ist die Auszählung, unter der die eigene Behörde die
+  höhere Grundrate (€/s mit allen Faktoren, ohne Dezember, Skandal und Unfall) hätte. Bei Gleichstand gilt die erste.
 - **Darstellung:**
-  - Ein Wahlabend-Modal mit Hochrechnungsbalken als AmtOS-Grafik.
-  - Danach ein Porträt der neuen Hausleitung (erfundene Ministerfigur) im Ensemble.
-  - Ein Ticker-Schwerpunkt passend zur Partei.
-- **Zusammenspiel:** Die bisherige Wahljahr-Zeile oben (Skandal ×2 vor der Wahl, Lieblingskanal danach) wird
-  durch dieses System ersetzt. Der „Lieblingskanal“ ergibt sich dann aus der Partei.
-- Geplant für **M9 Erweiterungen**.
+  - Wahlabend als AmtOS-Fenster „Wahlstudio 95“: Prognose, Hochrechnung und Endergebnis als Balken.
+  - Danach der Koalitionsvertrag als Umlauf mit Pixel-Porträt der Ministerfigur und allen Wirkungen.
+  - Ticker: Wahlkampfauftakt, Wahlergebnis und ein Schwerpunkt der neuen Hausleitung zu Jahresbeginn.
+  - Umlaufzettel beim ersten Wahlkampf.
+- **Später:** Gewichte vor der Wahl mit Seilschaften oder Lobbykontakten verschieben.
 
 ### 2.4 Jahresabschluss (Haushaltsabschlussbericht)
 

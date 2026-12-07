@@ -1,6 +1,7 @@
 import { CHANNEL_IDS } from '../content/channels';
 import { rankDef, SEILSCHAFTEN, type AppraisalLevel } from '../content/ranks';
 import { keepsStaffOnPromotion, networkStartBudgetFactor } from './network';
+import { applyBudgetPolicy } from './politics';
 import { startNextYear } from './simulation';
 import { noUpgrades, pushNews, type GameState, type PromotionRecord } from './state';
 
@@ -78,6 +79,7 @@ export function promote(state: GameState): PromotionRecord | null {
   // Die Nachfolge streicht alles zusammen.
   state.budget = budget;
   state.cash = budget;
+  applyBudgetPolicy(state);
   for (const id of CHANNEL_IDS) {
     state.owned[id] = 0;
     state.approved[id] = false;

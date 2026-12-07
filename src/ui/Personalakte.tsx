@@ -29,6 +29,7 @@ import { appraisalView, rankLabel, seilschaftBonus } from './careerView';
 import { HelpTip } from './HelpTip';
 import { lobbyNoteText } from './Lobby';
 import { OrderMedal, RibbonBar } from './medals';
+import { PoliticsChronicle } from './PoliticsCard';
 import { BlockBar } from './TopBar';
 
 export type AkteTab = 'lebenslauf' | 'beurteilungen' | 'vermerke' | 'orden' | 'rekorde';
@@ -272,6 +273,7 @@ function Lebenslauf({ state }: { state: GameState }) {
           Noch kein Haushaltsjahr abgeschlossen. Der Lebenslauf wird am 31.12. fortgeschrieben.
         </p>
       )}
+      <PoliticsChronicle state={state} />
     </div>
   );
 }

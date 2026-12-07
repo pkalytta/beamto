@@ -13,6 +13,7 @@ import { LobbyAffairModal, LobbyOfferCard, LobbyPanel } from './Lobby';
 import { MobileTabBar, mobileTab } from './MobileNav';
 import { MobileTopBar } from './MobileTopBar';
 import { NetworkDialog } from './NetworkDialog';
+import { PoliticsModals } from './PoliticsModals';
 import { PressPanel } from './PressPanel';
 import { OrderToast } from './OrderToast';
 import { OrgPlan } from './OrgPlan';
@@ -76,6 +77,7 @@ export function App({ game }: { game: GameController }) {
       <AuditModal game={game} />
       <LobbyAffairModal game={game} />
       <YearEndModal game={game} />
+      <PoliticsModals game={game} />
       <WelcomeBackModal game={game} />
       {settingsOpen && <SettingsDialog game={game} onClose={() => setSettingsOpen(false)} />}
       <Personalakte game={game} />

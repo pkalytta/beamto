@@ -37,4 +37,17 @@ export const PRESETS: Readonly<Record<string, Preset>> = {
     ],
     rules: {},
   },
+  /** Ohne Wahlen und Haushaltsereignisse (GDD 2.3): Vergleich mit dem Stand davor. */
+  'ohne-politik': {
+    description: 'Keine Wahlen, keine Haushaltsrundschreiben, keine Haushaltssperre.',
+    overrides: [
+      'ELECTION.firstElectionYearIndex=100000',
+      'YEAR_MODIFIERS.provisional.chance=0',
+      'YEAR_MODIFIERS.supplementary.chance=0',
+      'YEAR_MODIFIERS.debtBrake.chance=0',
+      'YEAR_MODIFIERS.jubilee.every=100000',
+      'BUDGET_FREEZE.chancePerSecond=0',
+    ],
+    rules: {},
+  },
 };

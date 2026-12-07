@@ -9,6 +9,7 @@ import { UPGRADE_IDS, type UpgradeId } from '../content/upgrades';
 import { scandalLevel } from './economy';
 import { createOrgState, type OrgState, type OrgUnit } from './org';
 import { sanitizeLobby } from './lobbyState';
+import { sanitizePolitics } from './politics';
 import {
   HEADLINE_MEMORY,
   reachedMilestones,
@@ -419,6 +420,7 @@ function sanitizeState(raw: RawState): GameState {
     org: orgState(raw.org),
     promotions: promotions(raw.promotions),
     lobby: sanitizeLobby(raw.lobby, base.lobby),
+    politics: sanitizePolitics(raw.politics, base.politics),
   };
   state.headlines = sanitizeHeadlines(raw.headlines, state, base.headlines);
   if (state.headlines.filler.length === 0) refreshFiller(state);

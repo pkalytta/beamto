@@ -5,6 +5,7 @@ import type { HelpChapterId } from '../content/help';
 import type { GameController } from '../game';
 import { HelpTip } from './HelpTip';
 import { LobbyPanel } from './Lobby';
+import { PoliticsCard } from './PoliticsCard';
 import { PressPanel } from './PressPanel';
 import { SpecialFundsButton } from './SpecialFundsButton';
 import { UpgradePanel } from './UpgradePanel';
@@ -59,6 +60,8 @@ export function SummaryPanel({ game }: { game: GameController }) {
           </div>
         )}
       </article>
+
+      <PoliticsCard game={game} />
 
       <PressPanel game={game} />
       <LobbyPanel game={game} />

@@ -6,6 +6,7 @@ import { UPGRADE_IDS, type UpgradeId } from '../content/upgrades';
 import { createHeadlineState, refreshFiller, type HeadlineState } from './headlines';
 import { createOrgState, type OrgState } from './org';
 import { createLobbyState, type LobbyState } from './lobbyState';
+import { createPoliticsState, type PoliticsState } from './politicsEffects';
 
 export { pushNews } from './headlines';
 
@@ -209,6 +210,8 @@ export interface GameState {
   promotions: PromotionRecord[];
   /** Lobby (GDD 6.4): Lobby-Meter, Angebote, Vergünstigungen, Vergabesperre (src/core/lobby.ts). */
   lobby: LobbyState;
+  /** Hausleitung, Wahlen und Haushaltsrundschreiben (GDD 2.3). */
+  politics: PoliticsState;
 }
 
 function recordOf<T>(value: T): Record<ChannelId, T> {
@@ -266,6 +269,7 @@ export function createInitialState(seed = 1): GameState {
     org: createOrgState(),
     promotions: [],
     lobby: createLobbyState(seed),
+    politics: createPoliticsState(seed),
   };
   refreshFiller(state);
   return state;

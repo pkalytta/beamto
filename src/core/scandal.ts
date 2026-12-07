@@ -7,6 +7,11 @@ import { addNote, type GameState } from './state';
 import { scandalGainFactor } from './upgrades';
 import { networkScandalDecayFactor } from './network';
 import { lobbyScandalFactor } from './lobbyState';
+import {
+  politicsReportFactor,
+  politicsScandalDecayFactor,
+  politicsScandalGainFactor,
+} from './politicsEffects';
 
 /*
  * Skandal-Meter (GDD 6.1). Sichtbare Verschwendung treibt den Skandal,
@@ -52,7 +57,8 @@ export function scandalForSpending(state: GameState, euros: number, weight: numb
       euros *
       weight *
       scandalGainFactor(state) *
-      lobbyScandalFactor(state)) /
+      lobbyScandalFactor(state) *
+      politicsScandalGainFactor(state)) /
     requiredRate(state)
   );
 }
@@ -73,7 +79,11 @@ export function updateScandal(state: GameState, dt: number, paidShare: number): 
   const frozen = state.playTime < state.scandalFrozenUntil;
   const gain = frozen ? 0 : scandalForSpending(state, visibleRate(state) * paidShare * dt, 1);
   state.scandal = clamp01(
-    state.scandal - SCANDAL.decayPerSecond * networkScandalDecayFactor(state) * dt,
+    state.scandal -
+      SCANDAL.decayPerSecond *
+        networkScandalDecayFactor(state) *
+        politicsScandalDecayFactor(state) *
+        dt,
   );
   addScandal(state, gain);
 }
@@ -104,7 +114,9 @@ export function commissionReport(state: GameState): CountermeasureResult {
   if (state.cash < cost) return 'too-expensive';
   spend(state, cost);
   state.usesThisYear.report += 1;
-  state.scandal = clamp01(state.scandal - COUNTERMEASURES.reportEffect);
+  state.scandal = clamp01(
+    state.scandal - COUNTERMEASURES.reportEffect * politicsReportFactor(state),
+  );
   announce(state, 'report', { betrag: cost });
   return 'ok';
 }

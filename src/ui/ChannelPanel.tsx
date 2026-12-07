@@ -155,6 +155,9 @@ function ChannelRow({
           type="button"
           class="stamp stamp-blue shrink-0 -rotate-1"
           disabled={!buyable}
+          title={
+            status === 'frozen' ? 'Haushaltssperre oder vorläufige Haushaltsführung' : undefined
+          }
           onClick={() => game.buy(id)}
         >
           <span>Kaufen</span>

@@ -10,6 +10,11 @@
  *   {abfluss} {budget} {kasse} {vorgaenge} {tage} {zahl}
  * - nur bei passendem Auslöser (TRIGGER_PARAMS): {kanal} {anzahl} {betrag} {n}
  */
+import {
+  POLITICS_HEADLINES,
+  POLITICS_TRIGGER_PARAMS,
+  POLITICS_TRIGGERS,
+} from './politicsHeadlines';
 
 /** Skandal-Stufe: 0 = ruhig, 1 = Lokalpresse, 2 = Hauptstadtpresse, 3 = Untersuchungsausschuss. */
 export type HeadlineLevel = 0 | 1 | 2 | 3;
@@ -47,6 +52,7 @@ export const HEADLINE_TRIGGERS = [
   'lobby-affair',
   'lobby-register',
   'lobby-training',
+  ...POLITICS_TRIGGERS,
 ] as const;
 
 export type HeadlineTrigger = (typeof HEADLINE_TRIGGERS)[number];
@@ -103,6 +109,7 @@ export const TRIGGER_PARAMS: Readonly<Record<HeadlineTrigger, readonly HeadlineP
   'lobby-affair': [],
   'lobby-register': [],
   'lobby-training': ['betrag'],
+  ...POLITICS_TRIGGER_PARAMS,
 };
 
 export interface HeadlineTemplate {
@@ -557,4 +564,6 @@ export const HEADLINE_TEMPLATES: readonly HeadlineTemplate[] = [
     'Pflichtschulung „Integrität im Amt“: drei Tage, Tagungshotel, {betrag}',
     'Compliance-Schulung abgeschlossen, Zertifikat gesponsert von einem Verband',
   ]),
+  // Wahlen und Haushaltsereignisse (GDD 2.3)
+  ...POLITICS_HEADLINES,
 ];

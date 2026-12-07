@@ -8,6 +8,8 @@ import { isDecember } from '../../src/core/calendar';
 import { budgetCalculation, capacityRate, quota } from '../../src/core/economy';
 import { appraisal, promote } from '../../src/core/career';
 import { advance, startNextYear } from '../../src/core/simulation';
+import { PARTY_BY_ID, type YearModifierId } from '../../src/content/politics';
+import { activeModifiers } from '../../src/core/politicsEffects';
 import { createInitialState, type GameState, type YearEndReport } from '../../src/core/state';
 import {
   botAfterPromotion,
@@ -66,6 +68,8 @@ export interface YearRow {
   readonly orgUnits: number;
   /** Lobbyaffären in diesem Jahr (GDD 6.4). */
   readonly lobbyAffairs: number;
+  /** Hausleitung und Haushaltsrundschreiben des Jahres (GDD 2.3), z. B. „PSM+UdT NH SB“. */
+  readonly politics: string;
 }
 
 export interface CampaignOptions {
@@ -116,6 +120,7 @@ export function runCampaign(options: CampaignOptions): YearRow[] {
 
   for (let index = 1; index <= years; index++) {
     const startBudget = state.budget;
+    const politics = politicsLabel(state);
     const actionsBefore = { ...bot.actions };
     const affairsBefore = state.lobby.affairs;
     let fullAt: number | null = null;
@@ -196,6 +201,7 @@ export function runCampaign(options: CampaignOptions): YearRow[] {
       promoted: botWantsPromotion(bot, state),
       orgUnits: state.org.units.filter((u) => u.staffed).length,
       lobbyAffairs: state.lobby.affairs - affairsBefore,
+      politics: politics + (state.politics.freezeYear === end.year ? ' HS' : ''),
     });
     if (botWantsPromotion(bot, state)) {
       promote(state);
@@ -204,6 +210,22 @@ export function runCampaign(options: CampaignOptions): YearRow[] {
     applyYearChangeRules(state, rules);
   }
   return rows;
+}
+
+const MODIFIER_SHORT: Record<YearModifierId, string> = {
+  provisional: 'VH',
+  supplementary: 'NH',
+  debtBrake: 'SB',
+  jubilee: 'JU',
+};
+
+/** Hausleitung und Rundschreiben zu Jahresbeginn: „–“ (kommissarisch), „PSM“, „PSM+UdT“ (Große Koalition). */
+function politicsLabel(state: GameState): string {
+  const l = state.politics.leadership;
+  const lead = l.party
+    ? PARTY_BY_ID[l.party].abbr + (l.partner ? `+${PARTY_BY_ID[l.partner].abbr}` : '')
+    : '–';
+  return [lead, ...activeModifiers(state).map((m) => MODIFIER_SHORT[m])].join(' ');
 }
 
 /** Was-wäre-wenn-Regeln zum Jahreswechsel (gibt es im Spielkern nicht). */

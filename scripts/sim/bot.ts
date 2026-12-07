@@ -47,6 +47,16 @@ import {
   needsApproval,
 } from '../../src/core/simulation';
 import type { GameState } from '../../src/core/state';
+import { purchaseBlocked } from '../../src/core/politicsEffects';
+import {
+  buyJubileeItem,
+  callSupplementary,
+  canBuyJubilee,
+  supplementaryAmount,
+  supplementaryAvailable,
+} from '../../src/core/politics';
+import { JUBILEE_IDS } from '../../src/content/politics';
+import { monthIndex } from '../../src/core/calendar';
 import { buyUpgrade } from '../../src/core/upgrades';
 import { LOBBY, LOBBY_OFFER_BY_ID } from '../../src/content/lobby';
 import {
@@ -246,6 +256,7 @@ export function chooseChannel(bot: Bot, state: GameState): ChannelId | null {
   let bestScore = Number.NEGATIVE_INFINITY;
   for (const id of CHANNEL_IDS) {
     if (!channelUnlocked(state, id) || needsApproval(state, id)) continue;
+    if (purchaseBlocked(state, id)) continue;
     if (state.owned[id] >= maxUnits) continue;
     if (nextPrice(state, id) > budgetForBuying) continue;
     if (purchaseFiles(bot.rules, state, id) + reserve > state.files) continue;
@@ -361,6 +372,27 @@ function react(bot: Bot, state: GameState): void {
     requestSpecialFunds(state) === 'ok'
   ) {
     a.specialFunds += 1;
+  }
+
+  reactToCircular(state);
+}
+
+/**
+ * Haushaltsereignisse (GDD 2.3), nur der aktive Bot: Nachtragshaushalt abrufen, wenn er bis Silvester zusätzlich
+ * abfließt; im Jubiläumsjahr ab Oktober Festschrift und Festakt, wenn sonst ein Haushaltsrest bliebe.
+ */
+function reactToCircular(state: GameState): void {
+  if (
+    supplementaryAvailable(state) &&
+    canBurnUntilYearEnd(state, state.cash + supplementaryAmount(state))
+  ) {
+    callSupplementary(state);
+  }
+  if (monthIndex(state.elapsedInYear) < 9 || canBurnUntilYearEnd(state, state.cash)) return;
+  for (const id of JUBILEE_IDS) {
+    if (canBuyJubilee(state, id) === 'ok' && state.scandal + 0.1 < SCANDAL_ALARM) {
+      buyJubileeItem(state, id);
+    }
   }
 }
 
