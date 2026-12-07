@@ -249,7 +249,7 @@ In Rang 1 gibt es noch **kein Organigramm**: Es gibt nur dich. Vorgänge erzeugs
 Eigenes Personal (Referent:innen, Sachbearbeitung), externe Moderation, Workshops mit Post-its,
 Broschüre (Auflage 50.000, direkt ins Altpapier), Imagefilm, Messestand, Dienstwagen-Pool.
 
-**Rang 3: Abteilungsleitung (Abteilung 2 „Steuerung und Strategie“)**
+**Rang 3: Abteilungsleitung (Abteilung 2 „Mittelabfluss, Mittelrückfluss und Mittelverbleib“)**
 Eigenentwickeltes Fachverfahren (seit 2009 „kurz vor Go-Live“), Beraterverträge mit *McKonsult & Partner*
 (sehr hohe Rate, sehr niedrige Sichtbarkeit), Rahmenvertrag, Förderprogramm mit Antragsportal ohne Anträge,
 Pilotprojekte, die nie in den Regelbetrieb gehen.
@@ -709,7 +709,8 @@ Werte in `src/content/org.ts`:
 
 Werte in `src/content/org.ts`, Logik in `src/core/org.ts`:
 
-- Eigener Knoten: **Abteilung 2 „Steuerung und Strategie“** mit 400 €/s Leitungsaufwand (Parkinson wie in Rang 2).
+- Eigener Knoten: **Abteilung 2 „Mittelabfluss, Mittelrückfluss und Mittelverbleib“** (bis M12: „Steuerung und
+  Strategie“) mit 400 €/s Leitungsaufwand (Parkinson wie in Rang 2).
 - **Referat Z 4 wird umgewandelt:** Bei der Beförderung wird das alte eigene Referat ein Referat unter der
   Abteilung. Seine Sachgebiete hängen weiter daran (`parent`), unbesetzt wie alle anderen. Alte Spielstände ohne
   `parent` werden beim Laden genauso umgehängt (`reorganizeForRank`).
@@ -1015,7 +1016,7 @@ Bildschirmfotos: `docs/screenshots/mobile-*.png` (iPhone 13 und Pixel 7).
   **Ton: trocken-bissig im Stil politischer Satiremagazine** (Verwaltungssprache auf die Spitze getrieben).
   Echte Muster (Flughafen, Berater, Beschaffungsdeals) dürfen anklingen, aber immer verfremdet und ohne reale Namen.
   Die Ensemble-Figuren (siehe 1.3) liefern Zitate, etwa: Pressesprecher Glattzunge: „Wir prüfen das.“
-- [ ] **Lustige Namen für alle Figuren, auch für die Spielfigur:** Bisher heißt die Spielfigur nur nach ihrem Rang
+- [x] **Lustige Namen für alle Figuren, auch für die Spielfigur:** Bisher heißt die Spielfigur nur nach ihrem Rang
   („Referent:in“), und viele Figuren sind namenlos (Sachbearbeiter:innen in der Szene, Schalterbeamte, Moderatorin,
   Kamerateam, Referent am Flipchart, Teeküchen-Figur, Berater:innen, Referats- und Sachgebietsleitungen ab Rang 3).
   - **Spielfigur:** beim Spielstart einen Namen wählen oder würfeln lassen (Vorname plus sprechender Nachname im Stil
@@ -1030,6 +1031,21 @@ Bildschirmfotos: `docs/screenshots/mobile-*.png` (iPhone 13 und Pixel 7).
     ‚Das haben wir schon immer so gemacht.‘“).
   - Bestehende Namen vereinheitlichen: Ensemble (1.3), Referatsleitungen (`ORG_LEADS` in `src/content/org.ts`),
     Minister:innen der Parteien, Sprecher:innen in `src/content/headlines.ts`.
+  - **Umgesetzt (M12, Teil 1):** Pools in `src/content/names.ts` (Vornamen je Anrede, rund 90 sprechende Nachnamen wie
+    Stempelmann, Fristlos, Vorgangsberg, Mitzeichner, Zwischenbescheid, Sachlich-Richtig; Doppelnamen, Titel,
+    Abschlüsse, Ensemble, Hausleitung, Sprüche je Rolle), Generator in `src/core/names.ts`: Hash aus eigenem
+    Namens-Seed (`state.names.seed`) und Schlüssel, Nachnamen je Namensraum als Permutation (keine Dopplungen in kleinen
+    Mengen), Anreden im Wechsel Frau/Herr/ohne Anrede, `:in` wird je Anrede aufgelöst. Verbraucht keinen Spiel-Zufall
+    (Bot-Simulation unverändert). **Spielfigur:** Name in `state.names` mit Sanitizer (alte Spielstände bekommen einen
+    gewürfelten Namen), Personalbogen in der Einarbeitungs-Mappe (`src/ui/TutorialCard.tsx`, übernehmen, würfeln oder
+    selbst eintragen, `src/ui/PlayerNameForm.tsx`), änderbar in der Personalakte (Stammdaten, mit Titel). Der Name
+    steht in Kopfzeile (gekürzt, Amtsbezeichnung ab 1440 px), Personalakte, Ernennungsurkunde, Umlaufzettel,
+    Beurteilungen, Organigramm und in Schlagzeilen (Platzhalter `{spieler}`, z. B. „Referatsleiterin Fristlos“).
+    Die Amtsbezeichnung wächst mit dem Rang und folgt der Anrede. Doktortitel nur selbst gewählt, nicht per Netzwerk.
+    **Figuren:** Sachgebiets- und AG-Leitungen aus dem Generator (`ORG_LEADS` entfällt), Ensemble, Hausleitung und
+    Ansprechpersonen der Beratungshäuser einheitlich (Dr. Ferdinand Folie, Dr. Clarissa Zielbild …). In der Szene
+    zeigen Figuren und Schreibtische beim Antippen ein Namensschild mit Name, Funktion und Spruch, erneutes Antippen
+    wechselt den Spruch (`src/scene/nameTexts.ts`, `src/scene/nameplates.ts`). Tests in `tests/names.test.ts`.
 - [ ] **Verschiedene Stellen (Besoldungsgruppen A3, A6, A9, A13 …):** Personal nicht nur als ein Kanal
   „Bürosachbearbeitung (A6)“, sondern als Stellenplan mit Laufbahnen:
   - **Einfacher Dienst (A3–A5):** Botendienst, Poststelle, Hausmeisterei: billig, wenig Abfluss, aber Voraussetzung
@@ -1049,7 +1065,7 @@ Bildschirmfotos: `docs/screenshots/mobile-*.png` (iPhone 13 und Pixel 7).
     Bereich bei jeder Zoomstufe, damit kein leerer dunkler Rand bleibt.
   - Statisch vorgerendert (wie das Gebäude), nur wenige Animationen (vorbeifahrendes Auto, Blätter, Tauben).
   - Jahreszeiten über den Kalender: Laub im Herbst, Schnee und Lichterkette im Dezember.
-- [ ] **Lustigere Abteilungsnamen:** Die Organisationseinheiten heißen bisher meist nüchtern nach Kürzel („Ref. 21“,
+- [x] **Lustigere Abteilungsnamen:** Die Organisationseinheiten heißen bisher meist nüchtern nach Kürzel („Ref. 21“,
   „SG Z 4.1“, „Z 4“, „AL 2“, „K 31“) oder nach Zuständigkeit („Büro & Beschaffung“). Gewünscht sind sprechende
   Satire-Namen im Ton echter Geschäftsverteilungspläne:
   - **Referate und Sachgebiete** mit Kürzel *und* Langname, z. B. „Ref. 21 – Grundsatzfragen der Grundsätzlichkeit“,
@@ -1063,6 +1079,15 @@ Bildschirmfotos: `docs/screenshots/mobile-*.png` (iPhone 13 und Pixel 7).
   - Namen deterministisch aus Seed und Reihenfolge, in Organigramm, Szene, Umlaufschreiben und Schlagzeilen
     einheitlich. Abgleich mit dem TODO zu Figurennamen (Referatsleitungen) oben. Keine Namen realer Ministerien oder
     Behörden-Referate.
+  - **Umgesetzt (M12, Teil 1):** `RESPONSIBILITIES` in `src/content/org.ts` hat je Zuständigkeit fünf Referats- und
+    sechs Sachgebiets-Langnamen, dazu `GENERAL_NAMES` ohne Zuständigkeit; `unitLongName` in `src/core/names.ts` wählt
+    deterministisch aus Seed und Reihenfolge, sodass doppelte Zuständigkeiten verschieden heißen (Ref. Z 4 ohne
+    Zuständigkeit bleibt „Grundsatzfragen des Mittelabflusses“). 16 Arbeitsgruppen mit Langnamen
+    (`WORKING_GROUP_NAMES`), Raumtitel für die Szene (`ROOM_TITLES`: K 31, AL 2, VZ, TK, AG-Raum …), Abteilung 2
+    „Mittelabfluss, Mittelrückfluss und Mittelverbleib“. Langnamen stehen im Organigramm (`src/ui/OrgPlan.tsx`), im
+    Umlaufschreiben bei jeder neuen OE und in der Meldung zu Abschlussberichten der Arbeitsgruppen, in der Szene unter
+    dem Türschild beim Antippen oder ab Zoom 3 (`src/scene/nameplates.ts`), dazu ein Abschnitt in der
+    Dienstanweisung (`src/content/help.ts`). Projektgruppen sind noch offen.
 - [x] **Beratungsfirmen und Berater:innen einstellen:** externe Beratung als eigene Spielmechanik, nicht nur als Kanal.
   Man beauftragt erfundene Beratungshäuser (z. B. *McKonsult & Partner*, siehe 4.2, oder weitere Fantasiefirmen wie
   „Synergon Strategy Group“, „Dr. Folie & Partner“, „Kosten-Kreativ KG“). Wunsch der Spielleitung war eine Anspielung

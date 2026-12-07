@@ -59,6 +59,10 @@ Beförderung, Netzwerk-Baum und Organigramm (Meilensteine M0 bis M9 und M11 Teil
 - **Lebendiges Amt:** Geldscheine fliegen in Öfen und Papierkörbe, und jedes Objekt verbraucht Geld auf seine Art:
   Stempel und Vorgänge am Schreibtisch, Flugtickets an der Reisestelle, Broschüren direkt ins Altpapier, Dienstwagen
   auf Ehrenrunde. Kleine Figuren tippen, moderieren, filmen und ducken sich, wenn die Presse vor der Tür steht.
+- **Namen für alle:** Die Spielfigur heißt, wie sie will (oder wie die Personalstelle würfelt), und steht so in Kopfzeile,
+  Urkunde, Beurteilung und Schlagzeilen. Sprechende Namen für Leitungen und Figuren (Antippen zeigt ein Namensschild
+  mit Spruch), Satire-Langnamen für Referate, Sachgebiete und Arbeitsgruppen („SG 22.3 – Vorgangsbegleitende
+  Vorgangsbegleitung“), auch auf den Türschildern der Szene.
 - **Verdienstorden** (29 Erfolge, jeder bringt +1 % Verbrennung) und die **Personalakte** mit Statistik und Beurteilungen.
 - **Einarbeitungs-Mappe** als kurzes Tutorial für die ersten Schritte.
 - **Dienstanweisung:** Hilfe mit Kapiteln zu allen Systemen und Glossar der Haushaltsbegriffe (Zahlen direkt aus dem
