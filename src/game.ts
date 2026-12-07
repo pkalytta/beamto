@@ -39,6 +39,12 @@ import {
 } from './core/scandal';
 import { createInitialState, pushNews, type GameState } from './core/state';
 import { buyUpgrade, type UpgradeResult } from './core/upgrades';
+import type { ChannelCategory } from './content/channels';
+import type { NetworkNodeId } from './content/network';
+import { promote } from './core/career';
+import { unlockNode, type UnlockCheck } from './core/network';
+import { attachUnit, restaffUnit, setResponsibility, type OrgCheck } from './core/org';
+import type { PromotionRecord } from './core/state';
 import type { UpgradeId } from './content/upgrades';
 import {
   acknowledgeQuota,
@@ -96,6 +102,12 @@ export class GameController {
   readonly orderToasts = signal<readonly OrderId[]>([]);
   /** Personalakte geöffnet? */
   readonly personalakteOpen = signal(false);
+  /** Organigramm „ORGA-PLAN 2.0“ geöffnet? */
+  readonly orgPlanOpen = signal(false);
+  /** Netzwerk-Baum (Seilschaften) geöffnet? */
+  readonly networkOpen = signal(false);
+  /** In der Szene angeklickter Kanal (Schreibtisch, Rack …), z. B. zum Hervorheben in der Kanal-Liste. */
+  readonly selectedChannel = signal<ChannelId | null>(null);
 
   private uiAccumulator = 0;
   private readonly burnListeners = new Set<BurnListener>();
@@ -161,6 +173,34 @@ export class GameController {
     this.act(() => startNextYear(this.state));
   }
 
+  /** Beförderung zum Jahreswechsel annehmen (statt `startNextYear`). */
+  promote(): PromotionRecord | null {
+    return this.act(() => promote(this.state));
+  }
+
+  unlockNode(id: NetworkNodeId): UnlockCheck {
+    return this.act(() => unlockNode(this.state, id));
+  }
+
+  /** Sachgebiet anhängen, optional mit Zuständigkeit. */
+  attachUnit(responsibility: ChannelCategory | null = null): OrgCheck {
+    return this.act(() => attachUnit(this.state, responsibility));
+  }
+
+  /** „Stelle ausschreiben“: unbesetzte OE wiederbesetzen. */
+  restaffUnit(unitId: number): OrgCheck {
+    return this.act(() => restaffUnit(this.state, unitId));
+  }
+
+  setResponsibility(unitId: number, responsibility: ChannelCategory | null): boolean {
+    return this.act(() => setResponsibility(this.state, unitId, responsibility));
+  }
+
+  /** Kanal in der Szene angeklickt (null = Auswahl aufheben). */
+  selectChannel(id: ChannelId | null): void {
+    this.selectedChannel.value = id;
+  }
+
   answerAudit(answer: AuditAnswer): AuditResult {
     return this.act(() => answerAudit(this.state, answer));
   }
@@ -222,6 +262,22 @@ export class GameController {
 
   closePersonalakte(): void {
     this.personalakteOpen.value = false;
+  }
+
+  openOrgPlan(): void {
+    this.orgPlanOpen.value = true;
+  }
+
+  closeOrgPlan(): void {
+    this.orgPlanOpen.value = false;
+  }
+
+  openNetwork(): void {
+    this.networkOpen.value = true;
+  }
+
+  closeNetwork(): void {
+    this.networkOpen.value = false;
   }
 
   /** Den ältesten Toast „Verliehen“ entfernen. */
