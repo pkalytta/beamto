@@ -633,10 +633,10 @@ startet direkt im Rang N mit dessen Startansatz (ohne Kanäle, nur zum Testen de
 | Haus | ab Rang | Honorar | Tagessatz | Laufzeit | je Verlängerung | Diensthandy (Auftrag / je s / Verlängerung) | klebt |
 |---|---|---|---|---|---|---|---|
 | Dr. Folie & Partner | 2 | 150.000 € | 250 €/s | 120 s | +30 % | 4 % / 0,02 % / 3 % | 10 % |
-| McKonsult & Partner | 3 | 2,5 Mio. € | 4.000 €/s | 180 s | +40 % | 10 % / 0,06 % / 5 % | 30 % |
-| Synergon Strategy Group | 3 | 1,5 Mio. € | 2.200 €/s | 150 s | +25 % | 6 % / 0,04 % / 4 % | 15 % |
-| Kosten-Kreativ KG | 3 | 600.000 € | 1.500 €/s | 120 s | +50 % | 8 % / 0,07 % / 6 % | 25 % |
-| Prüf & Plausibel | 3 | 2 Mio. € | 2.000 €/s | 150 s | +20 % | 2 % / 0,01 % / 2 % | 5 % |
+| McKonsult & Partner | 3 | 25 Mio. € | 40.000 €/s | 180 s | +40 % | 10 % / 0,06 % / 5 % | 30 % |
+| Synergon Strategy Group | 3 | 15 Mio. € | 22.000 €/s | 150 s | +25 % | 6 % / 0,04 % / 4 % | 15 % |
+| Kosten-Kreativ KG | 3 | 6 Mio. € | 15.000 €/s | 120 s | +50 % | 8 % / 0,07 % / 6 % | 25 % |
+| Prüf & Plausibel | 3 | 20 Mio. € | 20.000 €/s | 150 s | +20 % | 2 % / 0,01 % / 2 % | 5 % |
 
 Der Speicher klingt um 0,08 %/s ab (rund 58 % je Jahr). Ein einzelner frischer Vertrag schickt also weniger SMS, als
 abklingen; gefährlich werden Verlängerungen (+35 % SMS je Generation), mehrere Häuser gleichzeitig und freihändige
@@ -681,8 +681,12 @@ der Speicher danach unter 65 % bleibt, und kündigt ab 80 % den Vertrag mit den 
   Rang-3-Jahr machen Berater 20 bis 43 % des Abflusses aus, nach drei bis vier Jahren 3 bis 16 %. Die Beförderung in
   Rang 3 kommt mit Beratung bei active in vier von fünf Seeds ein Jahr früher, bei greedy in zwei Seeds früher, in
   einem später.
-- **Offen:** Sobald Rang 3 spielbar ist (Parallelarbeit), Zahlen der Rang-3-Häuser mit echten Rang-3-Kanälen
-  nachziehen. idle beauftragt wegen der Kassenregel erst spät; ein echter Idle-Spieler, der nie kündigt, landet nach
+- **Nachgezogen mit spielbarem Rang 3 (Startansatz 300 Mio. €):** Honorare und Tagessätze der Rang-3-Häuser ×10
+  (Tabelle oben zeigt die neuen Werte; die Läufe darüber stammen noch von der alten Fassung mit 5 Mio. € Startansatz).
+  `npm run sim -- --seeds 3 --years 18 --summary`, Berater-Anteil in Rang 3 (Median): vorher active 0,5 bis 1,8 %,
+  greedy 1,6 bis 3,1 %; jetzt active 3 bis 6 %, greedy 12 bis 19 % mit einer Affäre. Faktor 25 ergab active 4 bis 20 %
+  und keinen besseren Ansatz, daher ×10. Dr. Folie (Rang 2) bleibt unverändert.
+- **Offen:** idle beauftragt wegen der Kassenregel erst spät; ein echter Idle-Spieler, der nie kündigt, landet nach
   etwa fünf bis zehn Verlängerungen von Dr. Folie in der Affäre.
 
 ## 15. Rang 3: Abteilungsleitung (07.12.2026)

@@ -51,8 +51,8 @@ import { quietState } from './helpers';
 function rank3(seed = 1): GameState {
   const s = quietState(seed);
   s.rank = 3;
-  s.budget = 50_000_000;
-  s.cash = 50_000_000;
+  s.budget = 300_000_000;
+  s.cash = 300_000_000;
   s.files = 50_000;
   s.playTime = 1_000;
   return s;
@@ -118,7 +118,7 @@ describe('Beratung: Beauftragen', () => {
     const s = rank3();
     const def = CONSULTING_FIRM_BY_ID.mckonsult;
     expect(commissionConsulting(s, 'mckonsult')).toBe('ok');
-    expect(s.cash).toBe(50_000_000 - def.fee);
+    expect(s.cash).toBe(300_000_000 - def.fee);
     expect(s.spentThisYear).toBe(def.fee);
     expect(s.files).toBe(50_000 - def.files);
     expect(s.consulting.meter).toBeCloseTo(def.riskCommission);
