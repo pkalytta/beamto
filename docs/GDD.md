@@ -1125,3 +1125,16 @@ Bildschirmfotos: `docs/screenshots/mobile-*.png` (iPhone 13 und Pixel 7).
     wie möglich erklärt). Umlaufzettel für Organigramm, Netzwerk-Baum, Rang 2, ersten Rechnungshof und ersten
     U-Ausschuss; gesehen/abgeschaltet je Gerät unter eigenem Schlüssel `amt-fuer-mittelabfluss/hinweise` (nicht im
     Spielstand), in den Einstellungen abschaltbar und zurücksetzbar.
+- [ ] **Sprechblasen fürs Personal:** Die Figuren in der Szene sagen ab und zu von selbst etwas, in kleinen
+  Pixel-Sprechblasen über dem Kopf (Pixelschrift, wenige Wörter, 2–3 s sichtbar, höchstens ein bis zwei Blasen
+  gleichzeitig, nicht bei `prefers-reduced-motion` blinkend).
+  - **Sprüche je Tätigkeit und Lage:** Sachbearbeitung („Zuständig? Ich?“, „Das haben wir schon immer so gemacht.“),
+    Dienstreise („Bonn oder Berlin? Beides!“), Moderation („Ich nehme das mal mit.“), Ofen („Bitte nicht nachlegen …
+    doch.“), Beratung („Lassen Sie uns das mal aufmachen.“), IT („Haben Sie es neu gestartet?“).
+  - **Situationsbezogen:** im Dezember hektisch („Muss bis Freitag raus!“), bei leerer Kasse Däumchendrehen („Mittel
+    sind gesperrt.“), bei Presse vor der Tür flüsternd („Kein Kommentar.“), bei hohem Skandal nervös, nach einer
+    Beförderung Getuschel über die neue Leitung, im Wahljahr Spekulationen über die neue Hausleitung.
+  - Pools in `src/content/` (pure, deterministisch aus Seed und Zeit), Anzeige in `src/scene/ambient.ts` über
+    `PixelLabel` mit Rahmen und kleinem Zipfel. Klick auf eine Figur zeigt Namensschild mit Spruch (siehe
+    „Lustige Namen“); die Sprechblasen sind die beiläufige Variante davon.
+  - Option in den Einstellungen: „Flurfunk“ an/aus.
