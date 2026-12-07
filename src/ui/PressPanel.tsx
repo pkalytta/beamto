@@ -1,6 +1,7 @@
 import { SCANDAL } from '../content/balance';
 import { scandalLevel } from '../core/economy';
 import { formatMoney, formatNumber, formatPercent } from '../core/format';
+import { isHandyInquiry } from '../core/consulting';
 import { inquirySecondsLeft, reportCost, workingGroupCost } from '../core/scandal';
 import type { GameController } from '../game';
 import { HelpTip } from './HelpTip';
@@ -58,7 +59,9 @@ export function PressPanel({ game }: { game: GameController }) {
 
       {s.inquiry ? (
         <div class="mt-3 border-2 border-stamp-red p-2">
-          <p class="font-display text-base text-stamp-red uppercase">Untersuchungsausschuss tagt</p>
+          <p class="font-display text-base text-stamp-red uppercase">
+            {isHandyInquiry(s) ? 'U-Ausschuss „Diensthandy“ tagt' : 'Untersuchungsausschuss tagt'}
+          </p>
           <p class="text-sm">
             Noch {Math.ceil(inquirySecondsLeft(s))} s. Danach sinkt der Skandal auf{' '}
             {formatPercent(SCANDAL.afterInquiry)}.
@@ -69,7 +72,9 @@ export function PressPanel({ game }: { game: GameController }) {
             disabled={s.inquiry.memoryGapUsed || s.files < SCANDAL.memoryGapFiles || busy}
             onClick={() => game.claimMemoryGap()}
           >
-            <span class="block">Erinnerungslücke geltend machen</span>
+            <span class="block">
+              {isHandyInquiry(s) ? 'Handydaten leider gelöscht' : 'Erinnerungslücke geltend machen'}
+            </span>
             <span class="block font-body text-sm normal-case tracking-normal">
               {s.inquiry.memoryGapUsed
                 ? 'bereits geltend gemacht'

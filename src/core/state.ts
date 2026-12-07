@@ -6,6 +6,7 @@ import { UPGRADE_IDS, type UpgradeId } from '../content/upgrades';
 import { createHeadlineState, refreshFiller, type HeadlineState } from './headlines';
 import { createOrgState, type OrgState } from './org';
 import { createLobbyState, type LobbyState } from './lobbyState';
+import { createConsultingState, type ConsultingState } from './consultingState';
 import { createPoliticsState, type PoliticsState } from './politicsEffects';
 import { createProjectsState, type ProjectsState } from './projectState';
 
@@ -51,7 +52,7 @@ export interface FileNote {
   readonly year: number;
   /** Monat 0 (Januar) bis 11 (Dezember). */
   readonly month: number;
-  readonly kind: 'graubuch' | 'inquiry' | 'lobby';
+  readonly kind: 'graubuch' | 'inquiry' | 'lobby' | 'berater';
   /** Nur beim U-Ausschuss: Erinnerungslücke geltend gemacht. */
   readonly memoryGap: boolean;
   /** Nur bei der Lobbyaffäre: gesperrter Kanal. */
@@ -215,6 +216,8 @@ export interface GameState {
   politics: PoliticsState;
   /** Projekte (GDD 4.3, 4.3a): laufende IT- und Bauprojekte, Altsysteme, IT-Vorfälle. */
   projects: ProjectsState;
+  /** Beratung: Beraterverträge, Diensthandy-Speicher, Berateraffäre (src/core/consulting.ts). */
+  consulting: ConsultingState;
 }
 
 function recordOf<T>(value: T): Record<ChannelId, T> {
@@ -274,6 +277,7 @@ export function createInitialState(seed = 1): GameState {
     lobby: createLobbyState(seed),
     politics: createPoliticsState(seed),
     projects: createProjectsState(),
+    consulting: createConsultingState(seed),
   };
   refreshFiller(state);
   return state;

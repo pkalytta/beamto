@@ -3,6 +3,7 @@ import { specialFundsAvailable } from '../core/events';
 import { formatMoney, formatNumber, formatPercent, formatRate } from '../core/format';
 import type { HelpChapterId } from '../content/help';
 import type { GameController } from '../game';
+import { ConsultingCard } from './ConsultingPortal';
 import { HelpTip } from './HelpTip';
 import { LobbyPanel } from './Lobby';
 import { PoliticsCard } from './PoliticsCard';
@@ -64,6 +65,7 @@ export function SummaryPanel({ game }: { game: GameController }) {
 
       <PoliticsCard game={game} />
       <ProjectCard game={game} />
+      <ConsultingCard game={game} />
 
       <PressPanel game={game} />
       <LobbyPanel game={game} />

@@ -6,6 +6,7 @@ import { clickValue } from '../core/economy';
 import { formatMoney } from '../core/format';
 import { AuditModal } from './AuditModal';
 import { ChannelPanel } from './ChannelPanel';
+import { ConsultingAffairModal, ConsultingPortal } from './ConsultingPortal';
 import { AccidentToast, GrantFlyer, RushBanner } from './EventToasts';
 import { HelpDialog } from './HelpDialog';
 import { HintNote } from './HintNote';
@@ -78,6 +79,7 @@ export function App({ game }: { game: GameController }) {
       <TutorialCard game={game} />
       <AuditModal game={game} />
       <LobbyAffairModal game={game} />
+      <ConsultingAffairModal game={game} />
       <YearEndModal game={game} />
       <PoliticsModals game={game} />
       <WelcomeBackModal game={game} />
@@ -85,6 +87,7 @@ export function App({ game }: { game: GameController }) {
       <Personalakte game={game} />
       <OrgPlan game={game} />
       <ProjectPortal game={game} />
+      <ConsultingPortal game={game} />
       <NetworkDialog game={game} />
       <OrderToast game={game} />
       <HintNote game={game} />

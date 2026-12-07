@@ -93,6 +93,8 @@ export interface HeadlineParams {
   readonly n?: number;
   /** Name eines Projekts oder Altsystems (GDD 4.3, 4.3a). */
   readonly projekt?: string;
+  /** Name eines Beratungshauses (src/content/consulting.ts). */
+  readonly firma?: string;
 }
 
 /** Wählt eine Vorlage: passend zu Auslöser und Stufe, möglichst nicht kürzlich verwendet. */
@@ -167,6 +169,8 @@ function resolve(
       return params.n === undefined ? undefined : formatNumber(params.n);
     case 'projekt':
       return params.projekt;
+    case 'firma':
+      return params.firma;
     default:
       return undefined;
   }

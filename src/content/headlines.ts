@@ -8,13 +8,18 @@
  * Platzhalter in geschweiften Klammern füllt der Generator (src/core/headlines.ts):
  * - immer verfügbar (GLOBAL_PLACEHOLDERS): {monat} {jahr} {quote} {ort} {sprecher} {zitat}
  *   {abfluss} {budget} {kasse} {vorgaenge} {tage} {zahl}
- * - nur bei passendem Auslöser (TRIGGER_PARAMS): {kanal} {anzahl} {betrag} {n}
+ * - nur bei passendem Auslöser (TRIGGER_PARAMS): {kanal} {anzahl} {betrag} {n} {projekt} {firma}
  */
 import {
   POLITICS_HEADLINES,
   POLITICS_TRIGGER_PARAMS,
   POLITICS_TRIGGERS,
 } from './politicsHeadlines';
+import {
+  CONSULTING_HEADLINES,
+  CONSULTING_TRIGGER_PARAMS,
+  CONSULTING_TRIGGERS,
+} from './consultingHeadlines';
 
 /** Skandal-Stufe: 0 = ruhig, 1 = Lokalpresse, 2 = Hauptstadtpresse, 3 = Untersuchungsausschuss. */
 export type HeadlineLevel = 0 | 1 | 2 | 3;
@@ -64,6 +69,8 @@ export const HEADLINE_TRIGGERS = [
   'it-incident-fix',
   'bau-delay',
   'bau-finish',
+  // Beratung (GDD 14)
+  ...CONSULTING_TRIGGERS,
 ] as const;
 
 export type HeadlineTrigger = (typeof HEADLINE_TRIGGERS)[number];
@@ -85,7 +92,7 @@ export const GLOBAL_PLACEHOLDERS = [
 ] as const;
 
 /** Platzhalter, die nur der jeweilige Auslöser mitliefert. */
-export type HeadlineParam = 'kanal' | 'anzahl' | 'betrag' | 'n' | 'projekt';
+export type HeadlineParam = 'kanal' | 'anzahl' | 'betrag' | 'n' | 'projekt' | 'firma';
 
 /** Welche Werte ein Auslöser mitliefert. Vorlagen dürfen nur diese (plus die globalen) verwenden. */
 export const TRIGGER_PARAMS: Readonly<Record<HeadlineTrigger, readonly HeadlineParam[]>> = {
@@ -131,6 +138,7 @@ export const TRIGGER_PARAMS: Readonly<Record<HeadlineTrigger, readonly HeadlineP
   'it-incident-fix': ['projekt'],
   'bau-delay': ['projekt', 'n'],
   'bau-finish': ['projekt', 'betrag'],
+  ...CONSULTING_TRIGGER_PARAMS,
 };
 
 export interface HeadlineTemplate {
@@ -647,4 +655,6 @@ export const HEADLINE_TEMPLATES: readonly HeadlineTemplate[] = [
     '„{projekt}“ eröffnet, Pressesprecher dementiert Fertigstellung vorsorglich',
     'Einweihung von „{projekt}“: Schlüsselübergabe, Schlüssel passt nicht',
   ]),
+  // Beratung (GDD 14): alle Häuser erfunden
+  ...CONSULTING_HEADLINES,
 ];

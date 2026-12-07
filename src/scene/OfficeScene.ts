@@ -13,6 +13,7 @@ import {
   type BuildingLayout,
   type PlacedObject,
 } from './layout';
+import { ConsultingSite } from './consultingSite';
 import { ProjectSite } from './projectSite';
 import {
   artFrames,
@@ -114,6 +115,8 @@ export class OfficeScene extends Phaser.Scene {
   private unsubscribe: (() => void) | null = null;
   /** Projekte: Racks, Keller, Baustellen (GDD 4.3, 4.3a). */
   private readonly site = new ProjectSite(this);
+  /** Beratung: gläserner Projektraum im ersten Leerstand (GDD 14). */
+  private readonly consulting = new ConsultingSite(this, this.reducedMotion);
 
   // Kamera
   private userCamera = false;
@@ -129,6 +132,7 @@ export class OfficeScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#23262B').setRoundPixels(true);
     createTextures(this);
     this.site.create();
+    this.consulting.create();
 
     this.smokeEmitter = this.add.particles(0, 0, 'smoke', {
       emitting: false,
@@ -168,6 +172,7 @@ export class OfficeScene extends Phaser.Scene {
     this.syncSelection();
     this.syncLabelScale(false);
     this.site.update(this.game_.state);
+    this.consulting.update(this.game_.state, this.layoutData);
     this.ambient.update(delta, this.visuals, this.game_.state.owned, this.site.racks);
   }
 

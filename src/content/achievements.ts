@@ -254,6 +254,34 @@ export const ORDERS = [
     goal: 10,
     ribbon: ['#3a3a3a', '#c9a227'],
   },
+  // --- Beratung (GDD 14) -----------------------------------------------------
+  {
+    id: 'werkseinstellung',
+    name: 'Werkseinstellung',
+    tier: 'nadel',
+    text: 'Das Diensthandy zum ersten Mal zurückgesetzt.',
+    flavor: 'Für vorbildliche Datensparsamkeit bei der Kommunikation mit externen Dienstleistern.',
+    goal: 1,
+    ribbon: ['#3a3a3a', '#7faf5a'],
+  },
+  {
+    id: 'folgeauftrag',
+    name: 'Folgeauftrag in dritter Generation',
+    tier: 'medaille',
+    text: 'Ein Beratervertrag hat sich dreimal von selbst verlängert.',
+    flavor: 'Für die Umsetzung der Beratung zur Umsetzung der Beratungsergebnisse.',
+    goal: 3,
+    ribbon: ['#24408e', '#cdbf9f'],
+  },
+  {
+    id: 'beraterrepublik',
+    name: 'Beraterrepublik',
+    tier: 'kreuz',
+    text: 'Fünf Beratungshäuser gleichzeitig unter Vertrag.',
+    flavor: 'Für ein Amt, das so gut beraten ist, dass es selbst nichts mehr entscheiden muss.',
+    goal: 5,
+    ribbon: ['#2b2420', '#ffcf3f'],
+  },
 ] as const satisfies readonly OrderDef[];
 
 export type OrderId = (typeof ORDERS)[number]['id'];
