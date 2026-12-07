@@ -349,6 +349,21 @@ Die Mappe ist jederzeit überspringbar („Kenntnisnahme ohne Lektüre“, eine 
 Dienstvorschrift erneut aufrufbar. Weitere Mechaniken (Rechnungshof, Skandal, Sondermittel) erklären sich beim ersten
 Auftreten mit einem kurzen Merkblatt.
 
+**Umgesetzt (M7):**
+
+- Zustandsmaschine in `src/core/tutorial.ts`, Texte in `src/content/tutorial.ts`. `GameState.tutorial` hält
+  `step` (Zahl der abgezeichneten Schritte), `open`, `skipped` und `quotaSeen`.
+- Ein Schritt wird abgezeichnet, sobald seine Bedingung im Spielstand erfüllt ist und alle vorigen erledigt sind:
+  `clicks > 0` → Papierkorb-Feuer gekauft (Hinweis auf den Vergabevermerk) → Quote abgezeichnet (Knopf „Zur Kenntnis
+  genommen“, die Quote-Leiste oben wird hervorgehoben) → irgendein Kanal genehmigt → Dezember erreicht →
+  erster Jahresabschluss abgezeichnet (neues Jahr begonnen). Wer vorgreift, bekommt die Stempel nachgereicht.
+- Die Mappe blockiert nichts: kleines Umlaufschreiben unten links mit Kästchen und „erl.“-Stempeln, einklappbar.
+  Geprüft wird nach jeder Aktion und einmal je Sekunde Spielzeit.
+- Nur neue Spiele starten mit offener Mappe. Ältere Spielstände gelten als eingearbeitet (Mappe erledigt, zu).
+- „Kenntnisnahme ohne Lektüre“ klappt die Mappe zu und verleiht die gleichnamige Ehrennadel. Über die Dienstvorschrift
+  („Einarbeitungs-Mappe erneut aufrufen“) kommt sie zurück; eine fertige Mappe beginnt dann von vorn.
+- Die Merkblätter beim ersten Auftreten weiterer Mechaniken sind noch offen.
+
 ## 6. Gegenkräfte
 
 ### 6.1 Skandal-Meter (Presse)
@@ -608,6 +623,44 @@ Beispiele:
 
 Jeder Orden gibt +1 % auf alle Raten.
 
+**Umgesetzt (M7):** 19 Orden in `src/content/achievements.ts`, Bedingungen in `src/core/achievements.ts`.
+Die Schwellen sind auf das jetzige Balancing (Rang 1, Startansatz 35.000 €, siehe BALANCING.md) skaliert:
+
+| Stufe | Orden | Bedingung |
+|---|---|---|
+| Ehrennadel | Kenntnisnahme ohne Lektüre | Einarbeitung übersprungen |
+| Ehrennadel | Ehrennadel für Handarbeit | 1.000 Geldscheine von Hand verbrannt |
+| Ehrennadel | Nachschlag | erste Sondermittel beantragt |
+| Ehrennadel | Im Graubuch erwähnt | Jahresabschluss mit Hauptstadtpresse (Skandal-Höchststand ≥ 60 %) |
+| Ehrennadel | Ergebnisoffen | 5 Arbeitskreise gegründet |
+| Ehrennadel | Brandschutzbeauftragte:r | 25 Papierkorb-Feuer gleichzeitig |
+| Ehrennadel | Reißwolf-Nadel | 5 Prüfungen mit dem Reißwolf beantwortet |
+| Verdienstmedaille | Punktlandung | 100,00 % und die Kasse erst an Heiligabend oder später leer |
+| Verdienstmedaille | Teflon-Beamt:in | U-Ausschuss ohne Erinnerungslücke überstanden |
+| Verdienstmedaille | Rügen-Hattrick | 3 Rügen in einem Jahr |
+| Verdienstmedaille | Pendler:in des Jahres | 20 Dienstreisen Bonn–Berlin gleichzeitig |
+| Verdienstmedaille | Fördermittel-Fänger:in | 10 Fördermittelbescheide abgerufen |
+| Verdienstmedaille | Silberne Schippe | 10.000 € in einem Dezember |
+| Verdienstmedaille | Unter dem Radar | 100 % ohne Rüge, Skandal nie über 30 % |
+| Verdienstkreuz am Bande | Goldene Schaufel | 100.000 € in einem Dezember (statt 1 Mio. €, die in Rang 1 kaum erreichbar ist) |
+| Verdienstkreuz am Bande | Millionengrab | insgesamt 1 Mio. € Abfluss |
+| Verdienstkreuz am Bande | Lückenloser Mittelabfluss | 5 Jahre in Folge 100 % |
+| Verdienstkreuz am Bande | Dienstjubiläum | 10 Haushaltsjahre abgeschlossen |
+| Verdienstkreuz am Bande | Stammgast im Ausschuss | 3 U-Ausschüsse überstanden |
+
+- Jeder Orden hat einen Zähler (Fortschritt wird in der Personalakte angezeigt); ab der Schwelle wird verliehen,
+  verliehen bleibt verliehen. `GameState.orders` hält Id → Jahr der Verleihung.
+- Geprüft wird deterministisch einmal je Sekunde Spielzeit (in `advance`), zum Jahresabschluss und nach jeder Aktion.
+  Die Prüfung ist billig: Zähler plus ein Durchlauf über den Lebenslauf.
+- Bonus: `ORDER_BONUS.ratePerOrder = 0,01` additiv auf Verbrennung und Vorgänge (`orderMultiplier()` in
+  `economy.ts`). Auch der Balancing-Bot bekommt die Orden.
+- Verleihung: Tickermeldung („Verliehen: … – Festakt mit Häppchen in Bonn“) und ein Toast „Verliehen“ mit Medaille.
+- Gestaltung (Pixel-Art, `src/ui/medals.tsx`), bewusst ohne Vorbild in echten Orden: Ehrennadel = bronzene
+  Anstecknadel mit brennendem Geldschein; Verdienstmedaille = silberne Scheibe am Band mit demselben Motiv;
+  Verdienstkreuz am Bande = zwei gekreuzte goldene Dienststempel mit Flammen-Plakette. Bandfarben sind Fantasiefarben
+  aus der Spielpalette. Später geplant: „Ewige Baustelle“, „Ein Fax gesendet“, „Fünf Umorganisationen“, „Weggelobt“
+  (brauchen Großprojekte, Organigramm und Beförderung).
+
 ### 10.2 Personalakte (Statistik)
 
 Eine **Personalakte** als Aktenmappe mit Reitern:
@@ -617,6 +670,22 @@ Eine **Personalakte** als Aktenmappe mit Reitern:
 - **Vermerke:** Graubuch-Erwähnungen, U-Ausschüsse, Lobbyaffären (rot eingestempelt)
 - **Orden:** die Verdienstorden-Leiste
 - **Rekorde:** höchster Jahresabfluss, schnellste Beförderung, meiste Rügen (dieselben Werte nutzt später das Scoreboard)
+
+**Umgesetzt (M7):** Knopf „Personalakte“ (schmal: „Akte“) in der Kopfleiste neben ⚙, mit Zahl der Orden.
+Die Mappe hat die Reiter Lebenslauf, Vermerke, Orden und Rekorde (Beurteilungen folgen mit der Beförderung in M8).
+
+- `GameState.history: YearRecord[]` wird in `closeYear` fortgeschrieben: Jahr, Ansatz, Abfluss, Quote, Rest, Rügen,
+  Skandal-Höchststand, neuer Ansatz, dazu Dezember-Abfluss, Klicks, Sondermittel, U-Ausschüsse und der Zeitpunkt, ab
+  dem die Kasse leer blieb. Die Jahreszähler stehen in `GameState.stats` und werden zum neuen Jahr zurückgesetzt.
+- Lebenslauf: Tabelle aller Jahre plus laufendes Jahr, Vermerk-Spalte (Punktlandung, Abgeflossen, Kürzung, Graubuch,
+  U-Ausschuss).
+- Vermerke: `GameState.notes` (Graubuch zum Jahresabschluss, U-Ausschuss bei seinem Ende, mit oder ohne
+  Erinnerungslücke), rot eingestempelt, neueste zuerst; ein laufender U-Ausschuss erscheint oben.
+- Orden: Ordensspange aus Bandschnallen, darunter alle Orden nach Stufe, mit Jahr der Verleihung oder Fortschritt.
+- Rekorde (`lifetimeRecords()` in `src/core/history.ts`): Dienstjahre, vollständige Jahre, längste Serie, höchster
+  Jahresabfluss und Ansatz, bester Dezember, meiste Rügen, höchster Skandal, meiste Sondermittel und Scheine in einem
+  Jahr, Summen. Mit Rekordjahr.
+- Der Inhalt (`PersonalakteContent`) lässt sich auch eingebettet zeigen, z. B. im mobilen Reiter „Akte“ (12.2).
 
 ---
 

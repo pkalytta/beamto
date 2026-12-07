@@ -1,3 +1,4 @@
+import type { OrderId } from '../content/achievements';
 import { BALANCE } from '../content/balance';
 import { CHANNEL_IDS, type ChannelId } from '../content/channels';
 import { UPGRADE_IDS, type UpgradeId } from '../content/upgrades';
@@ -18,6 +19,63 @@ export interface YearEndReport {
   /** Höchster Skandal-Stand des Jahres. Ab Hauptstadtpresse gibt es einen Eintrag im Graubuch. */
   readonly peakScandal: number;
   readonly nextBudget: number;
+}
+
+/** Zeile im Lebenslauf der Personalakte (GDD 10.2): ein abgeschlossenes Haushaltsjahr. */
+export interface YearRecord extends YearEndReport {
+  /** Mittelabfluss im Dezember. */
+  readonly decemberSpent: number;
+  /** Von Hand verbrannte Geldscheine in diesem Jahr. */
+  readonly clicks: number;
+  /** Beantragte Sondermittel in diesem Jahr. */
+  readonly specialFunds: number;
+  /** Untersuchungsausschüsse, die in diesem Jahr begonnen haben. */
+  readonly inquiries: number;
+  /** Sekunde im Haushaltsjahr, ab der die Kasse leer blieb. null = bis Silvester Geld in der Kasse. */
+  readonly emptiedAt: number | null;
+}
+
+/** Vermerk in der Personalakte (rot eingestempelt). */
+export interface FileNote {
+  readonly year: number;
+  /** Monat 0 (Januar) bis 11 (Dezember). */
+  readonly month: number;
+  readonly kind: 'graubuch' | 'inquiry';
+  /** Nur beim U-Ausschuss: Erinnerungslücke geltend gemacht. */
+  readonly memoryGap: boolean;
+}
+
+/** Zähler für Verdienstorden und Personalakte. */
+export interface Stats {
+  /** Abfluss des laufenden Jahres bis zum 30.11. null = Dezember noch nicht erreicht. */
+  spentBeforeDecember: number | null;
+  /** Sekunde im Haushaltsjahr, seit der die Kasse leer ist. null = es ist Geld da. */
+  cashEmptySince: number | null;
+  /** Stand von `clicks` zu Beginn des laufenden Jahres. */
+  clicksAtYearStart: number;
+  /** U-Ausschüsse, die im laufenden Jahr begonnen haben. */
+  inquiriesThisYear: number;
+  /** Überstandene U-Ausschüsse insgesamt. */
+  inquiries: number;
+  /** Davon ohne Erinnerungslücke überstanden. */
+  inquiriesWithoutGap: number;
+  specialFunds: number;
+  grants: number;
+  workingGroups: number;
+  /** Mit dem Reißwolf beantwortete Prüfungen. */
+  shredded: number;
+}
+
+/** Einarbeitungs-Mappe (GDD 5.1). */
+export interface TutorialState {
+  /** Anzahl abgezeichneter Schritte (0 bis TUTORIAL_STEP_COUNT). */
+  step: number;
+  /** Die Mappe liegt sichtbar auf dem Schreibtisch. */
+  open: boolean;
+  /** „Kenntnisnahme ohne Lektüre“: übersprungen. */
+  skipped: boolean;
+  /** Die Erklärung zur Mittelabflussquote wurde abgezeichnet. */
+  quotaSeen: boolean;
 }
 
 /** Laufende Rechnungshof-Prüfung. */
@@ -100,6 +158,15 @@ export interface GameState {
 
   /** Gesetzt, sobald der 31.12. erreicht ist. Solange pausiert die Simulation. */
   yearEnd: YearEndReport | null;
+
+  /** Personalakte: Lebenslauf aller abgeschlossenen Haushaltsjahre, ältestes zuerst. */
+  history: YearRecord[];
+  /** Personalakte: Vermerke (Graubuch, U-Ausschüsse), ältester zuerst. */
+  notes: FileNote[];
+  stats: Stats;
+  /** Verliehene Verdienstorden: Id → Haushaltsjahr der Verleihung. */
+  orders: Partial<Record<OrderId, number>>;
+  tutorial: TutorialState;
 }
 
 function recordOf<T>(value: T): Record<ChannelId, T> {
@@ -144,7 +211,35 @@ export function createInitialState(seed = 1): GameState {
     news: [],
     headlines: createHeadlineState(seed),
     yearEnd: null,
+    history: [],
+    notes: [],
+    stats: createStats(),
+    orders: {},
+    tutorial: { step: 0, open: true, skipped: false, quotaSeen: false },
   };
   refreshFiller(state);
   return state;
+}
+
+export function createStats(): Stats {
+  return {
+    spentBeforeDecember: null,
+    cashEmptySince: null,
+    clicksAtYearStart: 0,
+    inquiriesThisYear: 0,
+    inquiries: 0,
+    inquiriesWithoutGap: 0,
+    specialFunds: 0,
+    grants: 0,
+    workingGroups: 0,
+    shredded: 0,
+  };
+}
+
+/** Höchstens so viele Vermerke bleiben in der Personalakte (die ältesten wandern ins Archiv). */
+const MAX_NOTES = 100;
+
+/** Neuer Vermerk in der Personalakte. */
+export function addNote(state: GameState, note: FileNote): void {
+  state.notes = [...state.notes, note].slice(-MAX_NOTES);
 }

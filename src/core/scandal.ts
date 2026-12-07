@@ -1,8 +1,9 @@
 import { COUNTERMEASURES, SCANDAL } from '../content/balance';
+import { monthIndex } from './calendar';
 import { clickValue, requiredRate, visibleRate } from './economy';
 import { announce } from './headlines';
 import { spend } from './ledger';
-import type { GameState } from './state';
+import { addNote, type GameState } from './state';
 import { scandalGainFactor } from './upgrades';
 
 /*
@@ -17,7 +18,21 @@ function clamp01(x: number): number {
 function startInquiry(state: GameState): void {
   state.scandal = 1;
   state.inquiry = { until: state.playTime + SCANDAL.inquirySeconds, memoryGapUsed: false };
+  state.stats.inquiriesThisYear += 1;
   announce(state, 'inquiry-start');
+}
+
+/** Der U-Ausschuss ist überstanden: Zähler und Vermerk für die Personalakte. */
+function endInquiry(state: GameState, memoryGap: boolean): void {
+  state.inquiry = null;
+  state.stats.inquiries += 1;
+  if (!memoryGap) state.stats.inquiriesWithoutGap += 1;
+  addNote(state, {
+    year: state.year,
+    month: monthIndex(state.elapsedInYear),
+    kind: 'inquiry',
+    memoryGap,
+  });
 }
 
 /** Erhöht den Skandal (z. B. durch Klicks, Rügen, Sondermittel). Löst ggf. den U-Ausschuss aus. */
@@ -40,7 +55,7 @@ export function scandalForSpending(state: GameState, euros: number, weight: numb
 export function updateScandal(state: GameState, dt: number, paidShare: number): void {
   if (state.inquiry) {
     if (state.playTime >= state.inquiry.until) {
-      state.inquiry = null;
+      endInquiry(state, state.inquiry.memoryGapUsed);
       state.scandal = SCANDAL.afterInquiry;
       announce(state, 'inquiry-end');
     }
@@ -90,6 +105,7 @@ export function foundWorkingGroup(state: GameState): CountermeasureResult {
   if (state.files < cost) return 'too-expensive';
   state.files -= cost;
   state.usesThisYear.workingGroup += 1;
+  state.stats.workingGroups += 1;
   state.scandalFrozenUntil =
     Math.max(state.scandalFrozenUntil, state.playTime) + COUNTERMEASURES.workingGroupSeconds;
   announce(state, 'working-group');

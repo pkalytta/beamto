@@ -75,22 +75,6 @@ export function MobileTabBar({ game }: { game: GameController }) {
   );
 }
 
-/** Platzhalter für den Reiter „Akte“. Die Personalakte selbst folgt in einem eigenen Arbeitspaket. */
-export function PersonnelFilePlaceholder() {
-  return (
-    <article class="paper p-3">
-      <header class="mb-2 border-b-2 border-paper-line pb-1">
-        <p class="text-sm text-ink-blue">Az.: PA-0815/VS-NfD</p>
-        <h2 class="font-display text-base uppercase">Personalakte folgt</h2>
-      </header>
-      <p class="text-sm">
-        Die Personalakte befindet sich noch im Umlauf. Bitte haben Sie Geduld, die Mitzeichnung
-        durch fünf Referate steht aus.
-      </p>
-    </article>
-  );
-}
-
 /* Pixel-Icons der Reiter: 12 × 12 Pixel, doppelt skaliert auf 24 px. */
 
 function PixelIcon({ children }: { children: JSX.Element[] }) {

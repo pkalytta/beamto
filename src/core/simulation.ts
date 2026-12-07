@@ -10,12 +10,14 @@ import {
   quota,
   savingsRate,
 } from './economy';
+import { checkMeta } from './achievements';
 import { monthIndex } from './calendar';
 import { clearEvents, expireEvents, tickEvents } from './events';
 import { announcePurchase, announceYearEnd, refreshFiller, tickHeadlines } from './headlines';
+import { isGraubuch, resetYearStats, trackDecember, yearRecord } from './history';
 import { refund, spend } from './ledger';
 import { addScandal, scandalForClick, updateScandal } from './scandal';
-import type { GameState, YearEndReport } from './state';
+import { addNote, type GameState, type YearEndReport } from './state';
 
 /*
  * Alle Funktionen hier und in events.ts/scandal.ts verändern den übergebenen Zustand direkt.
@@ -46,12 +48,17 @@ export function advance(state: GameState, seconds: number, options: AdvanceOptio
   if (offline) expireEvents(state);
   else tickEvents(state, dt);
 
+  const before = state.playTime;
   state.elapsedInYear += dt;
   state.playTime += dt;
+  trackDecember(state);
   tickHeadlines(state, { monthBefore, offline });
 
   if (state.elapsedInYear >= YEAR_SECONDS - 1e-9) {
     closeYear(state);
+  } else if (Math.floor(state.playTime) > Math.floor(before)) {
+    // Einarbeitung und Verdienstorden: einmal je Sekunde Spielzeit
+    checkMeta(state);
   }
 }
 
@@ -81,6 +88,13 @@ export function closeYear(state: GameState): YearEndReport {
   state.yearEnd = report;
   clearEvents(state);
   announceYearEnd(state, report);
+  // Personalakte: Lebenslauf und ggf. Vermerk im Graubuch
+  trackDecember(state);
+  state.history.push(yearRecord(state, report));
+  if (isGraubuch(report.peakScandal)) {
+    addNote(state, { year: report.year, month: 11, kind: 'graubuch', memoryGap: false });
+  }
+  checkMeta(state);
   return report;
 }
 
@@ -99,6 +113,7 @@ export function startNextYear(state: GameState): void {
   state.usesThisYear = { report: 0, workingGroup: 0, specialFunds: 0 };
   state.yearEnd = null;
   refreshFiller(state);
+  resetYearStats(state);
 }
 
 /** Klick auf „Geldschein verbrennen“. Liefert den verbrannten Betrag (0, wenn die Kasse leer ist). */

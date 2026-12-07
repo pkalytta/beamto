@@ -199,6 +199,20 @@ export function SettingsDialog({
                 </button>
               </fieldset>
 
+              <fieldset class="bevel-inset p-2">
+                <legend class="px-1">Einarbeitung</legend>
+                <button
+                  type="button"
+                  class={BUTTON}
+                  onClick={() => {
+                    game.reopenTutorial();
+                    onClose();
+                  }}
+                >
+                  Einarbeitungs-Mappe erneut aufrufen
+                </button>
+              </fieldset>
+
               <fieldset class="border-2 border-stamp-red p-2">
                 <legend class="px-1 text-stamp-red">Behörde auflösen (Spielstand löschen)</legend>
                 <label class="flex items-start gap-2">

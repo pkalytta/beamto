@@ -1,0 +1,218 @@
+/**
+ * Verdienstorden (GDD 10.1). Alle Orden sind erfunden, ebenso ihre Gestaltung
+ * (src/ui/medals.tsx): keine Abbildungen echter staatlicher Orden.
+ *
+ * Die Bedingungen stehen in src/core/achievements.ts, die Schwellen hier.
+ */
+
+/** Ehrennadel (Bronze), Verdienstmedaille (Silber), Verdienstkreuz am Bande (Gold). */
+export type OrderTier = 'nadel' | 'medaille' | 'kreuz';
+
+export const ORDER_TIER_NAMES: Readonly<Record<OrderTier, string>> = {
+  nadel: 'Ehrennadel',
+  medaille: 'Verdienstmedaille',
+  kreuz: 'Verdienstkreuz am Bande',
+};
+
+/** Bandfarben der Ordensspange. Fantasiefarben aus der Spielpalette, keine echten Ordensbänder. */
+export type RibbonColors = readonly [outer: string, inner: string];
+
+export interface OrderDef {
+  readonly id: string;
+  readonly name: string;
+  readonly tier: OrderTier;
+  /** Bedingung in einem Satz, wie sie in der Personalakte steht. */
+  readonly text: string;
+  /** Begründung in der Verleihungsurkunde. */
+  readonly flavor: string;
+  /** Schwelle für Zählerorden (Klicks, Euro, Jahre …). */
+  readonly goal: number;
+  readonly ribbon: RibbonColors;
+}
+
+export const ORDERS = [
+  // --- Ehrennadeln ----------------------------------------------------------
+  {
+    id: 'kenntnisnahme',
+    name: 'Kenntnisnahme ohne Lektüre',
+    tier: 'nadel',
+    text: 'Die Einarbeitungs-Mappe übersprungen.',
+    flavor: 'Für die zügige Abzeichnung eines Umlaufschreibens, das niemand gelesen hat.',
+    goal: 1,
+    ribbon: ['#cdbf9f', '#24408e'],
+  },
+  {
+    id: 'handarbeit',
+    name: 'Ehrennadel für Handarbeit',
+    tier: 'nadel',
+    text: '1.000 Geldscheine von Hand verbrannt.',
+    flavor: 'Für persönlichen Einsatz am Ofen, auch nach Dienstschluss.',
+    goal: 1_000,
+    ribbon: ['#f07a22', '#2b2420'],
+  },
+  {
+    id: 'nachschlag',
+    name: 'Nachschlag',
+    tier: 'nadel',
+    text: 'Zum ersten Mal Sondermittel beantragt.',
+    flavor: 'Für den Mut, um mehr Geld zu bitten, obwohl das alte schon weg ist.',
+    goal: 1,
+    ribbon: ['#7faf5a', '#2a4a36'],
+  },
+  {
+    id: 'graubuch',
+    name: 'Im Graubuch erwähnt',
+    tier: 'nadel',
+    text: 'Ein Haushaltsjahr mit Hauptstadtpresse abgeschlossen.',
+    flavor: 'Für herausragende Sichtbarkeit im Graubuch der Steuerverschwendung.',
+    goal: 1,
+    ribbon: ['#808080', '#2b2420'],
+  },
+  {
+    id: 'ergebnisoffen',
+    name: 'Ergebnisoffen',
+    tier: 'nadel',
+    text: '5 Arbeitskreise gegründet.',
+    flavor: 'Für die Prüfung von Vorwürfen ohne absehbares Ergebnis.',
+    goal: 5,
+    ribbon: ['#3f6b4f', '#d9c49a'],
+  },
+  {
+    id: 'brandschutz',
+    name: 'Brandschutzbeauftragte:r',
+    tier: 'nadel',
+    text: '25 Papierkorb-Feuer gleichzeitig in Betrieb.',
+    flavor: 'Der Rauchmelder ist weiterhin in Beschaffung.',
+    goal: 25,
+    ribbon: ['#d7263d', '#ffcf3f'],
+  },
+  {
+    id: 'reisswolf',
+    name: 'Reißwolf-Nadel',
+    tier: 'nadel',
+    text: '5 Prüfungen des Rechnungshofs mit dem Reißwolf beantwortet.',
+    flavor: 'Für vorausschauende Aktenpflege im Vorfeld einer Prüfung.',
+    goal: 5,
+    ribbon: ['#c3c3c3', '#3a3a3a'],
+  },
+
+  // --- Verdienstmedaillen ---------------------------------------------------
+  {
+    id: 'punktlandung',
+    name: 'Punktlandung',
+    tier: 'medaille',
+    text: 'Ein Jahr mit genau 100,00 % abgeschlossen, Kasse erst in der letzten Dezemberwoche leer.',
+    flavor: 'Für die Kunst, den letzten Euro am 24.12. oder später auszugeben.',
+    goal: 1,
+    ribbon: ['#2f7a44', '#f3ebd8'],
+  },
+  {
+    id: 'teflon',
+    name: 'Teflon-Beamt:in',
+    tier: 'medaille',
+    text: 'Einen Untersuchungsausschuss ohne Erinnerungslücke überstanden.',
+    flavor: 'An Ihnen bleibt nichts haften. Nicht einmal eine Erinnerung.',
+    goal: 1,
+    ribbon: ['#c3c3c3', '#d7263d'],
+  },
+  {
+    id: 'hattrick',
+    name: 'Rügen-Hattrick',
+    tier: 'medaille',
+    text: '3 Rügen des Rechnungshofs in einem Haushaltsjahr.',
+    flavor: 'Für beharrliche Beratungsresistenz gegenüber dem Rechnungshof.',
+    goal: 3,
+    ribbon: ['#b8322a', '#2b2420'],
+  },
+  {
+    id: 'pendler',
+    name: 'Pendler:in des Jahres',
+    tier: 'medaille',
+    text: '20 Dienstreisen Bonn–Berlin gleichzeitig unterwegs.',
+    flavor: 'Für den gelebten Doppelsitz. Erste Klasse, mit Übernachtung.',
+    goal: 20,
+    ribbon: ['#24408e', '#d9c49a'],
+  },
+  {
+    id: 'foerdermittel',
+    name: 'Fördermittel-Fänger:in',
+    tier: 'medaille',
+    text: '10 Fördermittelbescheide rechtzeitig abgerufen.',
+    flavor: 'Für schnelle Reflexe bei fremdem Geld.',
+    goal: 10,
+    ribbon: ['#ffcf3f', '#3f6b4f'],
+  },
+  {
+    id: 'schippe',
+    name: 'Silberne Schippe',
+    tier: 'medaille',
+    text: '10.000 € in einem einzigen Dezember abfließen lassen.',
+    flavor: 'Für vorbildliches Dezemberfieber.',
+    goal: 10_000,
+    ribbon: ['#f07a22', '#f3ebd8'],
+  },
+  {
+    id: 'radar',
+    name: 'Unter dem Radar',
+    tier: 'medaille',
+    text: 'Vollständiger Abfluss ohne Rüge, Skandal nie über 30 %.',
+    flavor: 'Für Verschwendung, die niemandem aufgefallen ist.',
+    goal: 1,
+    ribbon: ['#23262b', '#7faf5a'],
+  },
+
+  // --- Verdienstkreuze am Bande -----------------------------------------------
+  {
+    id: 'schaufel',
+    name: 'Goldene Schaufel',
+    tier: 'kreuz',
+    text: '100.000 € in einem einzigen Dezember abfließen lassen.',
+    flavor: 'Für das Ausheben einer Haushaltsgrube in Rekordzeit.',
+    goal: 100_000,
+    ribbon: ['#ffcf3f', '#b8322a'],
+  },
+  {
+    id: 'million',
+    name: 'Millionengrab',
+    tier: 'kreuz',
+    text: 'Insgesamt 1 Mio. € abfließen lassen.',
+    flavor: 'Für die erste Million. Die nächste geht schneller.',
+    goal: 1_000_000,
+    ribbon: ['#7faf5a', '#ffcf3f'],
+  },
+  {
+    id: 'lueckenlos',
+    name: 'Lückenloser Mittelabfluss',
+    tier: 'kreuz',
+    text: 'Fünf Haushaltsjahre in Folge vollständig abgeflossen.',
+    flavor: 'Für fünf Jahre ohne einen einzigen Euro Haushaltsrest.',
+    goal: 5,
+    ribbon: ['#2f7a44', '#ffcf3f'],
+  },
+  {
+    id: 'jubilaeum',
+    name: 'Dienstjubiläum',
+    tier: 'kreuz',
+    text: '10 Haushaltsjahre abgeschlossen.',
+    flavor: 'Für zehn Jahre treue Dienste am selben Titel. Eine Beförderung ist in Prüfung.',
+    goal: 10,
+    ribbon: ['#1e3a6e', '#ffcf3f'],
+  },
+  {
+    id: 'stammgast',
+    name: 'Stammgast im Ausschuss',
+    tier: 'kreuz',
+    text: '3 Untersuchungsausschüsse überstanden.',
+    flavor: 'Der Ausschuss hat inzwischen einen Stuhl mit Ihrem Namen.',
+    goal: 3,
+    ribbon: ['#d7263d', '#ffcf3f'],
+  },
+] as const satisfies readonly OrderDef[];
+
+export type OrderId = (typeof ORDERS)[number]['id'];
+
+export const ORDER_IDS: readonly OrderId[] = ORDERS.map((o) => o.id);
+
+export const ORDER_BY_ID: Readonly<Record<OrderId, OrderDef>> = Object.fromEntries(
+  ORDERS.map((o) => [o.id, o]),
+) as Record<OrderId, OrderDef>;

@@ -1,8 +1,10 @@
 import { daysLeft, dayOfMonth, MONTH_NAMES, monthIndex, isDecember } from '../core/calendar';
+import { orderCount } from '../core/achievements';
 import { burnRate, quota } from '../core/economy';
 import { formatMoney, formatNumber, formatPercent, formatRate } from '../core/format';
+import { currentTutorialStep } from '../core/tutorial';
 import type { GameController } from '../game';
-import { CoatOfArms } from './icons';
+import { CoatOfArms, FolderIcon } from './icons';
 
 export function TopBar({
   game,
@@ -15,6 +17,8 @@ export function TopBar({
   const month = monthIndex(s.elapsedInYear);
   const q = quota(s.spentThisYear, s.budget);
   const december = isDecember(s.elapsedInYear);
+  // Einarbeitung, Schritt „Mittelabflussquote“: Die Leiste wird hervorgehoben.
+  const explainQuota = s.tutorial.open && currentTutorialStep(s)?.id === 'quota';
 
   return (
     <header class="bevel flex flex-wrap items-center gap-2 px-3 py-2">
@@ -59,7 +63,11 @@ export function TopBar({
         </div>
       </div>
 
-      <div class="bevel-inset min-w-56 bg-pc-face px-3 py-1">
+      <div
+        class={`bevel-inset min-w-56 bg-pc-face px-3 py-1 ${
+          explainQuota ? 'animate-pulse outline-4 outline-offset-2 outline-ember' : ''
+        }`}
+      >
         <div class="flex justify-between gap-2 font-pc text-lg leading-6">
           <span>Mittelabfluss:</span>
           <span class="tabular-nums">
@@ -78,7 +86,29 @@ export function TopBar({
 
       <button
         type="button"
-        class="bevel ml-auto px-2 py-1 font-pc text-xl leading-6 active:translate-x-px active:translate-y-px"
+        class="bevel ml-auto flex items-center gap-1 px-2 py-1 active:translate-x-px active:translate-y-px"
+        onClick={() => game.openPersonalakte()}
+        title="Personalakte: Lebenslauf, Vermerke, Verdienstorden, Rekorde"
+        aria-label="Personalakte öffnen"
+      >
+        <span class="relative">
+          <FolderIcon class="h-6 w-6" />
+          {orderCount(s) > 0 && (
+            <span
+              class="absolute -top-2 -right-2 border border-ink bg-ember px-0.5 font-pc text-base leading-3 tabular-nums"
+              title="Verdienstorden"
+            >
+              {orderCount(s)}
+            </span>
+          )}
+        </span>
+        <span class="hidden pl-1 font-display text-base 2xl:inline">Personalakte</span>
+        <span class="pl-1 font-display text-base 2xl:hidden">Akte</span>
+      </button>
+
+      <button
+        type="button"
+        class="bevel px-2 py-1 font-pc text-xl leading-6 active:translate-x-px active:translate-y-px"
         onClick={onOpenSettings}
         title="Dienstvorschrift: Einstellungen und Spielstand"
         aria-label="Dienstvorschrift: Einstellungen und Spielstand"

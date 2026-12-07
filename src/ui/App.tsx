@@ -7,14 +7,17 @@ import { formatMoney } from '../core/format';
 import { AuditModal } from './AuditModal';
 import { ChannelPanel } from './ChannelPanel';
 import { AccidentToast, GrantFlyer, RushBanner } from './EventToasts';
-import { MobileTabBar, mobileTab, PersonnelFilePlaceholder } from './MobileNav';
+import { MobileTabBar, mobileTab } from './MobileNav';
 import { MobileTopBar } from './MobileTopBar';
 import { PressPanel } from './PressPanel';
+import { OrderToast } from './OrderToast';
+import { Personalakte, PersonalakteContent } from './Personalakte';
 import { SettingsDialog } from './SettingsDialog';
 import { SpecialFundsButton } from './SpecialFundsButton';
 import { SummaryPanel } from './SummaryPanel';
 import { Ticker } from './Ticker';
 import { TopBar } from './TopBar';
+import { TutorialCard } from './TutorialCard';
 import { WelcomeBackModal } from './WelcomeBackModal';
 import { YearEndModal } from './YearEndModal';
 
@@ -51,8 +54,8 @@ export function App({ game }: { game: GameController }) {
             <Ticker game={game} />
             <PressPanel game={game} />
           </div>
-          <div data-tab="akte" class="lg:hidden">
-            <PersonnelFilePlaceholder />
+          <div data-tab="akte" class="flex min-h-[60vh] flex-col lg:hidden">
+            <PersonalakteContent game={game} />
           </div>
         </div>
       </main>
@@ -63,10 +66,13 @@ export function App({ game }: { game: GameController }) {
       <div class="fixed inset-x-2 top-[calc(env(safe-area-inset-top)+60px)] z-10 flex justify-center lg:inset-x-auto lg:top-auto lg:right-4 lg:bottom-16 lg:block">
         <AccidentToast game={game} />
       </div>
+      <TutorialCard game={game} />
       <AuditModal game={game} />
       <YearEndModal game={game} />
       <WelcomeBackModal game={game} />
       {settingsOpen && <SettingsDialog game={game} onClose={() => setSettingsOpen(false)} />}
+      <Personalakte game={game} />
+      <OrderToast game={game} />
     </div>
   );
 }

@@ -131,6 +131,7 @@ export function answerAudit(state: GameState, answer: AuditAnswer): AuditResult 
     case 'shred':
       if (state.files < AUDIT.shredFiles) return 'too-expensive';
       state.files -= AUDIT.shredFiles;
+      state.stats.shredded += 1;
       if (random(state) < AUDIT.shredRisk) {
         addScandal(state, AUDIT.shredScandal);
         result = 'ok-but-leaked';
@@ -208,6 +209,7 @@ export function claimGrant(state: GameState): GrantEffect | null {
     state.playTime + GRANT.cooldownSeconds,
   );
 
+  state.stats.grants += 1;
   const roll = random(state);
   if (roll < 0.45) {
     state.rushUntil = state.playTime + GRANT.rushSeconds;
@@ -253,6 +255,7 @@ export function requestSpecialFunds(state: GameState): SpecialFundsResult {
   state.files -= cost;
   state.usesThisYear.specialFunds += 1;
   const amount = specialFundsAmount(state);
+  state.stats.specialFunds += 1;
   grantFunds(state, amount);
   addScandal(state, SPECIAL_FUNDS.scandal);
   announce(state, 'special-funds', { betrag: amount, n: state.usesThisYear.specialFunds });

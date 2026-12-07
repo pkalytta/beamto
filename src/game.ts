@@ -1,5 +1,7 @@
 import { signal } from '@preact/signals';
+import { ORDER_IDS, type OrderId } from './content/achievements';
 import type { ChannelId } from './content/channels';
+import { checkMeta } from './core/achievements';
 import {
   advanceTicks,
   approveChannel,
@@ -38,6 +40,13 @@ import {
 import { createInitialState, pushNews, type GameState } from './core/state';
 import { buyUpgrade, type UpgradeResult } from './core/upgrades';
 import type { UpgradeId } from './content/upgrades';
+import {
+  acknowledgeQuota,
+  closeTutorial,
+  reopenTutorial,
+  resetTutorial,
+  skipTutorial,
+} from './core/tutorial';
 
 /** Längster Zeitschritt, der in einem Frame nachsimuliert wird. Längere Pausen behandelt der Dienstschluss. */
 const MAX_FRAME_MS = 1000;
@@ -83,6 +92,10 @@ export class GameController {
   readonly offlineReport = signal<OfflineReport | null>(null);
   /** Zeitpunkt (ms seit 1970) des letzten erfolgreichen Speicherns. null = noch nie. */
   readonly lastSavedAt = signal<number | null>(null);
+  /** Neu verliehene Verdienstorden, die noch als Toast „Verliehen“ angezeigt werden (ältester zuerst). */
+  readonly orderToasts = signal<readonly OrderId[]>([]);
+  /** Personalakte geöffnet? */
+  readonly personalakteOpen = signal(false);
 
   private uiAccumulator = 0;
   private readonly burnListeners = new Set<BurnListener>();
@@ -92,6 +105,8 @@ export class GameController {
   private readonly newSeed: () => number;
   /** Seit wann der Tab verborgen ist (null = sichtbar). Bis dahin ist der Zustand fortgeschrieben. */
   private hiddenAt: number | null = null;
+  /** Orden, die schon angekündigt wurden (für die Toasts). */
+  private knownOrders = new Set<OrderId>();
 
   /** Lädt den Spielstand aus dem Speicher und rechnet die Abwesenheit als Dienstschluss an. */
   constructor(options: GameControllerOptions = {}) {
@@ -101,6 +116,7 @@ export class GameController {
 
     const loaded = loadGame(this.storage, this.newSeed());
     this.state = loaded.state;
+    this.rememberOrders();
     if (loaded.status === 'corrupt') {
       pushNews(
         this.state,
@@ -124,20 +140,16 @@ export class GameController {
   clickBurn(source: BurnSource = 'ui'): number {
     const amount = clickBurn(this.state);
     if (amount > 0) this.burnListeners.forEach((fn) => fn(amount, source));
-    this.notify();
+    this.afterAction();
     return amount;
   }
 
   buy(id: ChannelId): BuyResult {
-    const result = buyChannel(this.state, id);
-    this.notify();
-    return result;
+    return this.act(() => buyChannel(this.state, id));
   }
 
   approve(id: ChannelId): ApproveResult {
-    const result = approveChannel(this.state, id);
-    this.notify();
-    return result;
+    return this.act(() => approveChannel(this.state, id));
   }
 
   /** Antrag bewilligen (Upgrade kaufen). */
@@ -146,8 +158,7 @@ export class GameController {
   }
 
   startNextYear(): void {
-    startNextYear(this.state);
-    this.notify();
+    this.act(() => startNextYear(this.state));
   }
 
   answerAudit(answer: AuditAnswer): AuditResult {
@@ -176,6 +187,46 @@ export class GameController {
 
   claimMemoryGap(): CountermeasureResult {
     return this.act(() => claimMemoryGap(this.state));
+  }
+
+  // --- Einarbeitung, Personalakte, Verdienstorden (M7) -----------------------
+
+  /** Einarbeitungs-Schritt „Mittelabflussquote“ abzeichnen. */
+  acknowledgeQuota(): void {
+    this.act(() => acknowledgeQuota(this.state));
+  }
+
+  /** „Kenntnisnahme ohne Lektüre“: Mappe zuklappen (bringt die gleichnamige Ehrennadel). */
+  skipTutorial(): boolean {
+    return this.act(() => skipTutorial(this.state));
+  }
+
+  /** Mappe wieder hervorholen (Dienstvorschrift). Eine fertige Mappe beginnt von vorn. */
+  reopenTutorial(): void {
+    this.act(() => reopenTutorial(this.state));
+  }
+
+  /** Einarbeitung von vorn beginnen. */
+  resetTutorial(): void {
+    this.act(() => resetTutorial(this.state));
+  }
+
+  /** Erledigte Mappe zu den Akten legen. */
+  closeTutorial(): void {
+    this.act(() => closeTutorial(this.state));
+  }
+
+  openPersonalakte(): void {
+    this.personalakteOpen.value = true;
+  }
+
+  closePersonalakte(): void {
+    this.personalakteOpen.value = false;
+  }
+
+  /** Den ältesten Toast „Verliehen“ entfernen. */
+  dismissOrderToast(): void {
+    this.orderToasts.value = this.orderToasts.value.slice(1);
   }
 
   /** Meldet jeden verbrannten Geldschein (für Animationen in der Szene). */
@@ -211,6 +262,7 @@ export class GameController {
     }
     // Kein Dienstschluss für importierte Stände, sonst ließen sich Offline-Stunden horten.
     this.state = state;
+    this.rememberOrders();
     this.offlineReport.value = null;
     this.save();
     this.notify();
@@ -220,6 +272,7 @@ export class GameController {
   /** Behörde auflösen: neues Spiel mit neuem Seed. Der alte Spielstand wird überschrieben. */
   reset(): void {
     this.state = createInitialState(this.newSeed());
+    this.rememberOrders();
     this.offlineReport.value = null;
     this.save();
     this.notify();
@@ -291,14 +344,36 @@ export class GameController {
     return this.hiddenAt ?? this.now();
   }
 
-  /** Führt eine Aktion aus und aktualisiert danach das UI. */
+  /** Führt eine Aktion aus, prüft Einarbeitung und Orden und aktualisiert danach das UI. */
   private act<T>(fn: () => T): T {
     const result = fn();
-    this.notify();
+    this.afterAction();
     return result;
   }
 
+  private afterAction(): void {
+    checkMeta(this.state);
+    this.notify();
+  }
+
+  /** Bestehende Orden gelten als angekündigt (nach Laden, Import, Neubeginn). */
+  private rememberOrders(): void {
+    this.knownOrders = new Set(ORDER_IDS.filter((id) => this.state.orders[id] !== undefined));
+    this.orderToasts.value = [];
+  }
+
+  /** Neu verliehene Orden in die Toast-Warteschlange stellen. */
+  private announceOrders(): void {
+    const fresh = ORDER_IDS.filter(
+      (id) => this.state.orders[id] !== undefined && !this.knownOrders.has(id),
+    );
+    if (fresh.length === 0) return;
+    fresh.forEach((id) => this.knownOrders.add(id));
+    this.orderToasts.value = [...this.orderToasts.value, ...fresh];
+  }
+
   private notify(): void {
+    this.announceOrders();
     this.version.value++;
   }
 }
