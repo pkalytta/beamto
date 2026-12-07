@@ -1,0 +1,16 @@
+{
+  "name": "amt-fuer-mittelabfluss-bestenliste",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Bestenliste (M10) als Cloudflare Worker mit D1. Tests laufen im Hauptprojekt (npm test).",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:migrate": "wrangler d1 migrations apply amt-bestenliste --remote",
+    "db:migrate:local": "wrangler d1 migrations apply amt-bestenliste --local"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

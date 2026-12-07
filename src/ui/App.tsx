@@ -21,6 +21,7 @@ import { IncidentToast, ProjectPortal } from './ProjectPortal';
 import { OrderToast } from './OrderToast';
 import { OrgPlan } from './OrgPlan';
 import { Personalakte, PersonalakteContent } from './Personalakte';
+import { Scoreboard } from './Scoreboard';
 import { SettingsDialog } from './SettingsDialog';
 import { SpecialFundsButton } from './SpecialFundsButton';
 import { SkipYearButton } from './SkipYearButton';
@@ -97,6 +98,7 @@ export function App({ game }: { game: GameController }) {
       <ProjectPortal game={game} />
       <ConsultingPortal game={game} />
       <NetworkDialog game={game} />
+      <Scoreboard game={game} />
       <OrderToast game={game} />
       <HintNote game={game} />
       <HelpDialog game={game} />

@@ -46,6 +46,8 @@ import { lobbyNoteText } from './Lobby';
 import { OrderMedal, RibbonBar } from './medals';
 import { PoliticsChronicle } from './PoliticsCard';
 import { projectRecords } from './projectPortalModel';
+import { openScoreboard } from './Scoreboard';
+import { findRegistration, scoresEnabled } from '../net/scoresClient';
 
 export type AkteTab = 'lebenslauf' | 'beurteilungen' | 'vermerke' | 'orden' | 'rekorde';
 
@@ -767,6 +769,40 @@ function Rekorde({ state }: { state: GameState }) {
           </div>
         ))}
       </dl>
+      {scoresEnabled() && <ScoreboardNotice state={state} />}
     </div>
+  );
+}
+
+/** Hinweis auf die Bestenliste (M10). Gesendet wird erst im Meldebogen, nach ausdrücklichem Klick. */
+function ScoreboardNotice({ state }: { state: GameState }) {
+  const registration = findRegistration(String(state.names.seed));
+  return (
+    <section
+      class="mt-4 max-w-xl border-2 border-ink bg-folder-beige p-3"
+      aria-labelledby="bestenliste-title"
+    >
+      <h4 id="bestenliste-title" class="font-display text-base uppercase">
+        Bestenliste
+      </h4>
+      <p class="mb-2 text-sm">
+        Vergleichen Sie Ihre Rekorde mit anderen Ämtern, unter einem Pseudonym Ihrer Wahl.
+        Freiwillig: Übermittelt wird erst, wenn Sie im Meldebogen ausdrücklich auf „Melden“ klicken.
+      </p>
+      <div class="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          class="bevel px-3 py-0.5 font-display text-base active:translate-x-px active:translate-y-px"
+          onClick={openScoreboard}
+        >
+          {registration?.id ? 'Bestenliste öffnen' : 'Zur Bestenliste melden'}
+        </button>
+        {registration?.id && registration.pseudonym && (
+          <span class="text-sm text-stamp-green">
+            Gemeldet als <Digits text={registration.pseudonym} />
+          </span>
+        )}
+      </div>
+    </section>
   );
 }

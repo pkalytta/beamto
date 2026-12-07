@@ -4,7 +4,7 @@ import globals from 'globals';
 import prettier from 'eslint-config-prettier';
 
 export default tseslint.config(
-  { ignores: ['dist/', 'docs/stitch/', 'node_modules/', '.claude/'] },
+  { ignores: ['dist/', 'docs/stitch/', 'node_modules/', '.claude/', 'server/.wrangler/'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -31,6 +31,11 @@ export default tseslint.config(
     // Balancing-Simulation (npm run sim) läuft unter Node.
     files: ['scripts/**/*.ts'],
     languageOptions: { globals: { ...globals.node } },
+  },
+  {
+    // Bestenlisten-Server (M10): Cloudflare Worker oder Node.
+    files: ['server/**/*.ts'],
+    languageOptions: { globals: { ...globals.node, ...globals.serviceworker } },
   },
   prettier,
 );
