@@ -9,6 +9,23 @@ import {
   type ApproveResult,
   type BuyResult,
 } from './core/simulation';
+import {
+  answerAudit,
+  claimGrant,
+  fixAccident,
+  requestSpecialFunds,
+  type AuditAnswer,
+  type AuditResult,
+  type GrantEffect,
+  type SpecialFundsResult,
+} from './core/events';
+import { randomSeed } from './core/rng';
+import {
+  claimMemoryGap,
+  commissionReport,
+  foundWorkingGroup,
+  type CountermeasureResult,
+} from './core/scandal';
 import { createInitialState, type GameState } from './core/state';
 
 /** Längster Zeitschritt, der in einem Frame nachsimuliert wird. Längere Pausen behandelt M5 (Dienstschluss). */
@@ -23,7 +40,7 @@ type BurnListener = (amount: number) => void;
  * Szene und UI ändern den Zustand nur über die Methoden dieser Klasse.
  */
 export class GameController {
-  readonly state: GameState = createInitialState();
+  state: GameState = createInitialState(randomSeed());
   /** Wird hochgezählt, wenn sich der Zustand sichtbar geändert hat. UI-Komponenten abonnieren das. */
   readonly version = signal(0);
 
@@ -65,10 +82,45 @@ export class GameController {
     this.notify();
   }
 
+  answerAudit(answer: AuditAnswer): AuditResult {
+    return this.act(() => answerAudit(this.state, answer));
+  }
+
+  fixAccident(): boolean {
+    return this.act(() => fixAccident(this.state));
+  }
+
+  claimGrant(): GrantEffect | null {
+    return this.act(() => claimGrant(this.state));
+  }
+
+  requestSpecialFunds(): SpecialFundsResult {
+    return this.act(() => requestSpecialFunds(this.state));
+  }
+
+  commissionReport(): CountermeasureResult {
+    return this.act(() => commissionReport(this.state));
+  }
+
+  foundWorkingGroup(): CountermeasureResult {
+    return this.act(() => foundWorkingGroup(this.state));
+  }
+
+  claimMemoryGap(): CountermeasureResult {
+    return this.act(() => claimMemoryGap(this.state));
+  }
+
   /** Meldet jeden verbrannten Geldschein (für Animationen in der Szene). */
   onBurn(listener: BurnListener): () => void {
     this.burnListeners.add(listener);
     return () => this.burnListeners.delete(listener);
+  }
+
+  /** Führt eine Aktion aus und aktualisiert danach das UI. */
+  private act<T>(fn: () => T): T {
+    const result = fn();
+    this.notify();
+    return result;
   }
 
   private notify(): void {
