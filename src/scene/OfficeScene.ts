@@ -1,302 +1,455 @@
 import Phaser from 'phaser';
+import { CHANNEL_IDS, type ChannelId } from '../content/channels';
+import { isDecember } from '../core/calendar';
+import { isRushActive, scandalLevel, type ScandalLevel } from '../core/economy';
 import { formatMoney } from '../core/format';
 import type { GameController } from '../game';
-import { integerZoom, isoDepth, isoToScreen, TILE_H, TILE_W } from './iso';
+import { isoDepth, isoToScreen } from './iso';
+import {
+  computeLayout,
+  layoutScreenBounds,
+  type BuildingLayout,
+  type PlacedObject,
+} from './layout';
+import {
+  artFrames,
+  artKey,
+  artOrigin,
+  bakeBuilding,
+  createTextures,
+  FIRE_FRAMES,
+  FIRE_POINT,
+  signPosition,
+  SMOKE_POINT,
+  type ArtKind,
+  type ExtraKind,
+  type FireSize,
+} from './textures';
 
-/** Größe des Dienstzimmers in Kacheln (Rang 1). */
-const ROOM = 8;
-const WALL_HEIGHT = 48;
+/** Zoomstufen: ganzzahlig, nur bei sehr großen Gebäuden zusätzlich ½. */
+const ZOOMS = [0.5, 1, 2, 3, 4, 5, 6] as const;
+const DRAG_THRESHOLD = 4;
+/** Bildschirmpixel am unteren Rand, die beim Einpassen frei bleiben (Stempel-Button). */
+const FIT_BOTTOM_RESERVE = 110;
+const MAX_FLOATERS = 24;
+const STATIC_DEPTH = -1_000_000;
+const OVERLAY_DEPTH = 1_000_000;
 
-const C = {
-  floorA: 0x8a8f86,
-  floorB: 0x7d8279,
-  floorLine: 0x5d625a,
-  wallLeft: 0xd9c49a,
-  wallRight: 0xcdbf9f,
-  wallTop: 0x6b4a2f,
-  window: 0x23262b,
-  windowLight: 0xffcf3f,
-  stoveDark: 0x3a3a3a,
-  stoveMid: 0x4a4a4a,
-  stoveLight: 0x5a5a5a,
-  fire: 0xf07a22,
-  ember: 0xffcf3f,
-  binSide: 0x808080,
-  binSideDark: 0x6a6a6a,
-  desk: 0x6b4a2f,
-  deskTop: 0x8a6440,
-  paper: 0xf3ebd8,
-  smoke: 0x8c8c8c,
-} as const;
-
-interface BoxColors {
-  top: number;
-  left: number;
-  right: number;
+interface ObjectView {
+  readonly obj: PlacedObject;
+  readonly sprite: Phaser.GameObjects.Sprite;
+  readonly fire: Phaser.GameObjects.Sprite | null;
+  /** Weltposition des Rauchaustritts, nur bei Öfen und Papierkörben. */
+  readonly smoke: { x: number; y: number } | null;
+  /** Weltposition für „−10 €“. */
+  readonly burnAnchor: { x: number; y: number };
+  smokeIn: number;
+  grey: boolean;
 }
 
-interface Smoke {
-  rect: Phaser.GameObjects.Rectangle;
-  vy: number;
-  life: number;
+interface Visuals {
+  accident: ChannelId | null;
+  big: boolean;
+  scandal: ScandalLevel;
 }
 
 /**
- * Platzhalter-Szene für Rang 1: das eigene Dienstzimmer, isometrisch.
- * Alle Objekte sind gezeichnete Iso-Klötze, bis die Pixel-Art da ist.
+ * Das BAMA-Gebäude, isometrisch. Räume und Objekte kommen aus dem Bebauungsplan (layout.ts)
+ * und werden bei jedem Kauf inkrementell ergänzt.
  */
 export class OfficeScene extends Phaser.Scene {
-  private world!: Phaser.GameObjects.Container;
-  private fire!: Phaser.GameObjects.Graphics;
-  private bin!: Phaser.GameObjects.Graphics;
-  private desk!: Phaser.GameObjects.Graphics;
-  private stoveAnchor = { x: 0, y: 0 };
-  private smoke: Smoke[] = [];
-  private smokeTimer = 0;
+  private layoutData: BuildingLayout | null = null;
+  private ownedKey = '';
+  private roomsKey = '';
+  private staticImage: Phaser.GameObjects.Image | null = null;
+  private staticFlip = 0;
+  private readonly views = new Map<string, ObjectView>();
+  private readonly roomLabels = new Map<string, Phaser.GameObjects.Text>();
+  private readonly overflowLabels = new Map<string, Phaser.GameObjects.Text>();
+  private plazaSign: Phaser.GameObjects.Text | null = null;
+  private press: Phaser.GameObjects.GameObject[] = [];
+  private flashes: Phaser.GameObjects.Image[] = [];
+  private flashIn = 0;
+  private smokeEmitter!: Phaser.GameObjects.Particles.ParticleEmitter;
+  private visuals: Visuals = { accident: null, big: false, scandal: 0 };
+  private floaters: Phaser.GameObjects.Text[] = [];
+  private burnAt: { x: number; y: number } | null = null;
   private unsubscribe: (() => void) | null = null;
+
+  // Kamera
+  private userCamera = false;
+  private drag: { x: number; y: number; sx: number; sy: number; active: boolean } | null = null;
+  private pinch: { dist: number } | null = null;
+  private lastBackgroundTap = 0;
 
   constructor(private readonly game_: GameController) {
     super('OfficeScene');
   }
 
   create(): void {
-    this.cameras.main.setBackgroundColor('#23262B');
-    this.world = this.add.container(0, 0);
+    this.cameras.main.setBackgroundColor('#23262B').setRoundPixels(true);
+    createTextures(this);
 
-    this.drawFloor();
-    this.drawWalls();
-    this.drawStove(5, 1);
-    this.desk = this.drawDesk(2, 2);
-    this.bin = this.drawBin(1, 5);
-    this.world.sort('depth');
+    this.smokeEmitter = this.add.particles(0, 0, 'smoke', {
+      emitting: false,
+      lifespan: { min: 1400, max: 2200 },
+      speedY: { min: -18, max: -9 },
+      speedX: { min: -3, max: 3 },
+      alpha: { start: 0.75, end: 0 },
+      scale: { start: 1, end: 2 },
+      maxParticles: 600,
+    });
+    this.smokeEmitter.setDepth(OVERLAY_DEPTH - 2);
 
     this.unsubscribe = this.game_.onBurn((amount) => this.spawnBurnText(amount));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.unsubscribe?.());
 
-    this.scale.on(Phaser.Scale.Events.RESIZE, () => this.layout());
-    this.layout();
+    this.setupCameraInput();
+    this.scale.on(Phaser.Scale.Events.RESIZE, () => {
+      if (!this.userCamera) this.fitCamera();
+      else this.clampCamera();
+    });
+
+    this.syncLayout(true);
+    this.syncVisuals(true);
   }
 
   override update(_time: number, delta: number): void {
     this.game_.update(delta);
+    this.syncLayout(false);
+    this.syncVisuals(false);
+    this.updateSmoke(delta);
+    this.updateFlashes(delta);
+  }
 
+  /* ------------------------------------------------------------ Layout */
+
+  private syncLayout(force: boolean): void {
     const { owned } = this.game_.state;
-    this.bin.setVisible(owned.papierkorb > 0);
-    this.desk.setVisible(owned.sachbearbeitung > 0);
-
-    // Das Feuer flackert und wird mit jedem Ofen größer.
-    const intensity = Math.min(1 + owned.kanonenofen * 0.15 + owned.papierkorb * 0.05, 3);
-    this.fire.setScale(1, intensity * (0.9 + Math.random() * 0.2));
-
-    this.updateSmoke(delta, owned.kanonenofen + owned.papierkorb);
+    const key = CHANNEL_IDS.map((id) => owned[id]).join(',');
+    if (!force && key === this.ownedKey) return;
+    this.ownedKey = key;
+    this.applyLayout(computeLayout(owned));
   }
 
-  /** Zentriert das Zimmer und wählt den größten ganzzahligen Zoom. */
-  private layout(): void {
-    const { width, height } = this.scale.gameSize;
-    const contentW = ROOM * TILE_W + 32;
-    const contentH = ROOM * TILE_H + WALL_HEIGHT + 64;
-    const zoom = integerZoom(width, height, contentW, contentH);
-    const cam = this.cameras.main;
-    cam.setZoom(zoom);
-    cam.centerOn(0, (ROOM * TILE_H) / 2 - WALL_HEIGHT / 2);
-  }
+  private applyLayout(layout: BuildingLayout): void {
+    this.layoutData = layout;
 
-  private drawFloor(): void {
-    const g = this.add.graphics();
-    for (let x = 0; x < ROOM; x++) {
-      for (let y = 0; y < ROOM; y++) {
-        const p = isoToScreen(x, y);
-        g.fillStyle((x + y) % 2 === 0 ? C.floorA : C.floorB);
-        g.lineStyle(1, C.floorLine, 0.5);
-        const pts = [
-          new Phaser.Math.Vector2(p.x, p.y),
-          new Phaser.Math.Vector2(p.x + TILE_W / 2, p.y + TILE_H / 2),
-          new Phaser.Math.Vector2(p.x, p.y + TILE_H),
-          new Phaser.Math.Vector2(p.x - TILE_W / 2, p.y + TILE_H / 2),
-        ];
-        g.fillPoints(pts, true);
-        g.strokePoints(pts, true);
+    const roomsKey = layout.rooms.map((r) => r.id).join(',');
+    const roomsChanged = roomsKey !== this.roomsKey;
+    if (roomsChanged) {
+      this.roomsKey = roomsKey;
+      this.rebuildStatic(layout);
+    }
+
+    // Objekte: nur Neues anlegen, Verschwundenes (z. B. nach Jahreswechsel-Reset) abbauen.
+    const wanted = new Set(layout.objects.map((o) => o.id));
+    for (const [id, view] of this.views) {
+      if (!wanted.has(id)) {
+        view.sprite.destroy();
+        view.fire?.destroy();
+        this.views.delete(id);
       }
     }
-    this.world.add(g);
+    for (const obj of layout.objects) {
+      if (!this.views.has(obj.id)) this.views.set(obj.id, this.createView(obj));
+    }
+
+    this.syncOverflow(layout);
+    if (roomsChanged) {
+      this.placePress();
+      if (!this.userCamera) this.fitCamera();
+      else this.clampCamera();
+    }
   }
 
-  private drawWalls(): void {
-    const g = this.add.graphics();
-    const origin = isoToScreen(0, 0);
-    const right = isoToScreen(ROOM, 0);
-    const left = isoToScreen(0, ROOM);
+  private rebuildStatic(layout: BuildingLayout): void {
+    const key = `building-${this.staticFlip}`;
+    this.staticFlip ^= 1;
+    const pos = bakeBuilding(this, key, layout);
+    const old = this.staticImage;
+    this.staticImage = this.add.image(pos.x, pos.y, key).setOrigin(0).setDepth(STATIC_DEPTH);
+    if (old) {
+      const oldKey = old.texture.key;
+      old.destroy();
+      this.textures.remove(oldKey);
+    }
 
-    // Rechte Rückwand (entlang x)
-    g.fillStyle(C.wallRight);
-    g.fillPoints(
-      [
-        new Phaser.Math.Vector2(origin.x, origin.y),
-        new Phaser.Math.Vector2(right.x, right.y),
-        new Phaser.Math.Vector2(right.x, right.y - WALL_HEIGHT),
-        new Phaser.Math.Vector2(origin.x, origin.y - WALL_HEIGHT),
-      ],
-      true,
-    );
-    // Linke Rückwand (entlang y)
-    g.fillStyle(C.wallLeft);
-    g.fillPoints(
-      [
-        new Phaser.Math.Vector2(origin.x, origin.y),
-        new Phaser.Math.Vector2(left.x, left.y),
-        new Phaser.Math.Vector2(left.x, left.y - WALL_HEIGHT),
-        new Phaser.Math.Vector2(origin.x, origin.y - WALL_HEIGHT),
-      ],
-      true,
-    );
-    // Mauerkrone
-    g.lineStyle(2, C.wallTop);
-    g.lineBetween(left.x, left.y - WALL_HEIGHT, origin.x, origin.y - WALL_HEIGHT);
-    g.lineBetween(origin.x, origin.y - WALL_HEIGHT, right.x, right.y - WALL_HEIGHT);
+    const wanted = new Set(layout.rooms.map((r) => r.id));
+    for (const [id, label] of this.roomLabels) {
+      if (!wanted.has(id)) {
+        label.destroy();
+        this.roomLabels.delete(id);
+      }
+    }
+    for (const room of layout.rooms) {
+      if (this.roomLabels.has(room.id)) continue;
+      const p = signPosition(room);
+      const label = this.add
+        .text(p.x, p.y, room.sign, {
+          fontFamily: 'VT323',
+          fontSize: '8px',
+          color: '#2B2420',
+          backgroundColor: '#F3EBD8',
+          padding: { x: 2, y: 0 },
+        })
+        .setOrigin(0.5)
+        .setResolution(4)
+        .setDepth(isoDepth(room.x, room.y, 5));
+      this.roomLabels.set(room.id, label);
+    }
 
-    // Fenster in der linken Wand mit Blick auf den Innenhof
-    const w0 = isoToScreen(0, 2);
-    const w1 = isoToScreen(0, 4);
-    g.fillStyle(C.window);
-    g.fillPoints(
-      [
-        new Phaser.Math.Vector2(w0.x, w0.y - 14),
-        new Phaser.Math.Vector2(w1.x, w1.y - 14),
-        new Phaser.Math.Vector2(w1.x, w1.y - 38),
-        new Phaser.Math.Vector2(w0.x, w0.y - 38),
-      ],
-      true,
-    );
-    g.fillStyle(C.windowLight);
-    g.fillRect(w0.x - 12, w0.y - 30, 2, 2);
-
-    // Türschild an der rechten Wand
-    const s = isoToScreen(2, 0);
-    g.fillStyle(C.paper);
-    g.fillRect(s.x - 2, s.y - 34, 14, 8);
-    this.world.add(g);
-
-    const label = this.add
-      .text(s.x + 5, s.y - 30, 'Z 4', { fontFamily: 'VT323', fontSize: '8px', color: '#2B2420' })
-      .setOrigin(0.5)
-      .setResolution(4);
-    this.world.add(label);
+    if (!this.plazaSign) {
+      this.plazaSign = this.add
+        .text(0, 0, 'BUNDESAMT FÜR\nMITTELABFLUSS', {
+          fontFamily: 'VT323',
+          fontSize: '8px',
+          color: '#FFCF3F',
+          backgroundColor: '#2B2420',
+          align: 'center',
+          padding: { x: 2, y: 1 },
+        })
+        .setOrigin(0.5, 1)
+        .setResolution(4);
+    }
+    const s = isoToScreen(layout.plaza.x + 0.5, layout.plaza.y + 0.5, 6);
+    this.plazaSign.setPosition(s.x, s.y).setDepth(isoDepth(layout.plaza.x, layout.plaza.y, 5));
   }
 
-  /** Zeichnet einen Iso-Quader auf Kachel (x, y) mit Grundfläche w×d Kacheln und Höhe h in Pixeln. */
-  private isoBox(
-    g: Phaser.GameObjects.Graphics,
-    x: number,
-    y: number,
-    w: number,
-    d: number,
-    h: number,
-    colors: BoxColors,
-    z = 0,
-  ): void {
-    const a = isoToScreen(x, y, z);
-    const b = isoToScreen(x + w, y, z);
-    const c = isoToScreen(x + w, y + d, z);
-    const e = isoToScreen(x, y + d, z);
-    const V = Phaser.Math.Vector2;
-    g.fillStyle(colors.left);
-    g.fillPoints(
-      [new V(e.x, e.y), new V(c.x, c.y), new V(c.x, c.y - h), new V(e.x, e.y - h)],
-      true,
-    );
-    g.fillStyle(colors.right);
-    g.fillPoints(
-      [new V(c.x, c.y), new V(b.x, b.y), new V(b.x, b.y - h), new V(c.x, c.y - h)],
-      true,
-    );
-    g.fillStyle(colors.top);
-    g.fillPoints(
-      [new V(a.x, a.y - h), new V(b.x, b.y - h), new V(c.x, c.y - h), new V(e.x, e.y - h)],
-      true,
-    );
+  private createView(obj: PlacedObject): ObjectView {
+    const pos = isoToScreen(obj.x, obj.y);
+    const origin = artOrigin(obj.kind);
+    const depth = isoDepth(obj.x + obj.w / 2, obj.y + obj.d / 2);
+    const sprite = this.add
+      .sprite(pos.x, pos.y, artKey(obj.kind, obj.variant), 0)
+      .setOrigin(origin.x, origin.y)
+      .setDepth(depth);
+    if (artFrames(obj.kind) > 1) {
+      sprite.anims.play({ key: 'rack-blink', startFrame: obj.unit % 2 });
+    }
+
+    let fire: Phaser.GameObjects.Sprite | null = null;
+    let smoke: { x: number; y: number } | null = null;
+    let burnAnchor = { x: pos.x, y: pos.y - 24 };
+    if (obj.kind === 'stove' || obj.kind === 'bin') {
+      const fp = FIRE_POINT[obj.kind];
+      fire = this.add
+        .sprite(pos.x + fp.x, pos.y + fp.y, 'fire-m', 0)
+        .setOrigin(0.5, 1)
+        .setDepth(depth + 1);
+      const sp = SMOKE_POINT[obj.kind];
+      smoke = { x: pos.x + sp.x, y: pos.y + sp.y };
+      burnAnchor = { x: smoke.x, y: smoke.y - 4 };
+      const anchor = burnAnchor;
+      sprite.setInteractive({ useHandCursor: true });
+      sprite.on(
+        Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN,
+        (
+          pointer: Phaser.Input.Pointer,
+          _x: number,
+          _y: number,
+          event: Phaser.Types.Input.EventData,
+        ) => {
+          if (pointer.button !== 0) return;
+          event.stopPropagation();
+          this.burnAt = anchor;
+          this.game_.clickBurn();
+          this.burnAt = null;
+        },
+      );
+    }
+
+    const view: ObjectView = {
+      obj,
+      sprite,
+      fire,
+      smoke,
+      burnAnchor,
+      smokeIn: Math.random() * 800,
+      grey: false,
+    };
+    this.applyViewState(view);
+    return view;
   }
 
-  private drawStove(x: number, y: number): void {
-    const g = this.add.graphics();
-    // Korpus
-    this.isoBox(g, x, y, 1, 1, 20, { top: C.stoveLight, left: C.stoveMid, right: C.stoveDark });
-    // Ofenrohr
-    this.isoBox(
-      g,
-      x + 0.35,
-      y + 0.35,
-      0.3,
-      0.3,
-      28,
-      { top: C.stoveDark, left: C.stoveMid, right: C.stoveDark },
-      20,
-    );
-    g.setDepth(isoDepth(x, y));
-    this.world.add(g);
-
-    // Ofenklappe mit Feuer (vordere linke Seite)
-    const front = isoToScreen(x + 0.5, y + 1);
-    this.fire = this.add.graphics({ x: front.x, y: front.y - 4 });
-    this.fire.fillStyle(C.fire);
-    this.fire.fillRect(-4, -8, 8, 8);
-    this.fire.fillStyle(C.ember);
-    this.fire.fillRect(-2, -5, 4, 5);
-    this.fire.setDepth(isoDepth(x, y, 1));
-    this.world.add(this.fire);
-
-    this.stoveAnchor = isoToScreen(x + 0.5, y + 0.5, 48);
-
-    // Klickfläche: die gesamte Silhouette des Ofens
-    const top = isoToScreen(x, y, 48);
-    const hit = new Phaser.Geom.Rectangle(top.x - TILE_W / 2, top.y, TILE_W, 48 + TILE_H);
-    g.setInteractive(hit, Phaser.Geom.Rectangle.Contains);
-    g.input!.cursor = 'pointer';
-    g.on('pointerdown', () => this.game_.clickBurn());
+  private syncOverflow(layout: BuildingLayout): void {
+    const rooms = new Map(layout.rooms.map((r) => [r.id, r]));
+    const perRoom = new Map<string, string[]>();
+    for (const o of layout.overflow) {
+      const lines = perRoom.get(o.room) ?? [];
+      lines.push(`+${o.count} ${OVERFLOW_NAMES[o.channel]}`);
+      perRoom.set(o.room, lines);
+    }
+    for (const [id, label] of this.overflowLabels) {
+      if (!perRoom.has(id)) {
+        label.destroy();
+        this.overflowLabels.delete(id);
+      }
+    }
+    for (const [id, lines] of perRoom) {
+      const room = rooms.get(id);
+      if (!room) continue;
+      let label = this.overflowLabels.get(id);
+      if (!label) {
+        const p = isoToScreen(room.x + 4, room.y + 4, 0);
+        label = this.add
+          .text(p.x, p.y, '', {
+            fontFamily: 'VT323',
+            fontSize: '8px',
+            color: '#FFCF3F',
+            backgroundColor: '#2B2420',
+            padding: { x: 2, y: 1 },
+          })
+          .setOrigin(0.5)
+          .setResolution(4)
+          .setDepth(OVERLAY_DEPTH - 3);
+        this.overflowLabels.set(id, label);
+      }
+      label.setText(lines.join('\n'));
+    }
   }
 
-  private drawDesk(x: number, y: number): Phaser.GameObjects.Graphics {
-    const g = this.add.graphics();
-    this.isoBox(g, x, y, 2, 1, 12, { top: C.deskTop, left: C.desk, right: 0x553a24 });
-    // Aktenstapel
-    this.isoBox(
-      g,
-      x + 0.2,
-      y + 0.2,
-      0.5,
-      0.5,
-      6,
-      { top: C.paper, left: 0xcdbf9f, right: 0xb8a988 },
-      12,
-    );
-    g.setDepth(isoDepth(x, y)).setVisible(false);
-    this.world.add(g);
-    return g;
+  /* ----------------------------------------------------------- Zustände */
+
+  private syncVisuals(force: boolean): void {
+    const s = this.game_.state;
+    const next: Visuals = {
+      accident: s.accident?.target ?? null,
+      big: isRushActive(s) || isDecember(s.elapsedInYear),
+      scandal: scandalLevel(s),
+    };
+    const v = this.visuals;
+    if (
+      !force &&
+      next.accident === v.accident &&
+      next.big === v.big &&
+      next.scandal === v.scandal
+    ) {
+      return;
+    }
+    const pressChanged = force || next.scandal !== v.scandal;
+    this.visuals = next;
+    for (const view of this.views.values()) this.applyViewState(view);
+    if (pressChanged) this.placePress();
   }
 
-  private drawBin(x: number, y: number): Phaser.GameObjects.Graphics {
-    const g = this.add.graphics();
-    this.isoBox(g, x + 0.25, y + 0.25, 0.5, 0.5, 10, {
-      top: C.fire,
-      left: C.binSide,
-      right: C.binSideDark,
-    });
-    g.setDepth(isoDepth(x, y)).setVisible(false);
-    this.world.add(g);
-    return g;
+  private applyViewState(view: ObjectView): void {
+    const { obj } = view;
+    const grey = obj.channel !== null && obj.channel === this.visuals.accident;
+    if (grey !== view.grey) {
+      view.grey = grey;
+      view.sprite.setTexture(artKey(obj.kind, obj.variant, grey), 0);
+      if (artFrames(obj.kind) > 1) {
+        if (grey) view.sprite.anims.stop();
+        else view.sprite.anims.play({ key: 'rack-blink', startFrame: obj.unit % 2 });
+      }
+    }
+    if (view.fire) {
+      view.fire.setVisible(!grey);
+      const size: FireSize =
+        obj.kind === 'stove' ? (this.visuals.big ? 'l' : 'm') : this.visuals.big ? 'm' : 's';
+      const key = `fire-${size}`;
+      if (!grey && view.fire.anims.currentAnim?.key !== key) {
+        view.fire.anims.play({ key, startFrame: Math.abs(obj.unit + 1) % FIRE_FRAMES });
+      } else if (grey) {
+        view.fire.anims.stop();
+      }
+    }
+  }
+
+  /** Presse vor dem Haus: Lokalpresse schickt Fotografen, ab Hauptstadtpresse den Ü-Wagen. */
+  private placePress(): void {
+    for (const o of this.press) o.destroy();
+    this.press = [];
+    this.flashes = [];
+    const layout = this.layoutData;
+    const level = this.visuals.scandal;
+    if (!layout || level === 0) return;
+
+    const { x, y } = layout.plaza;
+    const put = (
+      kind: ExtraKind,
+      tx: number,
+      ty: number,
+      w: number,
+      d: number,
+      variant = 0,
+    ): void => {
+      const pos = isoToScreen(x + tx, y + ty);
+      const o = artOrigin(kind);
+      const sprite = this.add
+        .image(pos.x, pos.y, artKey(kind as ArtKind, variant), 0)
+        .setOrigin(o.x, o.y)
+        .setDepth(isoDepth(x + tx + w / 2, y + ty + d / 2));
+      this.press.push(sprite);
+      if (kind === 'photographer' || kind === 'tvcamera') {
+        const flash = this.add
+          .image(pos.x - 6, pos.y - 14, 'flash')
+          .setDepth(OVERLAY_DEPTH - 1)
+          .setVisible(false);
+        this.press.push(flash);
+        this.flashes.push(flash);
+      }
+    };
+
+    put('photographer', 0, 0, 1, 1, 0);
+    if (level >= 2) {
+      put('van', 1, 3, 3, 2);
+      put('photographer', 0, 2, 1, 1, 1);
+      put('photographer', 1, 1, 1, 1, 2);
+    }
+    if (level >= 3) {
+      put('tvcamera', 3, 1, 1, 1);
+      put('photographer', 0, 4, 1, 1, 0);
+    }
+  }
+
+  private updateFlashes(delta: number): void {
+    if (this.flashes.length === 0) return;
+    this.flashIn -= delta;
+    for (const f of this.flashes) if (f.visible && Math.random() < 0.3) f.setVisible(false);
+    if (this.flashIn <= 0) {
+      this.flashIn = 250 + Math.random() * (900 / this.visuals.scandal);
+      const f = this.flashes[Math.floor(Math.random() * this.flashes.length)];
+      f?.setVisible(true);
+    }
+  }
+
+  /* -------------------------------------------------------------- Rauch */
+
+  private updateSmoke(delta: number): void {
+    const big = this.visuals.big;
+    for (const view of this.views.values()) {
+      if (!view.smoke || view.grey) continue;
+      view.smokeIn -= delta;
+      if (view.smokeIn > 0) continue;
+      const base = view.obj.kind === 'stove' ? 650 : 1400;
+      view.smokeIn = (big ? base / 2 : base) * (0.7 + Math.random() * 0.6);
+      this.smokeEmitter.emitParticleAt(view.smoke.x + Phaser.Math.Between(-1, 1), view.smoke.y, 1);
+    }
+  }
+
+  /* ---------------------------------------------------------- Verbrennen */
+
+  private defaultBurnAnchor(): { x: number; y: number } {
+    return this.views.get('dienstofen')?.burnAnchor ?? { x: 0, y: 0 };
   }
 
   private spawnBurnText(amount: number): void {
-    const { x, y } = this.stoveAnchor;
+    const { x, y } = this.burnAt ?? this.defaultBurnAnchor();
+    if (this.floaters.length >= MAX_FLOATERS) this.floaters.shift()?.destroy();
     const text = this.add
-      .text(x + Phaser.Math.Between(-6, 6), y, `+${formatMoney(amount)}`, {
+      .text(x + Phaser.Math.Between(-6, 6), y, `−${formatMoney(amount)}`, {
         fontFamily: 'VT323',
         fontSize: '10px',
         color: '#FFCF3F',
+        stroke: '#2B2420',
+        strokeThickness: 2,
       })
       .setOrigin(0.5)
-      .setResolution(4);
-    this.world.add(text);
+      .setResolution(4)
+      .setDepth(OVERLAY_DEPTH);
+    this.floaters.push(text);
     this.tweens.add({
       targets: text,
       y: y - 24,
@@ -304,35 +457,137 @@ export class OfficeScene extends Phaser.Scene {
       duration: 900,
       ease: 'Stepped',
       easeParams: [6],
-      onComplete: () => text.destroy(),
+      onComplete: () => {
+        this.floaters = this.floaters.filter((t) => t !== text);
+        text.destroy();
+      },
     });
   }
 
-  private updateSmoke(delta: number, sources: number): void {
-    // Rauch aus dem Ofenrohr: mehr Kanäle → mehr Rauch.
-    this.smokeTimer -= delta;
-    if (this.smokeTimer <= 0) {
-      this.smokeTimer = Math.max(120, 600 - sources * 40);
-      const rect = this.add.rectangle(
-        this.stoveAnchor.x + Phaser.Math.Between(-1, 1),
-        this.stoveAnchor.y - 6,
-        2,
-        2,
-        C.smoke,
-      );
-      this.world.add(rect);
-      this.smoke.push({ rect, vy: 8 + Math.random() * 6, life: 1600 });
-    }
-    for (const s of this.smoke) {
-      s.life -= delta;
-      s.rect.y -= (s.vy * delta) / 1000;
-      s.rect.x += Math.sin(s.life / 200) * 0.05;
-      s.rect.setAlpha(Math.max(s.life / 1600, 0));
-    }
-    this.smoke = this.smoke.filter((s) => {
-      if (s.life > 0) return true;
-      s.rect.destroy();
-      return false;
+  /* ------------------------------------------------------------- Kamera */
+
+  private setupCameraInput(): void {
+    this.input.addPointer(1);
+    this.input.mouse?.disableContextMenu();
+
+    this.input.on(Phaser.Input.Events.POINTER_DOWN, (pointer: Phaser.Input.Pointer) => {
+      const p1 = this.input.pointer1;
+      const p2 = this.input.pointer2;
+      if (p1.isDown && p2.isDown) {
+        this.pinch = { dist: Phaser.Math.Distance.Between(p1.x, p1.y, p2.x, p2.y) };
+        this.drag = null;
+        return;
+      }
+      const cam = this.cameras.main;
+      this.drag = { x: pointer.x, y: pointer.y, sx: cam.scrollX, sy: cam.scrollY, active: false };
     });
+
+    // Doppeltipp auf eine freie Stelle passt die Kamera wieder an das Gebäude an.
+    this.input.on(
+      Phaser.Input.Events.POINTER_UP,
+      (pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
+        const wasDrag = this.drag?.active ?? false;
+        this.drag = null;
+        if (!this.input.pointer1.isDown || !this.input.pointer2.isDown) this.pinch = null;
+        if (wasDrag || over.length > 0) return;
+        if (pointer.upTime - this.lastBackgroundTap < 350) {
+          this.userCamera = false;
+          this.fitCamera();
+        }
+        this.lastBackgroundTap = pointer.upTime;
+      },
+    );
+
+    this.input.on(Phaser.Input.Events.POINTER_MOVE, (pointer: Phaser.Input.Pointer) => {
+      const p1 = this.input.pointer1;
+      const p2 = this.input.pointer2;
+      if (this.pinch && p1.isDown && p2.isDown) {
+        const dist = Phaser.Math.Distance.Between(p1.x, p1.y, p2.x, p2.y);
+        const ratio = dist / Math.max(this.pinch.dist, 1);
+        if (ratio > 1.35 || ratio < 0.74) {
+          this.zoomStep(ratio > 1 ? 1 : -1, (p1.x + p2.x) / 2, (p1.y + p2.y) / 2);
+          this.pinch.dist = dist;
+        }
+        return;
+      }
+      const d = this.drag;
+      if (!d || !pointer.isDown) return;
+      const dx = pointer.x - d.x;
+      const dy = pointer.y - d.y;
+      if (!d.active && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+      d.active = true;
+      this.userCamera = true;
+      const cam = this.cameras.main;
+      cam.setScroll(Math.round(d.sx - dx / cam.zoom), Math.round(d.sy - dy / cam.zoom));
+      this.clampCamera();
+    });
+
+    this.input.on(
+      Phaser.Input.Events.POINTER_WHEEL,
+      (pointer: Phaser.Input.Pointer, _over: unknown, _dx: number, dy: number) => {
+        if (dy === 0) return;
+        this.zoomStep(dy < 0 ? 1 : -1, pointer.x, pointer.y);
+      },
+    );
+  }
+
+  /** Eine Zoomstufe weiter, der Punkt unter dem Zeiger bleibt stehen. */
+  private zoomStep(dir: 1 | -1, px: number, py: number): void {
+    const cam = this.cameras.main;
+    const current = ZOOMS.reduce(
+      (best, z, i) => (Math.abs(z - cam.zoom) < Math.abs(ZOOMS[best]! - cam.zoom) ? i : best),
+      0,
+    );
+    const next = ZOOMS[Phaser.Math.Clamp(current + dir, 0, ZOOMS.length - 1)]!;
+    if (next === cam.zoom) return;
+    const { width, height } = cam;
+    const wx = (px - width / 2) / cam.zoom + cam.scrollX + width / 2;
+    const wy = (py - height / 2) / cam.zoom + cam.scrollY + height / 2;
+    cam.setZoom(next);
+    cam.setScroll(
+      Math.round(wx - (px - width / 2) / next - width / 2),
+      Math.round(wy - (py - height / 2) / next - height / 2),
+    );
+    this.userCamera = true;
+    this.clampCamera();
+  }
+
+  /** Größte Zoomstufe, bei der das ganze Gebäude samt Vorplatz sichtbar ist. */
+  private fitCamera(): void {
+    if (!this.layoutData) return;
+    const b = layoutScreenBounds(this.layoutData);
+    const cam = this.cameras.main;
+    const { width, height } = this.scale.gameSize;
+    // Unten liegt der Stempel „Geldschein verbrennen“ über der Szene.
+    const reserve = height > 3 * FIT_BOTTOM_RESERVE ? FIT_BOTTOM_RESERVE : 0;
+    const fit = Math.min(width / b.width, (height - reserve) / b.height);
+    const zoom = [...ZOOMS].reverse().find((z) => z <= fit) ?? ZOOMS[0];
+    cam.setZoom(zoom);
+    cam.centerOn(
+      Math.round(b.x + b.width / 2),
+      Math.round(b.y + b.height / 2 + reserve / 2 / zoom),
+    );
+    cam.setScroll(Math.round(cam.scrollX), Math.round(cam.scrollY));
+  }
+
+  /** Hält die Bildmitte innerhalb des Gebäudes. */
+  private clampCamera(): void {
+    if (!this.layoutData) return;
+    const b = layoutScreenBounds(this.layoutData);
+    const cam = this.cameras.main;
+    const cx = Phaser.Math.Clamp(cam.scrollX + cam.width / 2, b.x, b.x + b.width);
+    const cy = Phaser.Math.Clamp(cam.scrollY + cam.height / 2, b.y, b.y + b.height);
+    cam.setScroll(Math.round(cx - cam.width / 2), Math.round(cy - cam.height / 2));
   }
 }
+
+const OVERFLOW_NAMES: Readonly<Record<ChannelId, string>> = {
+  papierkorb: 'Papierkörbe',
+  kanonenofen: 'Öfen',
+  sachbearbeitung: 'Köpfe',
+  dienstreise: 'Koffer',
+  fortbildung: 'Plätze',
+  gutachten: 'Gutachten',
+  fachtagung: 'Gäste',
+  lizenzen: 'Racks',
+};
