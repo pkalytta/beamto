@@ -339,6 +339,11 @@ export class AmbientController {
     }
   }
 
+  /** Alle stehenden Figuren mit Sprite (Sprechblasen, speechBubbles.ts). */
+  figureList(): { readonly place: FigurePlacement; readonly sprite: Phaser.GameObjects.Sprite }[] {
+    return [...this.figures.values()];
+  }
+
   /** Klick auf ein Objekt: sein Ausgabe-Ereignis einmal abspielen (ohne Wirkung aufs Spiel). */
   trigger(id: string): void {
     const e = this.entries.get(id);

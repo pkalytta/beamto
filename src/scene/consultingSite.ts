@@ -163,6 +163,13 @@ export { projectRoom } from './consultingRoom';
 export class ConsultingSite {
   private objects: Phaser.GameObjects.GameObject[] = [];
   private texts: PixelLabel[] = [];
+  /** Berater:innen im Glaskasten mit Kachelposition (Sprechblasen, speechBubbles.ts). */
+  figures: {
+    readonly id: string;
+    readonly x: number;
+    readonly y: number;
+    readonly image: Phaser.GameObjects.Image;
+  }[] = [];
   private renderKey = '';
   private labelScale = 0;
 
@@ -204,6 +211,7 @@ export class ConsultingSite {
     this.objects = [];
     for (const t of this.texts) t.destroy();
     this.texts = [];
+    this.figures = [];
     this.labelScale = 0;
   }
 
@@ -242,6 +250,7 @@ export class ConsultingSite {
       const y = by + seat[1];
       const suit = SUIT_IDS[i] ?? 'suit0';
       const fig = this.image(suit, x, y, isoDepth(x + 0.5, y + 0.5));
+      this.figures.push({ id: `berater:${firms[i]}:${i}`, x: x + 0.5, y: y + 0.5, image: fig });
       // Laptop auf dem Tisch vor der Figur (vorne: hinter der Figur, also Richtung Tisch).
       const ly = i < 3 ? ty + 0.1 : ty + 0.7;
       this.image('laptop', x, ly, isoDepth(tx + 1.5, ty + 0.8), 10);

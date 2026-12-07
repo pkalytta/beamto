@@ -12,6 +12,10 @@ export interface PixelLabelStyle {
   /** Ganzzahlige Vergrößerung der Schrift im Schild (z. B. 2 für das große „BAMA“). */
   readonly size?: number;
   readonly align?: 'left' | 'center';
+  /** Rahmenfarbe: ein Schrift-Pixel breiter Rand mit abgeschnittenen Ecken (Sprechblase). */
+  readonly border?: number;
+  /** Zipfel unten mittig (Sprechblase), Höhe in Schrift-Pixeln; braucht `border`. */
+  readonly tail?: number;
 }
 
 let nextId = 0;
@@ -60,21 +64,31 @@ export class PixelLabel extends Phaser.GameObjects.Image {
     if (text === this.current) return this;
     this.current = text;
     const { color, background, padX = 2, padY = 1, size = 1, align = 'center' } = this.labelStyle;
+    const { border } = this.labelStyle;
     const layout = layoutPixelText(text, align);
-    const width = Math.max(1, (layout.width + padX * 2) * size);
-    const height = Math.max(1, (layout.height + padY * 2) * size);
+    // Mit Rahmen: ein Pixel Rand rundum, darunter der Zipfel.
+    const edge = border === undefined ? 0 : 1;
+    const tail = border === undefined ? 0 : (this.labelStyle.tail ?? 0);
+    const w = layout.width + padX * 2 + edge * 2;
+    const h = layout.height + padY * 2 + edge * 2;
+    const width = Math.max(1, w * size);
+    const height = Math.max(1, (h + tail) * size);
     const tex = this.scene.textures.get(this.texKey) as Phaser.Textures.CanvasTexture;
     tex.setSize(width, height);
     const ctx = tex.getContext();
     ctx.clearRect(0, 0, width, height);
-    if (background !== undefined) {
-      ctx.fillStyle = hex(background);
-      ctx.fillRect(0, 0, width, height);
+    const px = (x: number, y: number, pw = 1, ph = 1): void =>
+      ctx.fillRect(x * size, y * size, pw * size, ph * size);
+    if (border === undefined) {
+      if (background !== undefined) {
+        ctx.fillStyle = hex(background);
+        ctx.fillRect(0, 0, width, height);
+      }
+    } else {
+      bubbleFrame(px, (c) => (ctx.fillStyle = hex(c)), w, h, tail, border, background);
     }
     ctx.fillStyle = hex(color);
-    for (const [px, py] of layout.pixels) {
-      ctx.fillRect((padX + px) * size, (padY + py) * size, size, size);
-    }
+    for (const [gx, gy] of layout.pixels) px(padX + edge + gx, padY + edge + gy);
     tex.refresh();
     this.setTexture(this.texKey);
     this.setSizeToFrame();
@@ -85,6 +99,44 @@ export class PixelLabel extends Phaser.GameObjects.Image {
     const textures = this.scene?.textures;
     super.destroy(fromScene);
     if (textures?.exists(this.texKey)) textures.remove(this.texKey);
+  }
+}
+
+/**
+ * Sprechblase in Schrift-Pixeln: Rahmen mit abgeschnittenen Ecken (pixelig „rund“), Füllung, Zipfel unten mittig
+ * (schräg nach rechts unten, die Spitze genau in der Mitte der Blase).
+ */
+function bubbleFrame(
+  px: (x: number, y: number, w?: number, h?: number) => void,
+  fill: (color: number) => void,
+  w: number,
+  h: number,
+  tail: number,
+  border: number,
+  background: number | undefined,
+): void {
+  if (background !== undefined) {
+    fill(background);
+    px(1, 1, w - 2, h - 2);
+  }
+  fill(border);
+  px(1, 0, w - 2, 1);
+  px(1, h - 1, w - 2, 1);
+  px(0, 1, 1, h - 2);
+  px(w - 1, 1, 1, h - 2);
+  if (tail <= 0) return;
+  // Zipfel: Die Spitze sitzt in der Mitte (Spalte tip), die Öffnung im unteren Rand links davon.
+  const tip = Math.floor(w / 2);
+  const left = tip - tail;
+  if (background !== undefined) {
+    fill(background);
+    px(left + 1, h - 1, tail - 1, 1);
+    for (let i = 1; i < tail; i++) px(left + 1 + i, h - 1 + i, tail - 1 - i, 1);
+  }
+  fill(border);
+  for (let i = 1; i <= tail; i++) {
+    px(left + i, h - 1 + i, 1, 1);
+    if (i < tail) px(tip, h - 1 + i, 1, 1);
   }
 }
 

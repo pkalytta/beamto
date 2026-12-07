@@ -63,6 +63,9 @@ Beförderung, Netzwerk-Baum und Organigramm (Meilensteine M0 bis M9 und M11 Teil
   Urkunde, Beurteilung und Schlagzeilen. Sprechende Namen für Leitungen und Figuren (Antippen zeigt ein Namensschild
   mit Spruch), Satire-Langnamen für Referate, Sachgebiete und Arbeitsgruppen („SG 22.3 – Vorgangsbegleitende
   Vorgangsbegleitung“), auch auf den Türschildern der Szene.
+- **Flurfunk:** Das Personal sagt ab und zu etwas in kleinen Pixel-Sprechblasen (über 350 Sprüche je Tätigkeit und Lage:
+  Dezemberfieber, leere Kasse, Presse vor der Tür, Skandal, Wahljahr …) und kommentiert, was man kauft und beschließt
+  („Ein weiterer Berater wird sicher helfen.“). Abschaltbar in den Einstellungen.
 - **Verdienstorden** (29 Erfolge, jeder bringt +1 % Verbrennung) und die **Personalakte** mit Statistik und Beurteilungen.
 - **Einarbeitungs-Mappe** als kurzes Tutorial für die ersten Schritte.
 - **Dienstanweisung:** Hilfe mit Kapiteln zu allen Systemen und Glossar der Haushaltsbegriffe (Zahlen direkt aus dem
