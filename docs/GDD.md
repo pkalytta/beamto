@@ -34,7 +34,8 @@ Mit jedem Rang wächst dein Teil des **Organigramms**, und die Kamera zoomt vom 
 - Reale Projekte und Skandale werden **verfremdet**: „Hauptstadtflughafen Berlin-Brandenbau“, „McKonsult & Partner“, „Bundesportal 2.0“.
 - **Keine realen Personen**, keine realen Parteinamen und -logos. Alle Vorgesetzten und Kolleg:innen tragen Fantasienamen.
 - **Keine echten Hoheitszeichen** (Bundesadler, Bundeswappen, Bundes-Corporate-Design). Wir verwenden ein eigenes Fantasie-Wappen:
-  ein brennender Geldschein auf einem Aktenordner.
+  ein brennender Geldschein auf einem Aktenordner, auf einem Schild in stilisiertem Schwarz-Rot-Gold (drei Querbalken
+  in den gedeckten Spielfarben, nicht die exakten Flaggenfarben, kein Adler).
 - Ziel des Spotts sind Strukturen und Mechanismen (Dezemberfieber, Beraterunwesen, IT-Großprojekte, Doppelsitz),
   nicht einzelne Gruppen.
 

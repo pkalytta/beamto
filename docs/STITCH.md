@@ -143,7 +143,8 @@ Rules: NO rounded corners, NO gradients, NO blurred shadows – only hard 4px of
 2px solid borders. Spacing in multiples of 4px. Crisp, pixelated look. Fonts: Pixelify Sans
 in REGULAR weight only, never bold (headings, buttons, stamps; NEVER for digits, its 5 looks like S),
 Courier Prime (form text), VT323 (ALL numbers and amounts, PC windows, ticker).
-Use a fictional coat of arms (a burning banknote on a file binder) – never real state eagles.
+Use a fictional coat of arms (a burning banknote on a file binder, on a shield with stylized
+black-red-gold horizontal bands in muted tones) – never real state eagles or the exact national flag.
 
 First screen: the MAIN GAME SCREEN, desktop 1440x900, as described next.
 ```
