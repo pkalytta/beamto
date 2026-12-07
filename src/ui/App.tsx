@@ -4,6 +4,7 @@ import { createPhaserGame } from '../scene/createGame';
 import { specialFundsAvailable } from '../core/events';
 import { clickValue } from '../core/economy';
 import { formatMoney } from '../core/format';
+import { attention } from './attentionStore';
 import { AuditModal } from './AuditModal';
 import { ChannelPanel } from './ChannelPanel';
 import { ConsultingAffairModal, ConsultingPortal } from './ConsultingPortal';
@@ -38,6 +39,11 @@ export function App({ game }: { game: GameController }) {
 
   const openSettings = () => setSettingsOpen(true);
 
+  // Hinweis-Punkte: beim ersten Start und nach Spielwechsel gilt Vorhandenes als gesehen.
+  useEffect(() => {
+    attention.sync(game);
+  });
+
   // Desktop (ab lg): Kopfzeile, drei Spalten, Ticker. Mobil (GDD 12.2): kompakte Kopfzeile, Szene fest oben,
   // darunter der Inhalt des aktiven Reiters und unten die Reiterleiste. Welcher Inhalt zu welchem Reiter
   // gehört, steht in data-tab; die Wrapper sind ab lg „display: contents“ und verändern das Raster nicht.
@@ -66,7 +72,7 @@ export function App({ game }: { game: GameController }) {
             <LobbyPanel game={game} />
           </div>
           <div data-tab="akte" class="flex min-h-[60vh] flex-col lg:hidden">
-            <PersonalakteContent game={game} />
+            <PersonalakteContent game={game} embedded />
           </div>
         </div>
       </main>

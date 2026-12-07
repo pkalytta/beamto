@@ -952,12 +952,36 @@ Fördermittelbescheide bleiben kleine Einblendungen über der Szene.
   Kanäle = Ausgabenkanäle · Haushalt = Haushaltsüberwachung, Sondermittel und Anträge & Upgrades ·
   Presse = Nachrichtenticker und Skandal-Meter · Akte = Personalakte (vorerst Platzhalter).
 - **Hinweispunkte** auf den Reitern: Presse, sobald die Skandal-Stufe über die zuletzt gesehene steigt;
-  Haushalt, solange Sondermittel beantragt werden können.
+  Haushalt, solange Sondermittel beantragt werden können; dazu die Hinweis-Punkte aus 12.3 für alles, was im Reiter
+  steckt (Kanäle, Haushalt mit Hausleitung, Projekten, Beratung und Anträgen, Presse mit Lobby, Akte). Organigramm und
+  Netzwerk melden sich am Aufklapp-Pfeil der Kopfzeile.
 - Störungsmeldung und Fördermittelbescheid liegen über der Szene, ohne den Verbrennen-Stempel zu verdecken.
 - Amtliche Schreiben und die Dienstvorschrift füllen den ganzen Bildschirm und scrollen selbst.
 - Ränder respektieren die Safe Areas (Notch, Home-Balken).
 
 Bildschirmfotos: `docs/screenshots/mobile-*.png` (iPhone 13 und Pixel 7).
+
+### 12.3 Hinweis-Punkte (Komfort)
+
+Kleine rote Pixel-Punkte (bzw. eine Zahl-Plakette in VT323) an der Ecke von Knöpfen, Karten und Reitern zeigen, wo es
+etwas Neues gibt: Kopfzeile (Organigramm, Personalakte mit Anzahl, Seilschaften), Seitenkarten (Hausleitung, Projekte,
+Beratung, Lobby), Kanal-Zeilen, Antragsformulare, Reiter der Personalakte und des Projekt-Portals, mobile Reiterleiste
+und mobile Kopfzeile. Gemeldet wird nur, was der Spielkern hergibt: neuer Kanal, Genehmigung oder Antrag erstmals
+bezahlbar (je Rang), Projekt neu im Katalog, Zuschlag offen, Pilotbetrieb, live gegangen, Bau eingeweiht,
+Beratungshaus neu, Kündigungsfrist läuft ab, Diensthandy kritisch, freier Platz oder unbesetzte Stelle im Organigramm,
+Seilschaften ausgebbar, neuer Orden, Beförderung möglich, neuer Vermerk, Lobby-Angebot, neue Hausleitung,
+Nachtragshaushalt, Jubiläumsbeschaffung.
+
+- **Gesehen in drei Stufen:** mobiler Reiter → Einstieg (Fenster oder Akte geöffnet) → Inhalt (Reiter im Fenster;
+  bei Kanälen, Anträgen, Hausleitung und Lobby Überfahren, Antippen oder Fokus). So verschwindet der Punkt am Reiter
+  beim Antippen, der an der Karte erst beim Öffnen des Portals.
+- **Kein Dauerblinken:** Jeder Hinweis hat einen stabilen Schlüssel; dauerhafte Zustände tragen darin, was sich
+  ändern muss (z. B. Seilschaften mit der Zahl der erhaltenen, Anträge mit dem Rang). Einmal gesehen bleibt gesehen.
+  Beim Erscheinen ploppt der Punkt einmal auf (nicht bei `prefers-reduced-motion`).
+- **Je Gerät, nicht im Spielstand:** eigener Schlüssel `amt-fuer-mittelabfluss/hinweis-punkte` (robust gegen kaputte
+  Werte, höchstens 600 Einträge). Beim ersten Start und bei einem anderen Spiel (Namens-Seed) gilt Vorhandenes als
+  gesehen. Abschaltbar in der Dienstvorschrift neben den Umlaufzetteln. Modell: `src/ui/attention.ts` (rein, getestet),
+  Speicher `src/ui/attentionStore.ts`, Anzeige `src/ui/AttentionDot.tsx`.
 
 ---
 

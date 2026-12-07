@@ -7,6 +7,8 @@ import { ORG, ORG_UNIT_TYPES, OWN_UNIT, RESPONSIBILITIES, type OrgUnitType } fro
 import { rankDef } from '../content/ranks';
 import { formatChange, formatMoney, formatPercent, formatRate } from '../core/format';
 import type { GameController } from '../game';
+import { SEEN_DETAIL } from './attention';
+import { useSeenWhile } from './AttentionDot';
 import { HelpTip } from './HelpTip';
 import {
   orgCheckReason,
@@ -70,6 +72,7 @@ function OrgPlanWindow({ game, audio }: { game: GameController; audio: AudioCont
   void game.version.value;
   const [selected, setSelected] = useState<number | null>(null);
   const close = (): void => game.closeOrgPlan();
+  useSeenWhile(game, ['organigramm'], SEEN_DETAIL);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {

@@ -28,6 +28,9 @@ import {
 } from '../core/history';
 import type { GameState, YearRecord } from '../core/state';
 import type { GameController } from '../game';
+import { SEEN_DETAIL, SEEN_ENTRY, type AttentionScope } from './attention';
+import { AttentionDot, useAttention, useIsDesktop, useSeenWhile } from './AttentionDot';
+import { mobileTab } from './MobileNav';
 import { canPromote } from '../core/career';
 import {
   APPRAISAL_SHORT,
@@ -56,6 +59,37 @@ const TABS: readonly { id: AkteTab; label: string }[] = [
   { id: 'orden', label: 'Orden' },
   { id: 'rekorde', label: 'Rekorde' },
 ];
+
+/** Reiter der Personalakte, mit Hinweis-Punkt, wenn es dort Neues gibt (neuer Orden, Beurteilung, Vermerk). */
+function AkteTabButton({
+  game,
+  id,
+  label,
+  selected,
+  onSelect,
+}: {
+  game: GameController;
+  id: AkteTab;
+  label: string;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  const fresh = useAttention(game, [`akte.${id}` as AttentionScope], SEEN_DETAIL);
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={selected}
+      class={`relative shrink-0 border-2 border-b-0 border-ink px-3 font-display text-base ${
+        selected ? 'bg-folder-beige pt-2 pb-1' : 'bg-paper-line py-1 hover:bg-paper'
+      }`}
+      onClick={onSelect}
+    >
+      {label}
+      {fresh.length > 0 && !selected && <AttentionDot items={fresh} />}
+    </button>
+  );
+}
 
 /** Personalakte (GDD 10.2) als Dialog über dem Spiel (Desktop). */
 export function Personalakte({ game }: { game: GameController }) {
@@ -94,9 +128,12 @@ export function Personalakte({ game }: { game: GameController }) {
 export function PersonalakteContent({
   game,
   onClose,
+  embedded = false,
 }: {
   game: GameController;
   onClose?: () => void;
+  /** Im mobilen Reiter „Akte“ eingebettet: gilt nur als angesehen, wenn der Reiter mobil sichtbar ist. */
+  embedded?: boolean;
 }) {
   // Abonniert die UI-Aktualisierung: Komponenten mit Hook-Zustand rendert @preact/signals sonst nicht neu.
   void game.version.value;
@@ -106,26 +143,27 @@ export function PersonalakteContent({
   };
   const s = game.state;
   const def = rankDef(s.rank);
+  const desktop = useIsDesktop();
+  const visible = !embedded || (mobileTab.value === 'akte' && !desktop);
+  // Hinweis-Punkte: Aufgeschlagen ist die Akte gesehen, der aktive Reiter auch im Einzelnen.
+  useSeenWhile(game, ['akte'], SEEN_ENTRY, visible);
+  useSeenWhile(game, [`akte.${tab}` as AttentionScope], SEEN_DETAIL, visible);
 
   return (
     <section class="flex min-h-0 w-full flex-1 flex-col" aria-labelledby="personalakte-title">
       <nav
-        class="flex items-end gap-1 overflow-x-auto px-4"
+        class="flex items-end gap-1 overflow-x-auto px-4 pt-1"
         role="tablist"
         aria-label="Reiter der Personalakte"
       >
         {TABS.map((t) => (
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === t.id}
-            class={`shrink-0 border-2 border-b-0 border-ink px-3 font-display text-base ${
-              tab === t.id ? 'bg-folder-beige pt-2 pb-1' : 'bg-paper-line py-1 hover:bg-paper'
-            }`}
-            onClick={() => setTab(t.id)}
-          >
-            {t.label}
-          </button>
+          <AkteTabButton
+            game={game}
+            id={t.id}
+            label={t.label}
+            selected={tab === t.id}
+            onSelect={() => setTab(t.id)}
+          />
         ))}
       </nav>
 

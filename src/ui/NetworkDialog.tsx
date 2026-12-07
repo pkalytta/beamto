@@ -4,6 +4,8 @@ import { formatFactor, formatPercent } from '../core/format';
 import { seilschaftMultiplier } from '../core/network';
 import type { GameState } from '../core/state';
 import type { GameController } from '../game';
+import { SEEN_DETAIL } from './attention';
+import { useSeenWhile } from './AttentionDot';
 import {
   BONUS_PER_SEILSCHAFT,
   networkTree,
@@ -30,6 +32,7 @@ const SUB = 4;
 export function NetworkDialog({ game }: { game: GameController }) {
   void game.version.value;
   const open = game.networkOpen.value;
+  useSeenWhile(game, ['netzwerk'], SEEN_DETAIL, open);
 
   useEffect(() => {
     if (!open) return;

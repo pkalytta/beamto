@@ -2,6 +2,8 @@ import { formatMoney, formatNumber, formatPercent } from '../core/format';
 import { supplementaryAmount, supplementaryAvailable } from '../core/politics';
 import type { GameState } from '../core/state';
 import type { GameController } from '../game';
+import { SEEN_DETAIL } from './attention';
+import { AttentionDot, seenOnInteraction, useAttention } from './AttentionDot';
 import { Digits } from './Digits';
 import { HelpTip } from './HelpTip';
 import {
@@ -54,13 +56,16 @@ export function PoliticsCard({ game }: { game: GameController }) {
   const chips = modifierChips(s);
   const offers = jubileeOffers(s);
   const supplementary = supplementaryAvailable(s);
+  const fresh = useAttention(game, ['politik'], SEEN_DETAIL);
 
   return (
     <article
-      class="paper p-3"
+      class="paper relative p-3"
       aria-label="Hausleitung und Haushaltsereignisse"
       data-politics="card"
+      {...seenOnInteraction(game, ['politik'], SEEN_DETAIL)}
     >
+      {fresh.length > 0 && <AttentionDot items={fresh} />}
       <header class="mb-2 flex items-center justify-between gap-2 border-b-2 border-paper-line pb-1">
         <h2 class="font-display text-base uppercase">Hausleitung</h2>
         <HelpTip game={game} chapter="politik" topic="Haushaltsereignisse und Wahljahre" />

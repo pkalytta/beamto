@@ -10,6 +10,8 @@ import { formatMoney, formatNumber, formatRate } from '../core/format';
 import { canBuy, needsApproval } from '../core/simulation';
 import { LobbyChannelBadge } from './Lobby';
 import type { GameController } from '../game';
+import { SEEN_DETAIL } from './attention';
+import { AttentionDot, seenOnInteraction, useAttention } from './AttentionDot';
 import { Digits } from './Digits';
 import { HelpTip } from './HelpTip';
 
@@ -96,10 +98,12 @@ function ChannelRow({
   const status = canBuy(s, id);
   const buyable = status === 'ok';
   const files = nextPurchaseFiles(s, id);
+  const fresh = useAttention(game, ['kanaele'], SEEN_DETAIL, id);
 
   return (
     <li
       data-channel={id}
+      {...seenOnInteraction(game, ['kanaele'], SEEN_DETAIL, id)}
       class={`paper relative flex scroll-my-3 items-center justify-between gap-2 border-folder-green-dark p-2 ${
         locked ? 'bg-folder-beige' : ''
       } ${selected ? 'outline-4 outline-offset-0 outline-ember' : ''}`}
@@ -107,6 +111,7 @@ function ChannelRow({
       aria-current={selected ? 'true' : undefined}
     >
       {selected && <SelectedMarker />}
+      {fresh.length > 0 && <AttentionDot items={fresh} />}
       <div class="min-w-0">
         <div class="flex flex-wrap items-center gap-1">
           <span class="font-display text-base leading-5">

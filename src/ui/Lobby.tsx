@@ -24,6 +24,8 @@ import {
 } from '../core/lobby';
 import type { FileNote } from '../core/state';
 import type { GameController } from '../game';
+import { SEEN_DETAIL } from './attention';
+import { AttentionDot, seenOnInteraction, useAttention } from './AttentionDot';
 import { Digits } from './Digits';
 import { HelpTip } from './HelpTip';
 
@@ -59,9 +61,16 @@ export function LobbyPanel({ game }: { game: GameController }) {
   const register = registerCost(s);
   const training = trainingCost(s);
   const target = affairTarget(s);
+  const fresh = useAttention(game, ['lobby'], SEEN_DETAIL);
 
   return (
-    <article class="paper p-3" aria-label="Lobby-Meter" data-lobby-panel>
+    <article
+      class="paper relative p-3"
+      aria-label="Lobby-Meter"
+      data-lobby-panel
+      {...seenOnInteraction(game, ['lobby'], SEEN_DETAIL)}
+    >
+      {fresh.length > 0 && <AttentionDot items={fresh} />}
       <header class="mb-2 flex items-center justify-between gap-2 border-b-2 border-paper-line pb-1">
         <div class="min-w-0">
           <h2 class="flex items-center gap-2 font-display text-base uppercase">

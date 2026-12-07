@@ -7,6 +7,8 @@ import { orgAvailable } from '../core/org';
 import { currentTutorialStep } from '../core/tutorial';
 import { rankDef } from '../content/ranks';
 import type { GameController } from '../game';
+import { SEEN_ENTRY } from './attention';
+import { AttentionDot, attentionSuffix, useAttention } from './AttentionDot';
 import { appraisalView, seilschaftenWord } from './careerView';
 import { CoatOfArms, FolderIcon } from './icons';
 import { SeilschaftIcon } from './NetworkDialog';
@@ -26,6 +28,9 @@ export function TopBar({
   // Einarbeitung, Schritt „Mittelabflussquote“: Die Leiste wird hervorgehoben.
   const explainQuota = s.tutorial.open && currentTutorialStep(s)?.id === 'quota';
   const def = rankDef(s.rank);
+  const orgNew = useAttention(game, ['organigramm'], SEEN_ENTRY);
+  const akteNew = useAttention(game, ['akte'], SEEN_ENTRY);
+  const orders = orderCount(s);
 
   return (
     <header class="bevel flex flex-wrap items-center gap-2 px-3 py-2 max-[1439px]:gap-1.5 max-[1439px]:px-2">
@@ -127,11 +132,12 @@ export function TopBar({
       {orgAvailable(s) && (
         <button
           type="button"
-          class="bevel ml-auto flex items-center gap-1 px-2 py-1 active:translate-x-px active:translate-y-px"
+          class="bevel relative ml-auto flex items-center gap-1 px-2 py-1 active:translate-x-px active:translate-y-px"
           onClick={() => game.openOrgPlan()}
-          title="Organigramm „ORGA-PLAN 2.0“: Sachgebiete anhängen, Stellen ausschreiben"
-          aria-label="Organigramm öffnen"
+          title={`Organigramm „ORGA-PLAN 2.0“: Sachgebiete anhängen, Stellen ausschreiben${attentionSuffix(orgNew)}`}
+          aria-label={`Organigramm öffnen${attentionSuffix(orgNew)}`}
         >
+          {orgNew.length > 0 && <AttentionDot silent />}
           <OrgChartIcon class="h-6 w-6" />
           <span class="hidden pl-1 font-display text-base min-[1900px]:inline">Organigramm</span>
         </button>
@@ -146,18 +152,23 @@ export function TopBar({
           akteTab.value = 'lebenslauf';
           game.openPersonalakte();
         }}
-        title="Personalakte: Lebenslauf, Vermerke, Verdienstorden, Rekorde"
-        aria-label="Personalakte öffnen"
+        title={`Personalakte: Lebenslauf, Vermerke, Verdienstorden (${orders}), Rekorde${attentionSuffix(akteNew)}`}
+        aria-label={`Personalakte öffnen${attentionSuffix(akteNew)}`}
       >
         <span class="relative">
           <FolderIcon class="h-6 w-6" />
-          {orderCount(s) > 0 && (
-            <span
-              class="absolute -top-2 -right-2 border border-ink bg-ember px-0.5 font-pc text-base leading-3 tabular-nums"
-              title="Verdienstorden"
-            >
-              {orderCount(s)}
-            </span>
+          {/* Neues in der Akte: roter Hinweis-Punkt mit Anzahl; sonst wie bisher die Zahl der Verdienstorden. */}
+          {akteNew.length > 0 ? (
+            <AttentionDot silent count={akteNew.length} class="-top-2 -right-2" />
+          ) : (
+            orders > 0 && (
+              <span
+                class="absolute -top-2 -right-2 border border-ink bg-ember px-0.5 font-pc text-base leading-3 tabular-nums"
+                title="Verdienstorden"
+              >
+                {orders}
+              </span>
+            )
           )}
         </span>
         <span class="hidden pl-1 font-display text-base min-[1900px]:inline">Personalakte</span>
@@ -214,15 +225,17 @@ function AppraisalChip({ game }: { game: GameController }) {
 /** Verfügbare Seilschaften. Öffnet den Netzwerk-Baum. */
 function SeilschaftenChip({ game }: { game: GameController }) {
   const n = game.state.seilschaften;
-  const title = `Netzwerk: ${n} ${seilschaftenWord(n)} verfügbar`;
+  const fresh = useAttention(game, ['netzwerk'], SEEN_ENTRY);
+  const title = `Netzwerk: ${n} ${seilschaftenWord(n)} verfügbar${attentionSuffix(fresh)}`;
   return (
     <button
       type="button"
-      class="flex items-center gap-1 border border-pc-dark bg-paper px-1 font-pc text-xl leading-5 text-ink hover:bg-folder-beige"
+      class="relative flex items-center gap-1 border border-pc-dark bg-paper px-1 font-pc text-xl leading-5 text-ink hover:bg-folder-beige"
       onClick={() => game.openNetwork()}
       title={title}
       aria-label={title}
     >
+      {fresh.length > 0 && <AttentionDot silent />}
       <SeilschaftIcon class="h-4 w-4" />
       <span class="tabular-nums">{n}</span>
     </button>

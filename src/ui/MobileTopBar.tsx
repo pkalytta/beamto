@@ -6,6 +6,14 @@ import { playerFullName, playerRankTitle } from '../core/names';
 import { orgAvailable } from '../core/org';
 import { rankDef } from '../content/ranks';
 import type { GameController } from '../game';
+import { SEEN_ENTRY, SEEN_TAB } from './attention';
+import {
+  AttentionDot,
+  attentionSuffix,
+  useAttention,
+  useIsDesktop,
+  useSeenWhile,
+} from './AttentionDot';
 import { appraisalView, seilschaftenWord } from './careerView';
 import { SeilschaftIcon } from './NetworkDialog';
 import { BlockBar, OrgChartIcon } from './TopBar';
@@ -28,6 +36,12 @@ export function MobileTopBar({
   const december = isDecember(s.elapsedInYear);
   const def = rankDef(s.rank);
   const v = appraisalView(s);
+  // Hinweis-Punkte: Organigramm und Netzwerk stecken mobil im aufklappbaren Bereich.
+  const desktop = useIsDesktop();
+  useSeenWhile(game, ['organigramm', 'netzwerk'], SEEN_TAB, open && !desktop);
+  const folded = useAttention(game, ['organigramm', 'netzwerk'], SEEN_TAB);
+  const networkNew = useAttention(game, ['netzwerk'], SEEN_ENTRY);
+  const orgNew = useAttention(game, ['organigramm'], SEEN_ENTRY);
 
   return (
     <header class="bevel shrink-0 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] lg:hidden">
@@ -49,7 +63,7 @@ export function MobileTopBar({
           class="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left"
           aria-expanded={open}
           aria-controls="mobile-topbar-details"
-          aria-label="Haushaltsdaten ein- oder ausklappen"
+          aria-label={`Haushaltsdaten ein- oder ausklappen${attentionSuffix(folded)}`}
           onClick={() => setOpen(!open)}
         >
           <span class="shrink-0 border-2 border-pc-dark bg-term-bg px-2 font-pc text-[32px] leading-7 text-money tabular-nums">
@@ -62,8 +76,9 @@ export function MobileTopBar({
             </span>
             <BlockBar share={q} />
           </span>
-          <span class="shrink-0 font-pc text-xl leading-5" aria-hidden="true">
+          <span class="relative shrink-0 font-pc text-xl leading-5" aria-hidden="true">
             {open ? '▴' : '▾'}
+            {folded.length > 0 && !open && <AttentionDot silent />}
           </span>
         </button>
 
@@ -112,10 +127,11 @@ export function MobileTopBar({
           <div class="col-span-2 my-1 flex gap-2">
             <button
               type="button"
-              class="bevel flex flex-1 items-center justify-center gap-2 px-2 active:translate-x-px active:translate-y-px"
+              class="bevel relative flex flex-1 items-center justify-center gap-2 px-2 active:translate-x-px active:translate-y-px"
               onClick={() => game.openNetwork()}
-              aria-label={`Netzwerk öffnen: ${s.seilschaften} ${seilschaftenWord(s.seilschaften)} verfügbar`}
+              aria-label={`Netzwerk öffnen: ${s.seilschaften} ${seilschaftenWord(s.seilschaften)} verfügbar${attentionSuffix(networkNew)}`}
             >
+              {networkNew.length > 0 && <AttentionDot silent />}
               <SeilschaftIcon class="h-6 w-6" />
               <span>
                 {s.seilschaften} {seilschaftenWord(s.seilschaften)}
@@ -124,10 +140,11 @@ export function MobileTopBar({
             {orgAvailable(s) && (
               <button
                 type="button"
-                class="bevel flex flex-1 items-center justify-center gap-2 px-2 active:translate-x-px active:translate-y-px"
+                class="bevel relative flex flex-1 items-center justify-center gap-2 px-2 active:translate-x-px active:translate-y-px"
                 onClick={() => game.openOrgPlan()}
-                aria-label="Organigramm öffnen"
+                aria-label={`Organigramm öffnen${attentionSuffix(orgNew)}`}
               >
+                {orgNew.length > 0 && <AttentionDot silent />}
                 <OrgChartIcon class="h-6 w-6" />
                 <span class="font-display text-base">Organigramm</span>
               </button>

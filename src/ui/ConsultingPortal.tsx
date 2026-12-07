@@ -42,6 +42,8 @@ import { globalMultiplier } from '../core/economy';
 import { formatMoney, formatNumber, formatPercent, formatRate } from '../core/format';
 import type { FileNote } from '../core/state';
 import type { GameController } from '../game';
+import { SEEN_DETAIL, SEEN_ENTRY } from './attention';
+import { AttentionDot, attentionSuffix, useAttention, useSeenWhile } from './AttentionDot';
 import { Digits } from './Digits';
 import { HelpTip } from './HelpTip';
 
@@ -130,8 +132,10 @@ export function ConsultingCard({ game }: { game: GameController }) {
   if (!consultingAvailable(s)) return null;
   const c = s.consulting;
   const level = consultingLevel(s);
+  const fresh = useAttention(game, ['beratung'], SEEN_ENTRY);
   return (
-    <article class="paper p-3" aria-label="Beratung" data-consulting-card>
+    <article class="paper relative p-3" aria-label="Beratung" data-consulting-card>
+      {fresh.length > 0 && <AttentionDot items={fresh} />}
       <header class="mb-2 flex items-center justify-between gap-2 border-b-2 border-paper-line pb-1">
         <div class="min-w-0">
           <h2 class="flex items-center gap-2 font-display text-base uppercase">
@@ -191,6 +195,7 @@ export function ConsultingCard({ game }: { game: GameController }) {
           type="button"
           class="stamp stamp-blue"
           onClick={() => openConsultingPortal(game)}
+          title={fresh.length > 0 ? attentionSuffix(fresh).trim() : undefined}
           data-open-consulting
         >
           <span>Beratungsportal öffnen</span>
@@ -215,6 +220,7 @@ export function ConsultingPortal({
 
 function PortalWindow({ game, audio }: { game: GameController; audio: AudioController }) {
   void game.version.value;
+  useSeenWhile(game, ['beratung'], SEEN_DETAIL);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
