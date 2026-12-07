@@ -1231,7 +1231,7 @@ Nachtragshaushalt, Jubiläumsbeschaffung.
     wie möglich erklärt). Umlaufzettel für Organigramm, Netzwerk-Baum, Rang 2, ersten Rechnungshof und ersten
     U-Ausschuss; gesehen/abgeschaltet je Gerät unter eigenem Schlüssel `amt-fuer-mittelabfluss/hinweise` (nicht im
     Spielstand), in den Einstellungen abschaltbar und zurücksetzbar.
-- [ ] **Sprechblasen fürs Personal:** Die Figuren in der Szene sagen ab und zu von selbst etwas, in kleinen
+- [x] **Sprechblasen fürs Personal:** Die Figuren in der Szene sagen ab und zu von selbst etwas, in kleinen
   Pixel-Sprechblasen über dem Kopf (Pixelschrift, wenige Wörter, 2–3 s sichtbar, höchstens ein bis zwei Blasen
   gleichzeitig, nicht bei `prefers-reduced-motion` blinkend).
   - **Sprüche je Tätigkeit und Lage:** Sachbearbeitung („Zuständig? Ich?“, „Das haben wir schon immer so gemacht.“),
@@ -1251,3 +1251,22 @@ Nachtragshaushalt, Jubiläumsbeschaffung.
     `PixelLabel` mit Rahmen und kleinem Zipfel. Klick auf eine Figur zeigt Namensschild mit Spruch (siehe
     „Lustige Namen“); die Sprechblasen sind die beiläufige Variante davon.
   - Option in den Einstellungen: „Flurfunk“ an/aus.
+  - **Umgesetzt:** Über 350 Sprüche in `src/content/chatter.ts` (20 Themen je Tätigkeit und Raum, dazu die passenden
+    Namensschild-Sprüche aus `SAYINGS`; 10 Lagen; 29 Anlässe und eigene Kauf-Sprüche je Kanal), jeder passt in zwei
+    Zeilen zu 28 Zeichen (Test). Reine Regie ohne Phaser in `src/scene/chatter.ts`: Lage aus dem Spielstand
+    (Dezember, Rausch, leere Kasse, Presse, Hauptstadtpresse, U-Ausschuss, Haushaltssperre, Wahljahr, Effizienz-Unfall
+    am eigenen Platz, 90 s Getuschel nach einer Beförderung), Spieleraktionen per Zustandsvergleich alle 150 ms (Kauf
+    und erster Kauf eines Kanals, Genehmigung, Antrag, Sachgebiet/Referat/AG, Wiederbesetzung, Zuständigkeit,
+    IT-/Bauprojekt, Change Request, Bauverzug, Go-live, Abbruch, Beratervertrag, Verlängerung und dritte Verlängerung,
+    Kündigung, Berateraffäre, Lobby angenommen/abgelehnt, Haushaltssperre, Sondermittel, Gutachten, Arbeitskreis,
+    Seilschaft, Wahl), ohne Hook im Spielkern; eigener Zufallsstrom aus dem Namens-Seed (Simulation unverändert).
+    Takt: beiläufig alle 6–12 s (im Dezember und im Rausch kürzer), höchstens eine beiläufige Blase (hektisch zwei),
+    insgesamt höchstens zwei; Reaktionen sofort, mit Sperrfrist je Anlass (Käufe 15 s, sonst 8 s), wichtige zuerst,
+    verfallen nach 6 s; keine direkte Wiederholung je Pool, die letzten zehn Sprüche kommen nicht gleich wieder.
+    Anzeige in `src/scene/speechBubbles.ts` als `PixelLabel` mit pixeligem Rahmen und Zipfel (neue Optionen `border`
+    und `tail` in `pixelLabel.ts`), zwei wiederverwendete Blasen, 2–3 s sichtbar, Zipfel über dem ausgemessenen Kopf.
+    Sprecher: Schreibtische (ohne den eigenen), Figuren (`ambient.ts`), Berater:innen im Glaskasten (`consultingSite.ts`);
+    Reaktionen spricht das Stammpersonal nächst dem gekauften Objekt (Ort aus Bebauungsplan, Projektfläche
+    `projectSite.ts`, Glaskasten, Dienstzimmer). Mit „Bewegung reduzieren“ ohne Aufploppen. „Flurfunk“ an/aus in den
+    Einstellungen, je Gerät unter `amt-fuer-mittelabfluss/flurfunk` (`src/ui/flurfunkStore.ts`). Tests:
+    `tests/chatter.test.ts`.

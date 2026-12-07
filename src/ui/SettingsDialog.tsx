@@ -5,6 +5,7 @@ import { MUSIC_SHUFFLE, MUSIC_TRACKS, musicTrack, type MusicChoice } from '../au
 import { HINT_IDS } from '../content/help';
 import type { GameController } from '../game';
 import { attention } from './attentionStore';
+import { flurfunk } from './flurfunkStore';
 
 type Notice = { kind: 'ok' | 'error'; text: string } | null;
 type Tab = 'spielstand' | 'audio' | 'mitwirkende';
@@ -46,6 +47,7 @@ export function SettingsDialog({
   const lastSaved = game.lastSavedAt.value;
   const hints = game.hintSettings.value;
   const dots = attention.settings.value;
+  const chatter = flurfunk.settings.value;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -219,7 +221,7 @@ export function SettingsDialog({
               </fieldset>
 
               <fieldset class="bevel-inset flex flex-col gap-2 p-2">
-                <legend class="px-1">Hilfe und Umlaufzettel</legend>
+                <legend class="px-1">Hilfe, Hinweise und Flurfunk</legend>
                 <div>
                   <button
                     type="button"
@@ -255,6 +257,19 @@ export function SettingsDialog({
                   <span>
                     Hinweis-Punkte an Knöpfen, Karten und Reitern, wo es Neues gibt (Projekt fertig,
                     Seilschaften ausgebbar, neuer Kanal …)
+                  </span>
+                </label>
+                <label class="flex items-start gap-2">
+                  <input
+                    type="checkbox"
+                    class="mt-1 h-4 w-4 shrink-0"
+                    checked={chatter.enabled}
+                    onChange={(e) => flurfunk.setEnabled(e.currentTarget.checked)}
+                    data-setting="flurfunk"
+                  />
+                  <span>
+                    Flurfunk: Das Personal sagt ab und zu etwas in kleinen Sprechblasen und
+                    kommentiert, was Sie kaufen und beschließen
                   </span>
                 </label>
                 <div class="flex flex-wrap items-center gap-3">

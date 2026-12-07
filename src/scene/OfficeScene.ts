@@ -6,11 +6,16 @@ import { formatMoney } from '../core/format';
 import type { GameController } from '../game';
 import { mobileTab } from '../ui/MobileNav';
 import { AmbientController } from './ambient';
+import { deskSpeaker, type ChatterAnchor } from './chatter';
+import { projectRoom } from './consultingRoom';
 import { Nameplates } from './nameplates';
+import { roomKindOf } from './nameTexts';
+import { SpeechBubbles, type SpeakerView } from './speechBubbles';
 import { isoDepth, isoToScreen } from './iso';
 import {
   computeLayout,
   layoutScreenBounds,
+  ROOM_SIZE,
   type BuildingLayout,
   type PlacedObject,
 } from './layout';
@@ -113,6 +118,8 @@ export class OfficeScene extends Phaser.Scene {
   private ambient!: AmbientController;
   /** Namensschilder und Türschild-Langnamen (nameplates.ts). */
   private nameplates!: Nameplates;
+  /** Flurfunk: Sprechblasen des Personals (speechBubbles.ts). */
+  private bubbles!: SpeechBubbles;
   private readonly reducedMotion =
     typeof window !== 'undefined' &&
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
@@ -159,6 +166,16 @@ export class OfficeScene extends Phaser.Scene {
     this.ambient = new AmbientController(this, this.reducedMotion);
     this.nameplates = new Nameplates(this, this.game_);
     this.ambient.onFigure = (place, sprite) => this.nameplates.attachFigure(place, sprite);
+    this.bubbles = new SpeechBubbles(
+      this,
+      () => this.game_.state,
+      {
+        speakers: () => this.chatterSpeakers(),
+        anchorTile: (a) => this.chatterAnchor(a),
+        busy: (id) => this.nameplates.isTagShowing(id),
+      },
+      this.reducedMotion,
+    );
 
     this.unsubscribe = this.game_.onBurn((amount, source) =>
       this.spawnBurnText(amount, source === 'ui' ? null : source),
@@ -189,6 +206,86 @@ export class OfficeScene extends Phaser.Scene {
     this.ambient.update(delta, this.visuals, this.game_.state.owned, this.site.racks);
     this.nameplates.update(this.cameras.main.zoom, this.layoutData);
     this.surroundings.update(this.layoutData, this.game_.state.elapsedInYear, delta);
+    this.bubbles.update(delta);
+  }
+
+  /* ----------------------------------------------------------- Flurfunk */
+
+  /** Alle, die in einer Sprechblase etwas sagen können: Schreibtische, Figuren, Berater:innen. */
+  private chatterSpeakers(): SpeakerView[] {
+    const layout = this.layoutData;
+    if (!layout) return [];
+    const rooms = new Map(layout.rooms.map((r) => [r.id, r.kind]));
+    const rank = this.game_.state.rank;
+    const out: SpeakerView[] = [];
+    for (const view of this.views.values()) {
+      const kind = rooms.get(view.obj.room);
+      const info = kind ? deskSpeaker(view.obj, kind, rank) : null;
+      if (info) out.push({ info, sprite: view.sprite });
+    }
+    for (const { place, sprite } of this.ambient.figureList()) {
+      out.push({
+        info: {
+          id: place.id,
+          role: place.role,
+          roomKind: roomKindOf(place.room),
+          channel: place.channel,
+          x: place.x,
+          y: place.y,
+        },
+        sprite,
+      });
+    }
+    for (const f of this.consulting.figures) {
+      out.push({
+        info: { id: f.id, role: 'berater', roomKind: 'leerstand', channel: null, x: f.x, y: f.y },
+        sprite: f.image,
+      });
+    }
+    return out;
+  }
+
+  /** Kachelposition zum Ort einer Spieleraktion (null = irgendwo). */
+  private chatterAnchor(a: ChatterAnchor): { x: number; y: number } | null {
+    const layout = this.layoutData;
+    if (!layout) return null;
+    const center = (r: { x: number; y: number }): { x: number; y: number } => ({
+      x: r.x + ROOM_SIZE / 2,
+      y: r.y + ROOM_SIZE / 2,
+    });
+    switch (a.kind) {
+      case 'channel': {
+        let best: PlacedObject | null = null;
+        for (const o of layout.objects) {
+          if (o.channel === a.channel && (!best || o.unit > best.unit)) best = o;
+        }
+        if (best) return { x: best.x + best.w / 2, y: best.y + best.d / 2 };
+        const over = layout.overflow.find((o) => o.channel === a.channel);
+        const room = over ? layout.rooms.find((r) => r.id === over.room) : undefined;
+        return room ? center(room) : null;
+      }
+      case 'unit': {
+        // Arbeitsgruppen tagen gemeinsam im AG-Raum.
+        const room =
+          layout.rooms.find((r) => r.sign === a.code) ??
+          (a.code.startsWith('AG') ? layout.rooms.find((r) => r.kind === 'agraum') : undefined);
+        return room ? center(room) : null;
+      }
+      case 'project':
+        return this.site.anchorOf(a.uid);
+      case 'consulting': {
+        const room = projectRoom(layout);
+        return room ? center(room) : null;
+      }
+      case 'office': {
+        const room =
+          layout.rooms.find((r) => r.kind === 'abteilungsleitung') ??
+          layout.rooms.find((r) => r.kind === 'dienstzimmer');
+        return room ? center(room) : null;
+      }
+      case 'any':
+        return null;
+    }
   }
 
   /* ------------------------------------------------------------ Layout */

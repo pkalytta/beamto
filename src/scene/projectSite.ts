@@ -309,6 +309,19 @@ export class ProjectSite {
     if (!this.reduced && delta > 0) this.animate(delta, summary);
   }
 
+  /** Kachelposition eines laufenden Projekts (Rack bzw. Mitte der Baustelle), für Sprechblasen in der Nähe. */
+  anchorOf(uid: number): { x: number; y: number } | null {
+    const site = this.site;
+    if (!site) return null;
+    const rack = site.racks.find((r) => r.uid === uid);
+    if (rack) return { x: rack.x + 0.5, y: rack.y + 0.5 };
+    const bau = site.bau.find((b) => b.uid === uid);
+    if (bau) return { x: bau.rect.x + bau.rect.w / 2, y: bau.rect.y + bau.rect.d / 2 };
+    return site.itArea
+      ? { x: site.itArea.x + site.itArea.w / 2, y: site.itArea.y + site.itArea.d / 2 }
+      : null;
+  }
+
   /** Kranhaken, Mischmaschine und Keller-Bildschirme; was außerhalb der Kamera liegt, ruht. */
   private animate(delta: number, summary: SiteSummary): void {
     this.clock += delta;

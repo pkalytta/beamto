@@ -68,6 +68,9 @@ in Betrieb. Ränge 4 bis 6 folgen.
   Altbaus, dann Vorplatz mit Zaun, Pforte, Fahnenmasten, Bushaltestelle „Amtsweg“ und Straße, ab Rang 3 die
   Nachbarämter (Bundesamt für Vorläufigkeit und Kolleg:innen). Die Jahreszeiten folgen dem Spielkalender, mit
   Herbstlaub und im Dezember Schnee und Lichterketten; dazu ein vorbeifahrendes Auto und Tauben.
+- **Flurfunk:** Das Personal sagt ab und zu etwas in kleinen Pixel-Sprechblasen (über 350 Sprüche je Tätigkeit und Lage:
+  Dezemberfieber, leere Kasse, Presse vor der Tür, Skandal, Wahljahr …) und kommentiert, was man kauft und beschließt
+  („Ein weiterer Berater wird sicher helfen.“). Abschaltbar in den Einstellungen.
 - **Verdienstorden** (29 Erfolge, jeder bringt +1 % Verbrennung) und die **Personalakte** mit Statistik und Beurteilungen.
 - **Bestenliste** (freiwillig, aus der Personalakte): Pseudonym plus Rekorde in fünf Kategorien, vom „Bundesverdienst
   um den Mittelabfluss“ (höchster Jahresabfluss) bis zur „Ewigen Baustelle in Gold“ (längstes unfertiges Projekt).
