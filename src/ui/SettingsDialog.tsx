@@ -96,12 +96,12 @@ export function SettingsDialog({
 
   return (
     <div
-      class="fixed inset-0 z-30 flex items-center justify-center bg-black/60 p-4"
+      class="fixed inset-0 z-30 flex items-center justify-center bg-black/60 p-4 max-lg:p-0"
       role="dialog"
       aria-modal="true"
       aria-labelledby="settings-title"
     >
-      <section class="bevel flex max-h-full w-full max-w-xl flex-col shadow-hard">
+      <section class="bevel sheet flex max-h-full w-full max-w-xl flex-col shadow-hard">
         <header class="flex items-center gap-2 bg-pc-title px-1 py-0.5 text-white">
           <span aria-hidden="true" class="font-pc text-xl leading-5">
             ⚙

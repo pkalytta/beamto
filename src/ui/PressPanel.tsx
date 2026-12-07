@@ -17,7 +17,7 @@ export function PressPanel({ game }: { game: GameController }) {
   const busy = s.yearEnd !== null;
 
   return (
-    <article class="paper p-3" aria-label="Skandal-Meter">
+    <article class="paper p-3" aria-label="Skandal-Meter" data-tab="presse">
       <header class="mb-3 flex items-center justify-between border-b-2 border-paper-line pb-1">
         <h2 class="font-display text-base uppercase">Skandal-Meter</h2>
         <span class="bg-scandal px-1 font-pc text-xl leading-6 text-white tabular-nums">

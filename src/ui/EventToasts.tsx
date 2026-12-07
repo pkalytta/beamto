@@ -14,14 +14,14 @@ export function AccidentToast({ game }: { game: GameController }) {
   const left = Math.max(Math.ceil(a.until - s.playTime), 0);
 
   return (
-    <div class="bevel w-80 max-w-[calc(100vw-2rem)] shadow-hard" role="alert">
+    <div class="bevel w-80 max-w-[calc(100vw-2rem)] shadow-hard max-lg:w-full" role="alert">
       <div class="flex items-center justify-between bg-pc-title px-2 py-0.5 font-pc text-base text-white">
         <span>Störungsmeldung</span>
         <span aria-hidden="true">×</span>
       </div>
-      <div class="flex gap-3 p-3">
+      <div class="flex gap-3 p-3 max-lg:p-2">
         <svg
-          class="h-8 w-8 shrink-0"
+          class="h-8 w-8 shrink-0 max-lg:hidden"
           viewBox="0 0 16 16"
           shape-rendering="crispEdges"
           aria-hidden="true"
@@ -35,14 +35,19 @@ export function AccidentToast({ game }: { game: GameController }) {
         </svg>
         <div class="min-w-0 font-pc text-base leading-5">
           <p class="mb-1">{text.text}</p>
-          <p>
+          <p class="max-lg:hidden">
             Betroffen: {CHANNEL_BY_ID[a.target].name}. Es werden jetzt{' '}
             <span class="text-stamp-red">{formatRate(-savingsRate(s))}</span> EINGESPART.
           </p>
-          <p class="mt-1 text-pc-shadow">Erledigt sich in {left} s von selbst.</p>
+          {/* Mobil kürzer, damit die Meldung den Verbrennen-Stempel nicht verdeckt. */}
+          <p class="lg:hidden">
+            Es werden jetzt <span class="text-stamp-red">{formatRate(-savingsRate(s))}</span>{' '}
+            EINGESPART.
+          </p>
+          <p class="mt-1 text-pc-shadow max-lg:hidden">Erledigt sich in {left} s von selbst.</p>
         </div>
       </div>
-      <div class="flex justify-end px-3 pb-3">
+      <div class="flex justify-end px-3 pb-3 max-lg:px-2 max-lg:pb-2">
         <button
           type="button"
           class="bevel px-3 py-1 font-pc text-base active:translate-x-px active:translate-y-px"
@@ -85,7 +90,7 @@ export function RushBanner({ game }: { game: GameController }) {
   if (!isRushActive(s) || s.yearEnd) return null;
   const left = Math.ceil(s.rushUntil - s.playTime);
   return (
-    <div class="pointer-events-none absolute top-3 left-1/2 z-10 -translate-x-1/2 -rotate-2 border-[3px] border-double border-fire bg-night px-4 py-1 whitespace-nowrap text-ember">
+    <div class="pointer-events-none absolute top-3 left-1/2 z-10 -translate-x-1/2 -rotate-2 border-[3px] border-double border-fire bg-night px-4 py-1 whitespace-nowrap text-ember max-lg:w-[calc(100%-32px)] max-lg:text-center max-lg:whitespace-normal">
       <span class="font-display text-[24px] leading-7 uppercase">Mittelabfluss-Rausch</span>{' '}
       <span class="font-pc text-[32px] leading-7">
         ×{GRANT.rushMultiplier} · {left} s

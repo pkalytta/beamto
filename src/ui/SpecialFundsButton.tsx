@@ -17,7 +17,7 @@ export function SpecialFundsButton({
   return (
     <button
       type="button"
-      class={`stamp stamp-green rotate-1 ${large ? 'px-8 py-3 shadow-hard' : ''}`}
+      class={`stamp stamp-green rotate-1 ${large ? 'px-8 py-3 shadow-hard max-lg:px-4 max-lg:py-2' : ''}`}
       disabled={!enough}
       onClick={() => game.requestSpecialFunds()}
       title="Erhöht den Haushaltsansatz. Der Haushaltsausschuss merkt sich das (Skandal)."
