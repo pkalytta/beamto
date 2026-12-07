@@ -140,6 +140,36 @@ Manche Jahre haben einen **Jahresmodifikator**, der beim Jahreswechsel angekünd
 
 Alle Ereignisse erscheinen auch im Ticker und in der Personalakte.
 
+#### TODO: Hausleitung in Parteien-Hand (Wahl alle 4 Jahre)
+
+Im Wahljahr wird ausgewürfelt, welche **erfundene Partei** das Haus (das übergeordnete Ministerium) für die nächsten
+vier Haushaltsjahre führt. Jede Partei bringt **Vorteile und Nachteile** mit, die als „Koalitionsvertrag“-Umlauf
+angekündigt werden. Keine echten Parteinamen, Farben-Kombinationen oder Logos; die Parteien stehen für Haltungen,
+nicht für reale Vorbilder.
+
+Entwurf (Namen und Werte vorläufig):
+
+| Partei (erfunden) | Boost | Nachteil |
+|---|---|---|
+| **Partei der Sachlichen Mitte (PSM)** | Gutachten und Beratung +50 % | Skandal steigt 20 % schneller („Berateraffäre“) |
+| **Bündnis Zukunft Digital (BZD)** | IT-Kanäle +100 %, Lizenzen ohne Genehmigung | Effizienz-Unfälle doppelt so häufig („Digitalisierung“) |
+| **Liga für Haushaltsdisziplin (LHD)** | Rechnungshof kommt halb so oft | Ansatz −20 %, Wachstum nur ×1,5 (Schuldenbremse) |
+| **Volksfront Heimat & Ofen (VHO)** | Öfen und Papierkörbe +50 %, Klick ×2 | Fortbildungen und Dienstreisen −50 % |
+| **Union der Tagungsfreunde (UdT)** | Fachtagungen +100 %, Dienstreisen +50 % | Vorgänge −25 % (alle sind unterwegs) |
+| **Bewegung Neue Ehrlichkeit (BNE)** | Skandal sinkt doppelt so schnell | Sondermittel gesperrt, Gutachten wirken halb |
+
+- **Würfeln:** gewichteter Zufall mit dem Spiel-Seed, damit die Ergebnisse reproduzierbar bleiben. Ein neutrales
+  Ergebnis „Große Koalition“ (alle Effekte halbiert) ist möglich.
+- **Beeinflussen (später):** Mit Seilschaften oder Lobbykontakten lassen sich die Gewichte vor der Wahl verschieben.
+  „Parteibuch“ als Upgrade: +1 Wurf, der bessere zählt.
+- **Darstellung:**
+  - Ein Wahlabend-Modal mit Hochrechnungsbalken als AmtOS-Grafik.
+  - Danach ein Porträt der neuen Hausleitung (erfundene Ministerfigur) im Ensemble.
+  - Ein Ticker-Schwerpunkt passend zur Partei.
+- **Zusammenspiel:** Die bisherige Wahljahr-Zeile oben (Skandal ×2 vor der Wahl, Lieblingskanal danach) wird
+  durch dieses System ersetzt. Der „Lieblingskanal“ ergibt sich dann aus der Partei.
+- Geplant für **M9 Erweiterungen**.
+
 ### 2.4 Jahresabschluss (Haushaltsabschlussbericht)
 
 Wird als amtliches Formular angezeigt:
