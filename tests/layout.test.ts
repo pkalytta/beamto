@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { CHANNEL_IDS, type ChannelId } from '../src/content/channels';
+import { CHANNEL_IDS, channelsForRank, type ChannelId } from '../src/content/channels';
 import {
   CAPACITY,
   computeLayout,
   layoutScreenBounds,
   MAX_BOILER_ROOMS,
   MAX_OFFICES,
+  MAX_UNIT_OFFICES,
   ROOM_SIZE,
+  VACANCY_NOTICE,
   type BuildingLayout,
   type OwnedCounts,
   type PlacedObject,
@@ -149,5 +151,183 @@ describe('Bebauungsplan', () => {
     );
     expect(large.width).toBeGreaterThan(small.width);
     expect(large.height).toBeGreaterThan(small.height);
+  });
+
+  it('bleibt in Rang 1 ohne Leerstand, Flur und Organigramm', () => {
+    const counts = owned({ kanonenofen: 9, sachbearbeitung: 6, gutachten: 2 });
+    const plain = computeLayout(counts);
+    expect(plain).toEqual(computeLayout(counts, { rank: 1, units: [] }));
+    // Sachgebiete gibt es erst ab Rang 2, auch wenn der Spielstand welche enthält.
+    expect(
+      computeLayout(counts, { rank: 1, units: [{ code: 'SG Z 4.1', staffed: true }] }),
+    ).toEqual(plain);
+    expect(plain.vacant).toEqual([]);
+    expect(plain.corridor).toBeNull();
+    expect(plain.rooms.some((r) => r.kind === 'teekueche')).toBe(false);
+  });
+});
+
+const RANK2_CHANNELS: readonly [ChannelId, string, string][] = [
+  ['moderation', 'moderationsraum-0', 'modchart'],
+  ['workshop', 'workshopraum-0', 'pinboard'],
+  ['broschuere', 'broschuerenlager-0', 'pallet'],
+  ['imagefilm', 'filmstudio-0', 'filmcam'],
+  ['messestand', 'messegelaende-0', 'booth'],
+  ['dienstwagen', 'parkplatz-0', 'limo'],
+];
+
+function rank2(
+  partial: Partial<Record<ChannelId, number>> = {},
+  units: { code: string; staffed: boolean }[] = [],
+): BuildingLayout {
+  return computeLayout(owned(partial), { rank: 2, units });
+}
+
+function sg(n: number, staffed = true): { code: string; staffed: boolean }[] {
+  return Array.from({ length: n }, (_, i) => ({ code: `SG Z 4.${i + 1}`, staffed }));
+}
+
+describe('Bebauungsplan ab Rang 2 (Referatsflur)', () => {
+  it('zeigt sofort den ganzen Grundriss: Dienstzimmer, Teeküche, Leerstand und Flur', () => {
+    const layout = rank2();
+    expect(layout.rank).toBe(2);
+    expect(layout.rooms.map((r) => r.id)).toEqual(['dienstzimmer-0', 'teekueche-0']);
+    expect(layout.rooms.find((r) => r.kind === 'teekueche')!.sign).toBe('TK');
+    // 5 × 5 im Haus plus zwei Plätze im Außengelände, abzüglich der zwei gebauten Räume
+    expect(layout.vacant).toHaveLength(25 + 2 - 2);
+    expect(layout.vacant.filter((r) => r.outdoor).every((r) => r.kind === 'freiflaeche')).toBe(
+      true,
+    );
+    expect(layout.vacant.every((r) => r.sign === '')).toBe(true);
+    expect(layout.corridor).not.toBeNull();
+    expect(layout.objects.some((o) => o.id === 'dienstofen')).toBe(true);
+  });
+
+  it('gibt jedem Sachgebiet ein Büro mit Türschild, unbesetzte mit Wiederbesetzungssperre', () => {
+    const layout = rank2({}, [
+      { code: 'SG Z 4.1', staffed: true },
+      { code: 'SG Z 4.2', staffed: false },
+    ]);
+    const offices = layout.rooms.filter((r) => r.kind === 'sachgebiet');
+    expect(offices.map((r) => r.sign)).toEqual(['SG Z 4.1', 'SG Z 4.2']);
+    // Die Büros liegen nebeneinander am Referatsflur, direkt vor dem Flur.
+    expect(new Set(offices.map((r) => r.gy)).size).toBe(1);
+    expect(offices[0]!.y).toBe(layout.corridor!.y + 1);
+
+    const inRoom = (id: string) => layout.objects.filter((o) => o.room === id);
+    expect(inRoom('sachgebiet-0').filter((o) => o.kind === 'desk')).toHaveLength(2);
+    expect(inRoom('sachgebiet-1').filter((o) => o.kind === 'desk')).toHaveLength(0);
+    expect(inRoom('sachgebiet-1').filter((o) => o.kind === 'emptydesk')).toHaveLength(2);
+    expect(layout.notices).toEqual([{ room: 'sachgebiet-1', text: VACANCY_NOTICE }]);
+  });
+
+  it('wiederbesetzt eine Stelle, ohne Räume zu verschieben', () => {
+    const before = rank2({}, [{ code: 'SG Z 4.1', staffed: false }]);
+    const after = rank2({}, [{ code: 'SG Z 4.1', staffed: true }]);
+    expect(after.rooms).toEqual(before.rooms);
+    expect(after.notices).toEqual([]);
+    expect(after.objects.filter((o) => o.kind === 'desk')).toHaveLength(2);
+  });
+
+  it('baut höchstens so viele Sachgebietsbüros, wie die Leitungsspanne erlaubt', () => {
+    const layout = rank2({}, sg(MAX_UNIT_OFFICES + 2));
+    expect(layout.rooms.filter((r) => r.kind === 'sachgebiet')).toHaveLength(MAX_UNIT_OFFICES);
+  });
+
+  it('gibt den Rang-2-Kanälen eigene Räume mit eigenen Objekten', () => {
+    const counts = Object.fromEntries(RANK2_CHANNELS.map(([id]) => [id, 2]));
+    const layout = rank2(counts);
+    for (const [channel, room, kind] of RANK2_CHANNELS) {
+      expect(layout.rooms.map((r) => r.id)).toContain(room);
+      const units = ofChannel(layout, channel);
+      expect(units, channel).toHaveLength(2);
+      expect(units.every((o) => o.kind === kind && o.room === room && !o.burnable)).toBe(true);
+    }
+    // Fahrbereitschaft und Behörden-Expo liegen im Freien, ohne Wände.
+    const outdoor = layout.rooms.filter((r) => r.outdoor).map((r) => r.kind);
+    expect(outdoor.sort()).toEqual(['messegelaende', 'parkplatz']);
+    expect(layout.rooms.filter((r) => r.outdoor).every((r) => !r.outerWallX && !r.outerWallY)).toBe(
+      true,
+    );
+  });
+
+  it('zeigt über der Sichtgrenze der Rang-2-Räume einen Überhang', () => {
+    const layout = rank2({
+      broschuere: CAPACITY.pallets + 7,
+      dienstwagen: CAPACITY.limos + 2,
+      messestand: CAPACITY.booths,
+    });
+    const over = Object.fromEntries(layout.overflow.map((o) => [o.channel, o]));
+    expect(over.broschuere).toMatchObject({ count: 7, room: 'broschuerenlager-0' });
+    expect(over.dienstwagen).toMatchObject({ count: 2, room: 'parkplatz-0' });
+    expect(over.messestand).toBeUndefined();
+    expect(ofChannel(layout, 'broschuere')).toHaveLength(CAPACITY.pallets);
+  });
+
+  it('legt auch voll ausgebaut alles überschneidungsfrei ab und füllt den Grundriss lückenlos', () => {
+    const big = Object.fromEntries(CHANNEL_IDS.map((id) => [id, 1000])) as OwnedCounts;
+    const layout = computeLayout(big, { rank: 2, units: sg(4) });
+    const rooms = new Map(layout.rooms.map((r) => [r.id, r]));
+    const occupied = new Set<string>();
+    for (const o of layout.objects) {
+      const room = rooms.get(o.room)!;
+      expect(o.x).toBeGreaterThanOrEqual(room.x);
+      expect(o.y).toBeGreaterThanOrEqual(room.y);
+      expect(o.x + o.w).toBeLessThanOrEqual(room.x + ROOM_SIZE);
+      expect(o.y + o.d).toBeLessThanOrEqual(room.y + ROOM_SIZE);
+      for (let x = o.x; x < o.x + o.w; x++) {
+        for (let y = o.y; y < o.y + o.d; y++) {
+          const key = `${x},${y}`;
+          expect(occupied.has(key), `${o.id} auf ${key}`).toBe(false);
+          occupied.add(key);
+        }
+      }
+    }
+    expect(new Set(layout.objects.map((o) => o.id)).size).toBe(layout.objects.length);
+    // Voll ausgebaut bleibt kein Leerstand, jeder Rasterplatz ist genau einmal vergeben.
+    expect(layout.vacant).toEqual([]);
+    const positions = layout.rooms.map((r) => `${r.gx},${r.gy}`);
+    expect(new Set(positions).size).toBe(positions.length);
+    expect(positions).toHaveLength(25 + 2);
+  });
+
+  it('verschiebt auch in Rang 2 beim Kauf nichts Bestehendes', () => {
+    const rand = lcg(7);
+    for (let run = 0; run < 200; run++) {
+      const base: Partial<Record<ChannelId, number>> = {};
+      for (const id of CHANNEL_IDS) base[id] = Math.floor(rand() * rand() * 40);
+      const units = sg(Math.floor(rand() * 5), rand() < 0.5);
+      const before = rank2(base, units);
+      const id = CHANNEL_IDS[Math.floor(rand() * CHANNEL_IDS.length)]!;
+      const after = rank2({ ...base, [id]: (base[id] ?? 0) + 1 }, units);
+
+      const afterObjects = new Map(after.objects.map((o) => [o.id, o]));
+      for (const o of before.objects) expect(afterObjects.get(o.id)).toEqual(o);
+      const afterRooms = new Map(after.rooms.map((r) => [r.id, r]));
+      for (const r of before.rooms) expect(afterRooms.get(r.id)).toEqual(r);
+      // Ein neuer Raum ersetzt genau einen Leerstand.
+      expect(after.rooms.length + after.vacant.length).toBe(
+        before.rooms.length + before.vacant.length,
+      );
+    }
+  });
+
+  it('zoomt heraus: Der Grundriss ist größer als in Rang 1 und hängt nicht von Käufen ab', () => {
+    const fullRank1 = layoutScreenBounds(
+      computeLayout(owned(Object.fromEntries(channelsForRank(1).map((id) => [id, 50])))),
+    );
+    const empty = layoutScreenBounds(rank2());
+    const full = layoutScreenBounds(
+      computeLayout(Object.fromEntries(CHANNEL_IDS.map((id) => [id, 50])) as OwnedCounts, {
+        rank: 2,
+        units: sg(4),
+      }),
+    );
+    expect(empty).toEqual(full);
+    expect(empty.width).toBeGreaterThan(fullRank1.width);
+    expect(empty.height).toBeGreaterThan(fullRank1.height);
+    // Das Außengelände ragt nicht über das Haus hinaus: So passt alles bei Zoom ½ in die Szene.
+    const house = layoutScreenBounds({ ...rank2(), grounds: [], plaza: rank2().building });
+    expect(empty).toEqual(house);
   });
 });

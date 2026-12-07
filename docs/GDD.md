@@ -745,6 +745,13 @@ Die Mappe hat die Reiter Lebenslauf, Vermerke, Orden und Rekorde (Beurteilungen 
     (Fachtagung), Serverraum mit blinkenden Racks (Lizenzen).
   - **Stabil:** Jede Einheit hat einen festen Platz, der nur von ihrer Nummer abhängt. Ein Kauf fügt Objekte hinzu,
     verschiebt aber nie bestehende. Über der Sichtgrenze eines Raumtyps zeigt ein Schild den Rest („+37 Öfen“).
+  - **Ab Rang 2 (Referatsflur):** Der ganze Grundriss des Referats steht sofort (5 × 5 Räume plus Außengelände),
+    noch nicht Gebautes ist Leerstand mit Umzugskartons. Vor dem Rang-1-Block verläuft der Referatsflur mit Läufer,
+    daran die Büros der Sachgebiete (Türschild = Kürzel, z. B. „SG Z 4.1“; unbesetzt: leere Schreibtische,
+    Absperrband und Aushang „Wiederbesetzungssperre“) und die Teeküche. Rechts liegen die Rang-2-Kanäle:
+    Moderationsraum (Flipcharts mit Moderationskoffer, Stuhlkreis), Workshopraum (Pinnwände voller Post-its),
+    Broschürenlager (Paletten, Altpapiercontainer), Filmstudio (Kamera, Drohnen, Greenscreen), im Freien
+    die Behörden-Expo (Messestände mit Glücksrad) und die Fahrbereitschaft (Limousinen), dazu der Vorplatz.
 - **Zustände sind sichtbar:**
   - Effizienz-Unfall: Die Objekte des betroffenen Kanals werden grau, Öfen und Papierkörbe erlöschen.
   - Dezemberfieber und Mittelabfluss-Rausch: größere Flammen, doppelt so viel Rauch.
@@ -752,7 +759,10 @@ Die Mappe hat die Reiter Lebenslauf, Vermerke, Orden und Rekorde (Beurteilungen 
     mehreren Fotografen (Blitzlicht), im U-Ausschuss zusätzlich eine TV-Kamera.
   - Noch offen: Im Dezemberfieber rennen alle, bei Haushaltssperre spielen alle Solitär.
 - **Interaktion:** Klick auf jeden Ofen oder Papierkorb verbrennt einen Schein, über dem Objekt steigt „−10 €“ auf.
-  Später: Klick auf andere Objekte öffnet die Detailinfo des Kanals.
+  Klick auf ein anderes Kanal-Objekt (und auf Ofen oder Papierkorb zusätzlich) wählt den Kanal aus: Ein Pfeil
+  zeigt auf das Objekt, die Zeile in der Kanal-Liste wird markiert und ins Bild geholt (mobil wechselt der Reiter
+  zu „Kanäle“, außer beim Verbrennen am Ofen). Die Auswahl erlischt nach vier Sekunden oder beim Klick woanders. Schreibtische der Sachgebiete
+  öffnen das Organigramm. Später: Detailinfo des Kanals.
 - **Kamera:** Ziehen verschiebt, Mausrad oder Pinch zoomt in ganzzahligen Stufen (×1 bis ×6; nur sehr große Gebäude
   zusätzlich ×½). Die Kamera passt sich automatisch an das Gebäude an, solange man sie nicht selbst bewegt hat;
   ein Doppelklick auf eine freie Stelle passt sie wieder ein. `pixelArt` und `roundPixels` sind aktiv.

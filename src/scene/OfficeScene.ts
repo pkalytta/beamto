@@ -4,6 +4,7 @@ import { isDecember } from '../core/calendar';
 import { isRushActive, scandalLevel, type ScandalLevel } from '../core/economy';
 import { formatMoney } from '../core/format';
 import type { GameController } from '../game';
+import { mobileTab } from '../ui/MobileNav';
 import { isoDepth, isoToScreen } from './iso';
 import {
   computeLayout,
@@ -13,6 +14,7 @@ import {
 } from './layout';
 import {
   artFrames,
+  artHeight,
   artKey,
   artOrigin,
   bakeBuilding,
@@ -34,6 +36,10 @@ const FIT_BOTTOM_RESERVE = 110;
 const MAX_FLOATERS = 24;
 const STATIC_DEPTH = -1_000_000;
 const OVERLAY_DEPTH = 1_000_000;
+/** Pause zwischen zwei Zoomstufen, wenn die Kamera nach einer Beförderung herauszoomt. */
+const RANK_ZOOM_STEP_MS = 260;
+/** Mobil (unter `lg`) liegt die Kanal-Liste in einem eigenen Reiter. */
+const MOBILE_QUERY = '(width < 64rem)';
 
 interface ObjectView {
   readonly obj: PlacedObject;
@@ -59,14 +65,23 @@ interface Visuals {
  */
 export class OfficeScene extends Phaser.Scene {
   private layoutData: BuildingLayout | null = null;
-  private ownedKey = '';
+  private layoutKey = '';
   private roomsKey = '';
   private staticImage: Phaser.GameObjects.Image | null = null;
   private staticFlip = 0;
   private readonly views = new Map<string, ObjectView>();
   private readonly roomLabels = new Map<string, Phaser.GameObjects.Text>();
   private readonly overflowLabels = new Map<string, Phaser.GameObjects.Text>();
+  private readonly noticeLabels = new Map<string, Phaser.GameObjects.Text>();
   private plazaSign: Phaser.GameObjects.Text | null = null;
+  private plazaPlate: Phaser.GameObjects.Text | null = null;
+  /** Zoom, für den die Beschriftungen zuletzt skaliert wurden. */
+  private labelZoom = 0;
+  // Auswahl: Pfeil über dem angeklickten Objekt
+  private marker: Phaser.GameObjects.Image | null = null;
+  private markerTween: Phaser.Tweens.Tween | null = null;
+  private markerChannel: ChannelId | null = null;
+  private zoomTimers: Phaser.Time.TimerEvent[] = [];
   private press: Phaser.GameObjects.GameObject[] = [];
   private flashes: Phaser.GameObjects.Image[] = [];
   private flashIn = 0;
@@ -121,22 +136,36 @@ export class OfficeScene extends Phaser.Scene {
     this.syncVisuals(false);
     this.updateSmoke(delta);
     this.updateFlashes(delta);
+    this.syncSelection();
+    this.syncLabelScale(false);
   }
 
   /* ------------------------------------------------------------ Layout */
 
   private syncLayout(force: boolean): void {
-    const { owned } = this.game_.state;
-    const key = CHANNEL_IDS.map((id) => owned[id]).join(',');
-    if (!force && key === this.ownedKey) return;
-    this.ownedKey = key;
-    this.applyLayout(computeLayout(owned));
+    const { owned, rank, org } = this.game_.state;
+    const units = org.units.map((u) => ({ code: u.code, staffed: u.staffed }));
+    const key = [
+      rank,
+      CHANNEL_IDS.map((id) => owned[id]).join(','),
+      units.map((u) => `${u.code}:${u.staffed ? 1 : 0}`).join(','),
+    ].join('|');
+    if (!force && key === this.layoutKey) return;
+    this.layoutKey = key;
+    // Beförderung: Die Kamera zoomt heraus, auch wenn man sie vorher selbst bewegt hat.
+    const promoted = this.layoutData !== null && this.layoutData.rank !== rank;
+    if (promoted) this.userCamera = false;
+    this.applyLayout(computeLayout(owned, { rank, units }), promoted);
   }
 
-  private applyLayout(layout: BuildingLayout): void {
+  private applyLayout(layout: BuildingLayout, promoted = false): void {
     this.layoutData = layout;
 
-    const roomsKey = layout.rooms.map((r) => r.id).join(',');
+    const roomsKey = [
+      layout.rank,
+      ...layout.rooms.map((r) => r.id),
+      ...layout.vacant.map((r) => r.id),
+    ].join(',');
     const roomsChanged = roomsKey !== this.roomsKey;
     if (roomsChanged) {
       this.roomsKey = roomsKey;
@@ -157,11 +186,13 @@ export class OfficeScene extends Phaser.Scene {
     }
 
     this.syncOverflow(layout);
+    this.syncNotices(layout);
     if (roomsChanged) {
       this.placePress();
-      if (!this.userCamera) this.fitCamera();
+      if (!this.userCamera) this.fitCamera(promoted);
       else this.clampCamera();
     }
+    this.syncLabelScale(true);
   }
 
   private rebuildStatic(layout: BuildingLayout): void {
@@ -184,7 +215,11 @@ export class OfficeScene extends Phaser.Scene {
       }
     }
     for (const room of layout.rooms) {
-      if (this.roomLabels.has(room.id)) continue;
+      const existing = this.roomLabels.get(room.id);
+      if (existing) {
+        existing.setText(room.sign);
+        continue;
+      }
       const p = signPosition(room);
       const label = this.add
         .text(p.x, p.y, room.sign, {
@@ -196,25 +231,68 @@ export class OfficeScene extends Phaser.Scene {
         })
         .setOrigin(0.5)
         .setResolution(4)
-        .setDepth(isoDepth(room.x, room.y, 5));
+        .setDepth(OVERLAY_DEPTH - 5);
       this.roomLabels.set(room.id, label);
     }
 
-    if (!this.plazaSign) {
+    // Behördenschild auf dem Vorplatz: groß „BAMA“, darunter das ausgeschriebene Schild.
+    if (!this.plazaSign || !this.plazaPlate) {
       this.plazaSign = this.add
-        .text(0, 0, 'BUNDESAMT FÜR\nMITTELABFLUSS', {
+        .text(0, 0, 'BAMA', {
           fontFamily: 'VT323',
-          fontSize: '8px',
+          fontSize: '20px',
           color: '#FFCF3F',
           backgroundColor: '#2B2420',
-          align: 'center',
-          padding: { x: 2, y: 1 },
+          padding: { x: 3, y: 0 },
         })
         .setOrigin(0.5, 1)
         .setResolution(4);
+      this.plazaPlate = this.add
+        .text(0, 0, 'Bundesamt für\nMittelabfluss', {
+          fontFamily: '"Pixelify Sans"',
+          fontSize: '12px',
+          color: '#2B2420',
+          backgroundColor: '#F3EBD8',
+          align: 'center',
+          padding: { x: 2, y: 0 },
+        })
+        .setOrigin(0.5, 0)
+        .setResolution(4);
     }
-    const s = isoToScreen(layout.plaza.x + 0.5, layout.plaza.y + 0.5, 6);
-    this.plazaSign.setPosition(s.x, s.y).setDepth(isoDepth(layout.plaza.x, layout.plaza.y, 5));
+    const { plaza } = layout;
+    const s = isoToScreen(plaza.x + plaza.w - 1.5, plaza.y + 0.8, 14);
+    const depth = isoDepth(plaza.x + plaza.w - 1.5, plaza.y + 0.8, 5);
+    this.plazaSign.setPosition(s.x, s.y).setDepth(depth);
+    this.plazaPlate.setPosition(s.x, s.y).setDepth(depth);
+  }
+
+  /** Alle Beschriftungen in der Welt (Türschilder, Überhang, Aushänge, Behördenschild). */
+  private labels(): Phaser.GameObjects.Text[] {
+    return [
+      ...this.roomLabels.values(),
+      ...this.overflowLabels.values(),
+      ...this.noticeLabels.values(),
+      ...(this.plazaSign ? [this.plazaSign] : []),
+      ...(this.plazaPlate ? [this.plazaPlate] : []),
+    ];
+  }
+
+  /**
+   * Hält die Beschriftungen lesbar: Unter Zoom 1 wachsen sie gegenläufig mit, und die Textur wird in
+   * der Auflösung gerendert, in der sie auf dem Bildschirm erscheint (sonst verschluckt das
+   * Verkleinern einzelne Pixelstriche).
+   */
+  private syncLabelScale(force: boolean): void {
+    const zoom = this.cameras.main.zoom;
+    if (!force && zoom === this.labelZoom) return;
+    this.labelZoom = zoom;
+    const scale = zoom < 1 ? 1 / zoom : 1;
+    const resolution = Math.max(1, Math.round(zoom * scale));
+    for (const label of this.labels()) {
+      if (label.scaleX !== scale) label.setScale(scale);
+      if (label.style.resolution !== resolution) label.setResolution(resolution);
+    }
+    this.marker?.setScale(scale);
   }
 
   private createView(obj: PlacedObject): ObjectView {
@@ -241,21 +319,6 @@ export class OfficeScene extends Phaser.Scene {
       const sp = SMOKE_POINT[obj.kind];
       smoke = { x: pos.x + sp.x, y: pos.y + sp.y };
       burnAnchor = { x: smoke.x, y: smoke.y - 4 };
-      const anchor = burnAnchor;
-      sprite.setInteractive({ useHandCursor: true });
-      sprite.on(
-        Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN,
-        (
-          pointer: Phaser.Input.Pointer,
-          _x: number,
-          _y: number,
-          event: Phaser.Types.Input.EventData,
-        ) => {
-          if (pointer.button !== 0) return;
-          event.stopPropagation();
-          this.game_.clickBurn(anchor);
-        },
-      );
     }
 
     const view: ObjectView = {
@@ -268,7 +331,89 @@ export class OfficeScene extends Phaser.Scene {
       grey: false,
     };
     this.applyViewState(view);
+    this.makeClickable(view);
     return view;
+  }
+
+  /**
+   * Öfen und Papierkörbe verbrennen beim Antippen sofort einen Schein (und wählen ihren Kanal aus).
+   * Alle anderen Kanal-Objekte wählen beim Loslassen ihren Kanal aus, damit man die Kamera auch
+   * auf ihnen ziehen kann. Die Schreibtische der Sachgebiete öffnen das Organigramm.
+   */
+  private makeClickable(view: ObjectView): void {
+    const { obj, sprite } = view;
+    const unitOffice = obj.room.startsWith('sachgebiet-');
+    if (!obj.burnable && obj.channel === null && !unitOffice) return;
+
+    if (obj.burnable) {
+      const anchor = view.burnAnchor;
+      sprite.setInteractive({ useHandCursor: true });
+      sprite.on(
+        Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN,
+        (
+          pointer: Phaser.Input.Pointer,
+          _x: number,
+          _y: number,
+          event: Phaser.Types.Input.EventData,
+        ) => {
+          if (pointer.button !== 0) return;
+          event.stopPropagation();
+          this.game_.clickBurn(anchor);
+          if (obj.channel) this.select(view, false);
+        },
+      );
+      return;
+    }
+
+    sprite.setInteractive({ useHandCursor: true, pixelPerfect: true, alphaTolerance: 1 });
+    sprite.on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, (pointer: Phaser.Input.Pointer) => {
+      if (pointer.button !== 0 || this.drag?.active || this.pinch) return;
+      if (unitOffice) this.game_.openOrgPlan();
+      else this.select(view, true);
+    });
+  }
+
+  /** Kanal eines Objekts auswählen: Pfeil über dem Objekt, Hervorhebung in der Kanal-Liste. */
+  private select(view: ObjectView, switchTab: boolean): void {
+    const channel = view.obj.channel;
+    if (!channel) return;
+    // Mobil zur Kanal-Liste wechseln, aber nicht beim Verbrennen am Ofen (sonst springt der Reiter).
+    if (switchTab && window.matchMedia(MOBILE_QUERY).matches) mobileTab.value = 'kanaele';
+    this.game_.selectChannel(channel);
+    this.showMarker(view);
+  }
+
+  private showMarker(view: ObjectView): void {
+    const { obj } = view;
+    const p = isoToScreen(obj.x + obj.w / 2, obj.y + obj.d / 2, artHeight(obj.kind) + 6);
+    this.marker ??= this.add
+      .image(0, 0, 'marker')
+      .setOrigin(0.5, 1)
+      .setDepth(OVERLAY_DEPTH - 1);
+    this.markerTween?.remove();
+    const zoom = this.cameras.main.zoom;
+    const scale = zoom < 1 ? 1 / zoom : 1;
+    this.marker.setScale(scale).setPosition(Math.round(p.x), Math.round(p.y)).setVisible(true);
+    this.markerTween = this.tweens.add({
+      targets: this.marker,
+      y: Math.round(p.y) - 3 * scale,
+      duration: 500,
+      ease: 'Stepped',
+      easeParams: [3],
+      yoyo: true,
+      repeat: -1,
+    });
+    this.markerChannel = obj.channel;
+  }
+
+  /** Blendet den Pfeil aus, sobald die Auswahl woanders aufgehoben oder geändert wurde. */
+  private syncSelection(): void {
+    if (!this.marker?.visible) return;
+    if (this.game_.selectedChannel.value === this.markerChannel) return;
+    this.markerTween?.remove();
+    this.markerTween = null;
+    this.marker.setVisible(false);
+    this.markerChannel = null;
   }
 
   private syncOverflow(layout: BuildingLayout): void {
@@ -305,6 +450,35 @@ export class OfficeScene extends Phaser.Scene {
         this.overflowLabels.set(id, label);
       }
       label.setText(lines.join('\n'));
+    }
+  }
+
+  /** Aushänge, z. B. „Wiederbesetzungssperre“ an unbesetzten Sachgebieten. */
+  private syncNotices(layout: BuildingLayout): void {
+    const rooms = new Map(layout.rooms.map((r) => [r.id, r]));
+    const wanted = new Map(layout.notices.map((n) => [n.room, n.text]));
+    for (const [id, label] of this.noticeLabels) {
+      if (wanted.get(id) !== label.text) {
+        label.destroy();
+        this.noticeLabels.delete(id);
+      }
+    }
+    for (const [id, text] of wanted) {
+      const room = rooms.get(id);
+      if (!room || this.noticeLabels.has(id)) continue;
+      const p = isoToScreen(room.x + 4, room.y + 3.2, 0);
+      const label = this.add
+        .text(p.x, p.y, text, {
+          fontFamily: 'VT323',
+          fontSize: '8px',
+          color: '#B8322A',
+          backgroundColor: '#F3EBD8',
+          padding: { x: 2, y: 0 },
+        })
+        .setOrigin(0.5)
+        .setResolution(4)
+        .setDepth(OVERLAY_DEPTH - 4);
+      this.noticeLabels.set(id, label);
     }
   }
 
@@ -489,6 +663,8 @@ export class OfficeScene extends Phaser.Scene {
         this.drag = null;
         if (!this.input.pointer1.isDown || !this.input.pointer2.isDown) this.pinch = null;
         if (wasDrag || over.length > 0) return;
+        // Tipp auf eine freie Stelle hebt die Auswahl auf.
+        if (pointer.button === 0) this.game_.selectChannel(null);
         if (pointer.upTime - this.lastBackgroundTap < 350) {
           this.userCamera = false;
           this.fitCamera();
@@ -551,9 +727,14 @@ export class OfficeScene extends Phaser.Scene {
     this.clampCamera();
   }
 
-  /** Größte Zoomstufe, bei der das ganze Gebäude samt Vorplatz sichtbar ist. */
-  private fitCamera(): void {
+  /**
+   * Größte Zoomstufe, bei der das ganze Gebäude samt Vorplatz sichtbar ist. Mit `stepped`
+   * (nach einer Beförderung) zoomt die Kamera Stufe für Stufe heraus.
+   */
+  private fitCamera(stepped = false): void {
     if (!this.layoutData) return;
+    for (const t of this.zoomTimers) t.remove();
+    this.zoomTimers = [];
     const b = layoutScreenBounds(this.layoutData);
     const cam = this.cameras.main;
     const { width, height } = this.scale.gameSize;
@@ -561,12 +742,23 @@ export class OfficeScene extends Phaser.Scene {
     const reserve = height > 3 * FIT_BOTTOM_RESERVE ? FIT_BOTTOM_RESERVE : 0;
     const fit = Math.min(width / b.width, (height - reserve) / b.height);
     const zoom = [...ZOOMS].reverse().find((z) => z <= fit) ?? ZOOMS[0];
-    cam.setZoom(zoom);
-    cam.centerOn(
-      Math.round(b.x + b.width / 2),
-      Math.round(b.y + b.height / 2 + reserve / 2 / zoom),
-    );
-    cam.setScroll(Math.round(cam.scrollX), Math.round(cam.scrollY));
+    const apply = (z: number): void => {
+      cam.setZoom(z);
+      cam.centerOn(Math.round(b.x + b.width / 2), Math.round(b.y + b.height / 2 + reserve / 2 / z));
+      cam.setScroll(Math.round(cam.scrollX), Math.round(cam.scrollY));
+    };
+    const steps = stepped ? ZOOMS.filter((z) => z > zoom && z < cam.zoom).reverse() : [];
+    steps.forEach((z, i) => {
+      this.zoomTimers.push(this.time.delayedCall(i * RANK_ZOOM_STEP_MS, () => apply(z)));
+    });
+    if (steps.length === 0) apply(zoom);
+    else {
+      this.zoomTimers.push(
+        this.time.delayedCall(steps.length * RANK_ZOOM_STEP_MS, () => {
+          if (!this.userCamera) apply(zoom);
+        }),
+      );
+    }
   }
 
   /** Hält die Bildmitte innerhalb des Gebäudes. */
