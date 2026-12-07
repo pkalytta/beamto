@@ -437,3 +437,26 @@ export const OWN_UNIT = {
     leadRate: 400,
   },
 } as const;
+
+/**
+ * Langnamen der Sachbearbeitungs-Büros (Z 5, Z 6 …), damit nicht jedes Büro gleich heißt. Auswahl nach
+ * Raumnummer und Spielstand (src/scene/nameTexts.ts).
+ */
+export const OFFICE_TITLES = [
+  'Vorgangserzeugung und Vorgangsverwahrung',
+  'Eingang, Ausgang, Zwischengang',
+  'Wiedervorlage und Wiederwiedervorlage',
+  'Aktenbildung und Aktenverdichtung',
+  'Sachbearbeitung (allgemein), Sachbearbeitung (besonders)',
+  'Bearbeitung unbearbeiteter Bearbeitungen',
+  'Vorgänge in Vorbereitung',
+  'Mitzeichnung, Gegenzeichnung, Abzeichnung',
+  'Laufmappen-Logistik',
+  'Posteingang (geöffnet), Postausgang (geschlossen)',
+  'Fristennotierung und Fristennotierungsfristen',
+  'Akten ohne Aktenzeichen',
+  'Vermerke zu Vermerken',
+  'Stempelwesen, Abteilung Eingangsstempel',
+  'Ablage A bis K',
+  'Ablage L bis Z (vorläufig unbesetzt)',
+] as const;

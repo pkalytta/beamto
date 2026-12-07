@@ -17,6 +17,7 @@ import {
   OWN_UNIT,
   REFERAT_LEADS,
   RESPONSIBILITIES,
+  OFFICE_TITLES,
   ROOM_TITLES,
   WORKING_GROUP_NAMES,
 } from '../src/content/org';
@@ -164,6 +165,7 @@ describe('Pools sind in der Pixelschrift setzbar', () => {
       ...Object.values(SAYINGS).flat(),
       ...Object.values(FIGURE_FUNCTIONS),
       ...Object.values(ROOM_TITLES),
+      ...OFFICE_TITLES,
       ...GENERAL_NAMES.referat,
       ...GENERAL_NAMES.sachgebiet,
       ...Object.values(RESPONSIBILITIES).flatMap((r) => [
@@ -375,6 +377,17 @@ describe('Szene: Türschilder und Namensschilder', () => {
     expect(t).toEqual({ title: unitLongName(s, unit), person: unit.lead });
     expect(unsetzbar(doorLabelText(t!))).toEqual([]);
     expect(doorTitle({ kind: 'leerstand', sign: '' }, ctx)).toBeNull();
+  });
+
+  it('Sachbearbeitungs-Büros heißen verschieden', () => {
+    const ctx = nameContext(createInitialState(3));
+    const titles = ['Z 5', 'Z 6', 'Z 7', 'Z 8'].map(
+      (sign) => doorTitle({ kind: 'buero', sign }, ctx)?.title,
+    );
+    expect(new Set(titles).size).toBe(4);
+    const t = doorTitle({ kind: 'buero', sign: 'Z 5' }, ctx);
+    expect(t?.person).toBeTruthy();
+    expect(unsetzbar(doorLabelText(t!))).toEqual([]);
   });
 
   it('Dienstzimmer zeigt die Spielfigur', () => {
