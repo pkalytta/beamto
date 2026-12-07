@@ -1049,6 +1049,20 @@ Bildschirmfotos: `docs/screenshots/mobile-*.png` (iPhone 13 und Pixel 7).
     Bereich bei jeder Zoomstufe, damit kein leerer dunkler Rand bleibt.
   - Statisch vorgerendert (wie das Gebäude), nur wenige Animationen (vorbeifahrendes Auto, Blätter, Tauben).
   - Jahreszeiten über den Kalender: Laub im Herbst, Schnee und Lichterkette im Dezember.
+- [ ] **Lustigere Abteilungsnamen:** Die Organisationseinheiten heißen bisher meist nüchtern nach Kürzel („Ref. 21“,
+  „SG Z 4.1“, „Z 4“, „AL 2“, „K 31“) oder nach Zuständigkeit („Büro & Beschaffung“). Gewünscht sind sprechende
+  Satire-Namen im Ton echter Geschäftsverteilungspläne:
+  - **Referate und Sachgebiete** mit Kürzel *und* Langname, z. B. „Ref. 21 – Grundsatzfragen der Grundsätzlichkeit“,
+    „SG 22.3 – Vorgangsbegleitende Vorgangsbegleitung“, „Ref. Z 4 – Fristen, Fristverlängerung und Fristversäumnis“.
+  - **Zuständigkeiten** (`RESPONSIBILITIES` in `src/content/org.ts`, `unitName`) ausbauen: je Zuständigkeit mehrere
+    Namensvarianten, damit doppelte Zuständigkeiten unterschiedlich heißen.
+  - **Abteilungen ab Rang 3/4:** „Abteilung 2 – Mittelabfluss, Mittelrückfluss und Mittelverbleib“; die Kürzel der
+    Szene (K 31, AL 2, VZ, TK, AG) bekommen Langnamen auf Türschildern beim Antippen oder Heranzoomen.
+  - **Arbeitsgruppen** (`WORKING_GROUP_NAMES`) und Projektgruppen erweitern („AG Arbeitsgruppenkoordinierung“,
+    „Interministerielle Lenkungsgruppe Lenkung“).
+  - Namen deterministisch aus Seed und Reihenfolge, in Organigramm, Szene, Umlaufschreiben und Schlagzeilen
+    einheitlich. Abgleich mit dem TODO zu Figurennamen (Referatsleitungen) oben. Keine Namen realer Ministerien oder
+    Behörden-Referate.
 - [x] **Beratungsfirmen und Berater:innen einstellen:** externe Beratung als eigene Spielmechanik, nicht nur als Kanal.
   Man beauftragt erfundene Beratungshäuser (z. B. *McKonsult & Partner*, siehe 4.2, oder weitere Fantasiefirmen wie
   „Synergon Strategy Group“, „Dr. Folie & Partner“, „Kosten-Kreativ KG“). Wunsch der Spielleitung war eine Anspielung
