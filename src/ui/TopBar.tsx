@@ -33,12 +33,13 @@ export function TopBar({
   const orders = orderCount(s);
 
   return (
-    <header class="bevel flex flex-wrap items-center gap-2 px-3 py-2 max-[1439px]:gap-1.5 max-[1439px]:px-2">
-      <div class="flex items-center gap-2">
-        <div class="border-2 border-pc-dark bg-pc-title p-1">
+    <header class="bevel flex flex-nowrap items-center gap-2 px-3 py-2 whitespace-nowrap [&>*:not(:first-child)]:shrink-0 max-[1439px]:gap-1.5 max-[1439px]:px-2">
+      {/* Linker Block darf schrumpfen (Name wird abgeschnitten), damit die Kopfzeile nie umbricht. */}
+      <div class="flex min-w-0 items-center gap-2">
+        <div class="shrink-0 border-2 border-pc-dark bg-pc-title p-1">
           <CoatOfArms class="h-8 w-8" />
         </div>
-        <div>
+        <div class="min-w-0">
           <div class="flex items-center gap-2">
             <span class="font-display text-base max-[1439px]:hidden">
               Bundesamt für Mittelabfluss
@@ -57,10 +58,10 @@ export function TopBar({
             </span>
             <SeilschaftenChip game={game} />
           </div>
-          <div class="flex items-center gap-2 font-pc text-base leading-5">
+          <div class="flex min-w-0 items-center gap-2 font-pc text-base leading-5">
             {/* Name und Amtsbezeichnung: schmal nur der Name, abgeschnitten, damit die Kopfzeile einzeilig bleibt. */}
             <span
-              class="max-w-36 truncate min-[1440px]:max-w-72 min-[1900px]:max-w-[28rem]"
+              class="max-w-36 min-w-0 truncate min-[1440px]:max-w-72 min-[1900px]:max-w-[28rem]"
               title={`${playerFullName(s)}, ${playerRankTitle(s)} · ${def.area} · Dienstsitz Bonn`}
               data-testid="topbar-name"
             >
@@ -208,7 +209,7 @@ function AppraisalChip({ game }: { game: GameController }) {
   return (
     <button
       type="button"
-      class="flex items-center gap-1 border border-pc-dark bg-paper px-1 text-ink hover:bg-folder-beige"
+      class="flex shrink-0 items-center gap-1 border border-pc-dark bg-paper px-1 text-ink hover:bg-folder-beige"
       onClick={() => {
         akteTab.value = 'beurteilungen';
         game.openPersonalakte();
