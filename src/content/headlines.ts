@@ -7,7 +7,8 @@
  *
  * Platzhalter in geschweiften Klammern füllt der Generator (src/core/headlines.ts):
  * - immer verfügbar (GLOBAL_PLACEHOLDERS): {monat} {jahr} {quote} {ort} {sprecher} {zitat}
- *   {abfluss} {budget} {kasse} {vorgaenge} {tage} {zahl}
+ *   {abfluss} {budget} {kasse} {vorgaenge} {tage} {zahl} {spieler}
+ *   ({spieler} = Amtsbezeichnung und Name der Spielfigur, z. B. „Referatsleiterin Fristlos“)
  * - nur bei passendem Auslöser (TRIGGER_PARAMS): {kanal} {anzahl} {betrag} {n} {projekt} {firma}
  */
 import {
@@ -20,6 +21,7 @@ import {
   CONSULTING_TRIGGER_PARAMS,
   CONSULTING_TRIGGERS,
 } from './consultingHeadlines';
+import { ensembleFull, ensembleShort } from './names';
 
 /** Skandal-Stufe: 0 = ruhig, 1 = Lokalpresse, 2 = Hauptstadtpresse, 3 = Untersuchungsausschuss. */
 export type HeadlineLevel = 0 | 1 | 2 | 3;
@@ -92,6 +94,7 @@ export const GLOBAL_PLACEHOLDERS = [
   'vorgaenge',
   'tage',
   'zahl',
+  'spieler',
 ] as const;
 
 /** Platzhalter, die nur der jeweilige Auslöser mitliefert. */
@@ -189,17 +192,17 @@ export const PLACES = [
 ] as const;
 
 /** Erfundene Sprecher:innen und Fachleute, jeweils mit Rolle. Taugen auch am Satzanfang. */
-export const SPEAKERS = [
-  'Pressesprecher Jens Glattzunge',
-  'Amtsleiterin Dr. Hiltrud Sparbier',
-  'Haushaltsreferentin Kerstin Kassenwart',
-  'Personalratschef Uwe Einspruch',
+export const SPEAKERS: readonly string[] = [
+  ensembleFull('glattzunge'),
+  ensembleFull('sparbier'),
+  ensembleFull('kassenwart'),
+  ensembleFull('einspruch'),
   'Ministeriumssprecher Torsten Taktung',
   'Ministerialdirigentin a. D. Roswitha Randvermerk',
   'Haushaltsexperte Prof. Detlef Deckungsvermerk',
   'Verwaltungsforscherin Dr. Bettina Bindungsermächtigung',
   'Vereinssprecher Horst Groschen (Gesellschaft für ordentliche Mittelverwendung e. V.)',
-] as const;
+];
 
 export interface EnsembleQuote {
   /** Rolle und Name, wie sie vor dem Zitat stehen. */
@@ -208,11 +211,12 @@ export interface EnsembleQuote {
   readonly levels: readonly HeadlineLevel[];
 }
 
-const GLATTZUNGE = 'Pressesprecher Glattzunge';
-const SPARBIER = 'Amtsleiterin Dr. Sparbier';
-const KASSENWART = 'Haushaltsreferentin Kassenwart';
-const EINSPRUCH = 'Personalratschef Einspruch';
-const KOWALSKI = 'Hausmeister Kowalski';
+// Namen und Rollen kommen aus dem Ensemble (src/content/names.ts), damit sie überall gleich lauten.
+const GLATTZUNGE = ensembleShort('glattzunge');
+const SPARBIER = ensembleShort('sparbier');
+const KASSENWART = ensembleShort('kassenwart');
+const EINSPRUCH = ensembleShort('einspruch');
+const KOWALSKI = ensembleShort('kowalski');
 
 /** Zitate des Ensembles (GDD 1.3). Der Generator setzt sie als {zitat} ein. */
 export const QUOTES: readonly EnsembleQuote[] = [
@@ -276,6 +280,7 @@ export const HEADLINE_TEMPLATES: readonly HeadlineTemplate[] = [
       'Noch {tage} Tage bis zum 31.12.: Haushaltsreferat bleibt „verhalten optimistisch“',
       'Studie: Aktenberg in Dienstzimmer 4.117 wächst schneller als die Wirtschaft',
       'BAMA meldet {vorgaenge} offene Vorgänge und nennt das „solide Auslastung“',
+      '{spieler} zeichnet heute {zahl} Vorgänge ab, gelesen wurde keiner',
     ],
   ),
   ...group(
@@ -351,6 +356,7 @@ export const HEADLINE_TEMPLATES: readonly HeadlineTemplate[] = [
     'Rekord: Erstmals {betrag} durch den Schornstein, Schornsteinfeger beantragt Zulage',
     'BAMA knackt {betrag}. Gedenkplakette wird ausgeschrieben, Vergabe dauert drei Jahre',
     'Rauchzeichen über {ort}: {betrag} Gesamtabfluss erreicht, Festschrift in Auftrag gegeben',
+    '{spieler} lässt insgesamt {betrag} abfließen und spricht von „Grundrauschen“',
   ]),
   ...group('vollzug', 'milestone-quota', ALL, [
     'Vollständig abgeflossen im {monat}: Kerstin Kassenwart weint vor Glück in den Haushaltsplan',
@@ -358,6 +364,7 @@ export const HEADLINE_TEMPLATES: readonly HeadlineTemplate[] = [
     'Quote {quote}: BAMA erreicht Planziel, Ministerium prüft Beförderungen und Feuerlöscher',
     'Mittel komplett weg! {sprecher}: „Ein Erfolg für die Verlässlichkeit staatlichen Handelns“',
     'Kasse leer schon im {monat}: Haushälter sprechen von „vorbildlicher Bewirtschaftung“',
+    'Vollzug gemeldet: {spieler} hat den Ansatz {jahr} im {monat} restlos verausgabt',
   ]),
 
   // Käufe
@@ -370,6 +377,7 @@ export const HEADLINE_TEMPLATES: readonly HeadlineTemplate[] = [
     'Eingeführt: {kanal}. {zitat}',
     'Haushaltsreferat jubelt: {kanal} bindet ab sofort Mittel, „nachhaltig und verlässlich“',
     'Erstbeschaffung {kanal}: Angebot von McKonsult & Partner passt zufällig auf den Cent',
+    '{spieler} führt {kanal} ein: „Darauf haben die Bürgerinnen und Bürger lange gewartet“',
   ]),
   ...group('stueckzahl', 'purchase-count', ALL, [
     '{kanal}: {anzahl} Exemplare angeschafft, Nutzung unklar',
@@ -393,7 +401,8 @@ export const HEADLINE_TEMPLATES: readonly HeadlineTemplate[] = [
   ]),
   ...group('abteilung-ernennung', 'promotion-rank3', ALL, [
     'Neue Abteilungsleitung im BAMA übernimmt ganze Etage, erste Amtshandlung: Türschilder bestellen',
-    'Abteilung 2 „Steuerung und Strategie“ unter neuer Leitung, Strategie folgt nach Steuerung',
+    'Abteilung 2 „Mittelabfluss, Mittelrückfluss und Mittelverbleib“ unter neuer Leitung, Verbleib ungeklärt',
+    '{spieler} übernimmt Abteilung 2 und lässt als Erstes alle Türschilder um einen Langnamen verlängern',
     'Personalie: Referat Z 4 bekommt eine Abteilung über sich und nennt das Aufstieg',
     'Etagenwechsel im BAMA: Neue Abteilungsleitung bezieht Eckbüro mit Vorzimmer und Vorzimmer-Vorzimmer',
   ]),
@@ -462,6 +471,7 @@ export const HEADLINE_TEMPLATES: readonly HeadlineTemplate[] = [
     'Rechnungshof vermisst einen Vermerk zu {kanal}. BAMA vermisst den Rechnungshof nicht',
     '{n}. Rüge des Jahres: {sprecher}: „Wir nehmen das sehr ernst und legen es ab“',
     'Rechnungshof rügt {kanal}, BAMA lässt Rüge Nr. {n} rahmen und im Foyer aufhängen',
+    'Rüge Nr. {n} zu {kanal}: {spieler} nimmt sie „zur Kenntnis und zu den Akten“',
   ]),
 
   // Skandal-Stufen
@@ -474,6 +484,7 @@ export const HEADLINE_TEMPLATES: readonly HeadlineTemplate[] = [
       'Erste Leserbriefe: Bürger fragen, wo ihr Geld bleibt. BAMA: „Im Kreislauf“',
       '{sprecher}: „Wir sind für Kritik offen, bitte schriftlich in dreifacher Ausfertigung“',
       'Lokalblatt aus {ort} widmet dem BAMA die Titelseite, Kleinanzeigen rutschen nach hinten',
+      'Lokalblatt porträtiert {spieler}: „Ein Mensch, der Mittel abfließen lässt“',
     ],
   ),
   ...group(
@@ -486,6 +497,7 @@ export const HEADLINE_TEMPLATES: readonly HeadlineTemplate[] = [
       'Haushaltsausschuss setzt BAMA auf die Tagesordnung, Tagesordnung wird verlängert',
       'Hauptstadtpresse vor Ort: {sprecher} dementiert Vorwürfe, bevor sie erhoben werden',
       'Skandal erreicht Berlin. {zitat}',
+      'Hauptstadtpresse fragt: Wer ist eigentlich {spieler}? Die Personalstelle weiß es auch nicht',
     ],
   ),
   ...group(
@@ -517,6 +529,7 @@ export const HEADLINE_TEMPLATES: readonly HeadlineTemplate[] = [
     'Parlament setzt Untersuchungsausschuss ein, Amtsleitung entdeckt plötzlich Resturlaub',
     '{sprecher}: „Wir begrüßen den Ausschuss und haben ihm einen Raum ohne Fenster reserviert“',
     'Ausschuss fordert alle Akten seit {jahr}, BAMA liefert eine',
+    'U-Ausschuss lädt {spieler} vor, Terminvorschlag aus dem Vorzimmer: „nach Rücksprache“',
   ]),
   ...group('ausschuss-ende', 'inquiry-end', ALL, [
     'U-Ausschuss beendet: Abschlussbericht empfiehlt einen weiteren Ausschuss',
@@ -551,6 +564,7 @@ export const HEADLINE_TEMPLATES: readonly HeadlineTemplate[] = [
     'Kasse leer, Antrag voll: {n}. Sondermittelantrag des Jahres bringt {betrag}',
     '{sprecher}: „Die Sondermittel sind alternativlos, wir haben ja schon alles ausgegeben“',
     'Sondermittel über {betrag}: Kerstin Kassenwart atmet auf und bestellt neue Öfen',
+    '{spieler} beantragt Sondermittel, Begründung in einem Satz: „Das Geld ist ja schon weg“',
   ]),
   ...group('rausch', 'grant-rush', ALL, [
     'Mittelabfluss-Rausch! Alle Kanäle unter Volllast',
@@ -573,18 +587,21 @@ export const HEADLINE_TEMPLATES: readonly HeadlineTemplate[] = [
     'Dezemberfieber: Beschaffung bestellt Laminiergeräte auf Vorrat für die nächsten {zahl} Jahre',
     'Kerstin Kassenwart: „Noch {kasse} in der Kasse. Das ist eine Schande!“',
     'Advent im Amt: Statt Kerzen brennen Haushaltsmittel',
+    '{spieler} ruft das Dezemberfieber aus: „Noch {kasse}, das schaffen wir“',
   ]),
   ...group('abschluss', 'year-end-complete', ALL, [
     'Jahresabschluss {jahr}: {betrag} restlos abgeflossen, nächster Ansatz wächst',
     'Punktlandung: BAMA meldet Quote {quote} und keinen Cent Haushaltsrest',
     'Silvester im Amt: Letzter Geldschein um 23:59 Uhr verbrannt, Feuerwerk aus Restbeständen',
     '{sprecher} lobt „vorbildliche Haushaltsdisziplin“: {betrag} fristgerecht ausgegeben',
+    'Jahresabschluss {jahr}: {spieler} meldet Vollzug, Personalstelle legt die Beurteilung bereit',
   ]),
   ...group('haushaltsrest', 'year-end-rest', ALL, [
     'Schande am 31.12.: BAMA lässt {betrag} Haushaltsrest verfallen',
     'Haushaltsrest von {betrag}: Ministerium lobt Sparsamkeit, Amtsleitung kündigt Konsequenzen an',
     'Quote nur {quote}: Kerstin Kassenwart meldet sich krank',
     'Jahresabschluss {jahr}: {betrag} nicht ausgegeben, Ansatz wird gekürzt. {zitat}',
+    '{spieler} lässt {betrag} verfallen, Personalakte bekommt einen gelben Klebezettel',
   ]),
 
   // Lobby (GDD 6.4). Alle Verbände sind erfunden.

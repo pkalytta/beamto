@@ -2,7 +2,8 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { audio as defaultAudio, type AudioController } from '../audio/AudioController';
 import type { ChannelCategory } from '../content/channels';
-import { ORG, ORG_UNIT_TYPES, RESPONSIBILITIES, type OrgUnitType } from '../content/org';
+import { HOUSE_LEADERSHIP } from '../content/names';
+import { ORG, ORG_UNIT_TYPES, OWN_UNIT, RESPONSIBILITIES, type OrgUnitType } from '../content/org';
 import { rankDef } from '../content/ranks';
 import { formatChange, formatMoney, formatPercent, formatRate } from '../core/format';
 import type { GameController } from '../game';
@@ -29,24 +30,24 @@ import {
 const UPPER: readonly { unit: string; lead: string; note: string }[] = [
   {
     unit: 'Präsidium',
-    lead: 'Präsidentin Prof. Dr. Ottilie Siegelbrecht',
+    lead: HOUSE_LEADERSHIP.praesidium,
     note: 'Termine ab dem übernächsten Haushaltsjahr',
   },
   {
     unit: 'Vizepräsidium',
-    lead: 'Vizepräsident Dr. Eberhard Umlauf-Wittkopp',
+    lead: HOUSE_LEADERSHIP.vizepraesidium,
     note: 'zeichnet mit, liest nicht',
   },
   {
-    unit: 'Abteilung 2 „Steuerung und Strategie“',
-    lead: 'Abteilungsleiterin Hannelore Tackert',
-    note: 'steuert strategisch, strategisch gesteuert',
+    unit: OWN_UNIT[3].name,
+    lead: HOUSE_LEADERSHIP.abteilung,
+    note: 'fließt ab, fließt zurück, verbleibt',
   },
 ];
 
 /** In Rang 1 gehört nicht einmal das Referat einem selbst. */
 const RANK1_REFERAT = {
-  unit: 'Referat Z 4 „Grundsatzfragen des Mittelabflusses“',
+  unit: OWN_UNIT[2].name,
   lead: 'Referatsleitung: N. N. (kommissarisch)',
   note: 'Stelle seit 2019 im Umlaufverfahren',
 };
@@ -166,7 +167,7 @@ function OrgPlanWindow({ game, audio }: { game: GameController; audio: AudioCont
               )}
             </>
           ) : (
-            <OnlyYou />
+            <OnlyYou m={m} />
           )}
         </div>
 
@@ -255,7 +256,7 @@ function OwnNode({ m }: { m: OrgPlanModel }) {
       <div class="flex flex-col gap-1 px-2 py-2 lg:grid lg:grid-cols-2 lg:gap-x-6">
         <p class="text-xl leading-5 lg:col-span-2">{m.ownName}</p>
         <p>
-          Leitung: Sie ({m.rankTitle}, {m.grade})
+          Leitung: Sie, {m.playerName} ({m.playerTitle}, {m.grade})
         </p>
         <p class="flex justify-between gap-2">
           <span>Leitungsaufwand</span>
@@ -418,6 +419,13 @@ function UnitBox({
         {group && <span class="shrink-0 text-base leading-4 text-stamp-red">bis 31.12.</span>}
       </header>
       <div class={`flex flex-col gap-1 ${compact ? 'px-2 py-1' : 'p-2'}`}>
+        <p
+          class={`text-base leading-4 text-ink-blue italic ${detail ? '' : 'truncate'}`}
+          title={unit.longName}
+          data-testid="unit-longname"
+        >
+          {unit.longName}
+        </p>
         <p class="truncate" title={unit.lead}>
           Leitung: {unit.lead}
         </p>
@@ -682,14 +690,14 @@ function Groups({
 
 // --- Rang 1 und Summen ------------------------------------------------------
 
-function OnlyYou() {
+function OnlyYou({ m }: { m: OrgPlanModel }) {
   const def = rankDef(1);
   return (
     <div class="w-full border-2 border-ink bg-paper text-ink shadow-hard lg:mx-auto lg:max-w-xl">
       <OwnLabel />
       <div class="flex flex-col gap-2 p-3">
         <p class="text-xl leading-5">
-          {def.title} · {def.grade} · {def.areaShort}
+          {m.playerName}, {m.playerTitle} · {def.grade} · {def.areaShort}
         </p>
         <p class="font-display text-[24px] leading-7">Es gibt nur dich.</p>
         <p>

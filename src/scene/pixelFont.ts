@@ -182,5 +182,22 @@ export function layoutPixelText(
   return { width, height, pixels };
 }
 
+/**
+ * Macht einen Text (z. B. einen selbst gewählten Namen) setzbar: Akzente fallen weg (é → e), Zeichen ohne
+ * Glyphe werden „?“. Zeilenumbrüche bleiben.
+ */
+export function toPixelSafe(text: string): string {
+  let out = '';
+  for (const ch of text) {
+    if (ch === '\n' || G[ch]) {
+      out += ch;
+      continue;
+    }
+    const base = ch.normalize('NFD').replace(/\p{M}/gu, '');
+    out += base !== '' && [...base].every((c) => G[c]) ? base : '?';
+  }
+  return out;
+}
+
 /** Alle Zeichen, die die Schrift kennt (für Tests). */
 export const PIXEL_FONT_CHARS: readonly string[] = Object.keys(G);

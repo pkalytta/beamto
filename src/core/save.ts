@@ -10,6 +10,7 @@ import { scandalLevel } from './economy';
 import { createOrgState, reorganizeForRank, type OrgState, type OrgUnit } from './org';
 import { sanitizeLobby } from './lobbyState';
 import { sanitizeConsulting } from './consultingState';
+import { sanitizeNames } from './names';
 import { sanitizePolitics } from './politics';
 import { sanitizeProjects } from './projectState';
 import {
@@ -425,6 +426,7 @@ function sanitizeState(raw: RawState): GameState {
     politics: sanitizePolitics(raw.politics, base.politics),
     projects: sanitizeProjects(raw.projects),
     consulting: sanitizeConsulting(raw.consulting, base.consulting, BALANCE.firstYear),
+    names: sanitizeNames(raw.names, base.names),
   };
   state.org = orgState(raw.org, state.rank);
   // Ab Rang 3 hängen Sachgebiete unter Referaten (repariert auch Stände ohne Referat Z 4).

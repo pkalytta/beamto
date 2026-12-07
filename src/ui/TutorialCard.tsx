@@ -1,7 +1,10 @@
 import { useState } from 'preact/hooks';
 import { TUTORIAL_STEP_COUNT, TUTORIAL_STEPS } from '../content/tutorial';
+import { NAME_FORM_LABELS } from '../content/names';
+import { playerFullName, playerRankTitle } from '../core/names';
 import { isTutorialComplete } from '../core/tutorial';
 import type { GameController } from '../game';
+import { PlayerNameForm } from './PlayerNameForm';
 
 /**
  * Einarbeitungs-Mappe (GDD 5.1): Umlaufschreiben mit Abzeichnungsfeldern.
@@ -60,6 +63,8 @@ export function TutorialCard({ game }: { game: GameController }) {
           _
         </button>
       </header>
+
+      {!game.state.names.chosen && <Personalbogen game={game} />}
 
       <ol class="space-y-0.5">
         {TUTORIAL_STEPS.map((step, i) => {
@@ -126,6 +131,64 @@ export function TutorialCard({ game }: { game: GameController }) {
         )}
       </footer>
     </aside>
+  );
+}
+
+/**
+ * Dienstantritt: Die Personalstelle schlägt einen Namen vor. Übernehmen, neu würfeln oder selbst eintragen;
+ * später jederzeit in der Personalakte änderbar.
+ */
+function Personalbogen({ game }: { game: GameController }) {
+  const [editing, setEditing] = useState(false);
+  const s = game.state;
+  return (
+    <section
+      class="mb-2 border-b-2 border-paper-line pb-2"
+      aria-labelledby="personalbogen-title"
+      data-testid="personalbogen"
+    >
+      <p id="personalbogen-title" class="text-sm leading-4">
+        <span class="font-bold">Personalbogen:</span> Wie heißen Sie in Umlaufschreiben, Urkunden
+        und Schlagzeilen?
+      </p>
+      {editing ? (
+        <div class="mt-1">
+          <PlayerNameForm game={game} onCancel={() => setEditing(false)} />
+        </div>
+      ) : (
+        <>
+          <p class="mt-1 text-sm leading-4 text-ink-blue">Vorschlag der Personalstelle:</p>
+          <p class="font-display text-base leading-5">{playerFullName(s)}</p>
+          <p class="text-sm leading-4">
+            {NAME_FORM_LABELS[s.names.player.form]} · {playerRankTitle(s)}
+          </p>
+          <div class="mt-1 flex flex-wrap items-center justify-end gap-2">
+            <button
+              type="button"
+              class="mr-auto text-sm text-ink-blue underline decoration-dotted"
+              onClick={() => setEditing(true)}
+            >
+              Selbst eintragen
+            </button>
+            <button
+              type="button"
+              class="bevel px-2 font-display text-base leading-6 active:translate-x-px active:translate-y-px"
+              onClick={() => game.rerollPlayerName()}
+              title="Neuen Namen aus dem Stellenplan würfeln"
+            >
+              Würfeln
+            </button>
+            <button
+              type="button"
+              class="stamp stamp-green -rotate-1"
+              onClick={() => game.confirmPlayerName()}
+            >
+              <span>Übernehmen</span>
+            </button>
+          </div>
+        </>
+      )}
+    </section>
   );
 }
 

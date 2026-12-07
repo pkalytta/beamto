@@ -140,7 +140,9 @@ export function startNextYear(state: GameState): void {
   if (groups.length > 0) {
     pushNews(
       state,
-      `${groups.length === 1 ? groups[0] : `${groups.length} Arbeitsgruppen`} legt Abschlussbericht vor – Empfehlung: eine Arbeitsgruppe zur Umsetzung`,
+      groups.length === 1
+        ? `„${groups[0]}“ legt Abschlussbericht vor. Empfehlung: eine Arbeitsgruppe zur Umsetzung`
+        : `${groups.length} Arbeitsgruppen legen Abschlussberichte vor („${groups.join('“, „')}“). Empfehlung: je eine Arbeitsgruppe zur Umsetzung`,
     );
   }
   refreshFiller(state);

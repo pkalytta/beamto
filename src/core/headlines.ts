@@ -10,6 +10,7 @@ import {
 import { daysLeft, isDecember, MONTH_NAMES, monthIndex } from './calendar';
 import { quota, scandalLevel, type ScandalLevel } from './economy';
 import { formatMoney, formatNumber, formatPercent } from './format';
+import { playerByline } from './names';
 import { pick, random } from './rng';
 import type { GameState } from './state';
 
@@ -159,6 +160,8 @@ function resolve(
       return formatNumber(daysLeft(state.year, state.elapsedInYear));
     case 'zahl':
       return formatNumber(12 + Math.floor(random(h) * 469));
+    case 'spieler':
+      return playerByline(state);
     case 'kanal':
       return params.kanal === undefined ? undefined : CHANNEL_BY_ID[params.kanal].name;
     case 'anzahl':

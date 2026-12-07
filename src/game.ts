@@ -80,6 +80,14 @@ import {
   type JubileeResult,
 } from './core/politics';
 import { isCampaign } from './core/politicsEffects';
+import {
+  confirmPlayerName,
+  rerollPlayerName,
+  setPlayerName,
+  type PlayerName,
+  type PlayerNameInput,
+} from './core/names';
+import type { NameForm } from './content/names';
 import type { JubileeItemId } from './content/politics';
 
 /** Längster Zeitschritt, der in einem Frame nachsimuliert wird. Längere Pausen behandelt der Dienstschluss. */
@@ -352,6 +360,23 @@ export class GameController {
   /** Erledigte Mappe zu den Akten legen. */
   closeTutorial(): void {
     this.act(() => closeTutorial(this.state));
+  }
+
+  // --- Namen (M12) ------------------------------------------------------------------
+
+  /** Namen der Spielfigur eintragen (Einarbeitung oder Personalakte). false = Vor- oder Nachname fehlt. */
+  setPlayerName(input: PlayerNameInput): boolean {
+    return this.act(() => setPlayerName(this.state, input));
+  }
+
+  /** Neuen Namensvorschlag würfeln (verbraucht keinen Spiel-Zufall). */
+  rerollPlayerName(form?: NameForm): PlayerName {
+    return this.act(() => rerollPlayerName(this.state, form));
+  }
+
+  /** Gewürfelten Namen übernehmen. */
+  confirmPlayerName(): void {
+    this.act(() => confirmPlayerName(this.state));
   }
 
   openPersonalakte(): void {
