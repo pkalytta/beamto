@@ -11,6 +11,7 @@ import { MobileTabBar, mobileTab } from './MobileNav';
 import { MobileTopBar } from './MobileTopBar';
 import { PressPanel } from './PressPanel';
 import { OrderToast } from './OrderToast';
+import { OrgPlan } from './OrgPlan';
 import { Personalakte, PersonalakteContent } from './Personalakte';
 import { SettingsDialog } from './SettingsDialog';
 import { SpecialFundsButton } from './SpecialFundsButton';
@@ -72,6 +73,7 @@ export function App({ game }: { game: GameController }) {
       <WelcomeBackModal game={game} />
       {settingsOpen && <SettingsDialog game={game} onClose={() => setSettingsOpen(false)} />}
       <Personalakte game={game} />
+      <OrgPlan game={game} />
       <OrderToast game={game} />
     </div>
   );
