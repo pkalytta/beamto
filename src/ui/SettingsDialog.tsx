@@ -1,7 +1,16 @@
 import { useEffect, useState } from 'preact/hooks';
+import { audio as defaultAudio, type AudioController } from '../audio/AudioController';
+import { MUSIC_TRACK } from '../audio/music';
 import type { GameController } from '../game';
 
 type Notice = { kind: 'ok' | 'error'; text: string } | null;
+type Tab = 'spielstand' | 'audio' | 'mitwirkende';
+
+const TABS: readonly { id: Tab; label: string }[] = [
+  { id: 'spielstand', label: 'Spielstand' },
+  { id: 'audio', label: 'Audio' },
+  { id: 'mitwirkende', label: 'Mitwirkende' },
+];
 
 function formatTime(ms: number): string {
   return new Date(ms).toLocaleString('de-DE', {
@@ -17,7 +26,16 @@ function formatTime(ms: number): string {
 const BUTTON = 'bevel px-3 py-0.5 font-pc text-xl leading-6 text-ink disabled:text-pc-shadow';
 
 /** Einstellungen und Spielstand als AmtOS-95-Fenster (STITCH.md 4.8). */
-export function SettingsDialog({ game, onClose }: { game: GameController; onClose: () => void }) {
+export function SettingsDialog({
+  game,
+  onClose,
+  audio = defaultAudio,
+}: {
+  game: GameController;
+  onClose: () => void;
+  audio?: AudioController;
+}) {
+  const [tab, setTab] = useState<Tab>('spielstand');
   const [exportCode, setExportCode] = useState('');
   const [importCode, setImportCode] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
@@ -31,6 +49,10 @@ export function SettingsDialog({ game, onClose }: { game: GameController; onClos
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
+
+  // Papierrascheln beim Öffnen, Musik leiser, solange das Fenster offen ist.
+  useEffect(() => audio.openDialog(), [audio]);
+  const muted = audio.settings.value.muted;
 
   const save = (): void => {
     setNotice(
@@ -89,6 +111,16 @@ export function SettingsDialog({ game, onClose }: { game: GameController; onClos
           </h2>
           <button
             type="button"
+            class="bevel h-5 w-6 text-xs leading-3"
+            aria-label={muted ? 'Ton einschalten' : 'Ton ausschalten'}
+            aria-pressed={muted}
+            title={muted ? 'Ton einschalten' : 'Ton ausschalten'}
+            onClick={() => audio.toggleMuted()}
+          >
+            {muted ? '🔇' : '🔊'}
+          </button>
+          <button
+            type="button"
             class="bevel h-5 w-5 font-pc text-base leading-3 text-ink"
             aria-label="Schließen"
             onClick={onClose}
@@ -97,81 +129,98 @@ export function SettingsDialog({ game, onClose }: { game: GameController; onClos
           </button>
         </header>
 
-        <nav class="flex gap-1 px-2 pt-2 font-pc text-xl" aria-label="Reiter">
-          <span class="bevel border-b-0 bg-pc-face px-3">Spielstand</span>
+        <nav class="flex gap-1 px-2 pt-2 font-pc text-xl" role="tablist" aria-label="Reiter">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.id}
+              class={`bevel border-b-0 px-3 ${tab === t.id ? 'bg-pc-face' : 'text-pc-dark'}`}
+              onClick={() => setTab(t.id)}
+            >
+              {t.label}
+            </button>
+          ))}
         </nav>
 
         <div class="flex flex-col gap-3 overflow-y-auto border-t-2 border-pc-highlight p-3 font-pc text-xl leading-6">
-          <fieldset class="bevel-inset p-2">
-            <legend class="px-1">Sicherung</legend>
-            <div class="flex flex-wrap items-center gap-3">
-              <button type="button" class={BUTTON} onClick={save}>
-                Jetzt speichern
-              </button>
-              <span>
-                Letzte Sicherung: {lastSaved === null ? 'noch keine' : formatTime(lastSaved)}
-              </span>
-            </div>
-            <p class="mt-1 text-base leading-5 text-pc-dark">
-              Automatische Sicherung alle 30 Sekunden und beim Verlassen der Seite.
-            </p>
-          </fieldset>
+          {tab === 'audio' && <AudioTab audio={audio} />}
+          {tab === 'mitwirkende' && <CreditsTab audio={audio} />}
+          {tab === 'spielstand' && (
+            <>
+              <fieldset class="bevel-inset p-2">
+                <legend class="px-1">Sicherung</legend>
+                <div class="flex flex-wrap items-center gap-3">
+                  <button type="button" class={BUTTON} onClick={save}>
+                    Jetzt speichern
+                  </button>
+                  <span>
+                    Letzte Sicherung: {lastSaved === null ? 'noch keine' : formatTime(lastSaved)}
+                  </span>
+                </div>
+                <p class="mt-1 text-base leading-5 text-pc-dark">
+                  Automatische Sicherung alle 30 Sekunden und beim Verlassen der Seite.
+                </p>
+              </fieldset>
 
-          <fieldset class="bevel-inset p-2">
-            <legend class="px-1">Export</legend>
-            <button type="button" class={BUTTON} onClick={doExport}>
-              Spielstand exportieren
-            </button>
-            {exportCode && (
-              <textarea
-                class="bevel-inset mt-2 block h-20 w-full resize-none bg-white p-1 font-pc text-base leading-5 break-all"
-                readOnly
-                aria-label="Export-Code"
-                value={exportCode}
-                onFocus={(e) => e.currentTarget.select()}
-              />
-            )}
-          </fieldset>
+              <fieldset class="bevel-inset p-2">
+                <legend class="px-1">Export</legend>
+                <button type="button" class={BUTTON} onClick={doExport}>
+                  Spielstand exportieren
+                </button>
+                {exportCode && (
+                  <textarea
+                    class="bevel-inset mt-2 block h-20 w-full resize-none bg-white p-1 font-pc text-base leading-5 break-all"
+                    readOnly
+                    aria-label="Export-Code"
+                    value={exportCode}
+                    onFocus={(e) => e.currentTarget.select()}
+                  />
+                )}
+              </fieldset>
 
-          <fieldset class="bevel-inset p-2">
-            <legend class="px-1">Import</legend>
-            <textarea
-              class="bevel-inset block h-20 w-full resize-none bg-white p-1 font-pc text-base leading-5 break-all"
-              aria-label="Export-Code einfügen"
-              placeholder="Export-Code hier einfügen …"
-              value={importCode}
-              onInput={(e) => setImportCode(e.currentTarget.value)}
-            />
-            <button
-              type="button"
-              class={`${BUTTON} mt-2`}
-              disabled={importCode.trim() === ''}
-              onClick={doImport}
-            >
-              Spielstand importieren
-            </button>
-          </fieldset>
+              <fieldset class="bevel-inset p-2">
+                <legend class="px-1">Import</legend>
+                <textarea
+                  class="bevel-inset block h-20 w-full resize-none bg-white p-1 font-pc text-base leading-5 break-all"
+                  aria-label="Export-Code einfügen"
+                  placeholder="Export-Code hier einfügen …"
+                  value={importCode}
+                  onInput={(e) => setImportCode(e.currentTarget.value)}
+                />
+                <button
+                  type="button"
+                  class={`${BUTTON} mt-2`}
+                  disabled={importCode.trim() === ''}
+                  onClick={doImport}
+                >
+                  Spielstand importieren
+                </button>
+              </fieldset>
 
-          <fieldset class="border-2 border-stamp-red p-2">
-            <legend class="px-1 text-stamp-red">Behörde auflösen (Spielstand löschen)</legend>
-            <label class="flex items-start gap-2">
-              <input
-                type="checkbox"
-                class="mt-1 h-4 w-4 accent-stamp-red"
-                checked={confirmReset}
-                onChange={(e) => setConfirmReset(e.currentTarget.checked)}
-              />
-              <span>Ich bestätige die Auflösung in dreifacher Ausfertigung.</span>
-            </label>
-            <button
-              type="button"
-              class="stamp stamp-red mt-2 -rotate-1"
-              disabled={!confirmReset}
-              onClick={doReset}
-            >
-              <span>Behörde auflösen</span>
-            </button>
-          </fieldset>
+              <fieldset class="border-2 border-stamp-red p-2">
+                <legend class="px-1 text-stamp-red">Behörde auflösen (Spielstand löschen)</legend>
+                <label class="flex items-start gap-2">
+                  <input
+                    type="checkbox"
+                    class="mt-1 h-4 w-4 accent-stamp-red"
+                    checked={confirmReset}
+                    onChange={(e) => setConfirmReset(e.currentTarget.checked)}
+                  />
+                  <span>Ich bestätige die Auflösung in dreifacher Ausfertigung.</span>
+                </label>
+                <button
+                  type="button"
+                  class="stamp stamp-red mt-2 -rotate-1"
+                  disabled={!confirmReset}
+                  onClick={doReset}
+                >
+                  <span>Behörde auflösen</span>
+                </button>
+              </fieldset>
+            </>
+          )}
 
           {notice && (
             <p
@@ -193,5 +242,115 @@ export function SettingsDialog({ game, onClose }: { game: GameController; onClos
         </footer>
       </section>
     </div>
+  );
+}
+
+function VolumeSlider({
+  label,
+  value,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  disabled: boolean;
+  onChange: (value: number) => void;
+}) {
+  const percent = Math.round(value * 100);
+  return (
+    <label class="flex flex-wrap items-center gap-3">
+      <span class="w-24">{label}</span>
+      <input
+        type="range"
+        min={0}
+        max={100}
+        step={5}
+        class="flex-1 accent-pc-title"
+        value={percent}
+        disabled={disabled}
+        aria-valuetext={`${percent} Prozent`}
+        onInput={(e) => onChange(Number(e.currentTarget.value) / 100)}
+      />
+      <span class="w-14 text-right">{percent} %</span>
+    </label>
+  );
+}
+
+function AudioTab({ audio }: { audio: AudioController }) {
+  const s = audio.settings.value;
+  return (
+    <>
+      <fieldset class="bevel-inset flex flex-col gap-2 p-2">
+        <legend class="px-1">Lautstärke</legend>
+        <VolumeSlider
+          label="Musik"
+          value={s.musicVolume}
+          disabled={s.muted}
+          onChange={(v) => audio.setMusicVolume(v)}
+        />
+        <VolumeSlider
+          label="Effekte"
+          value={s.sfxVolume}
+          disabled={s.muted}
+          onChange={(v) => {
+            audio.setSfxVolume(v);
+            audio.play('stamp');
+          }}
+        />
+        <label class="flex items-center gap-2">
+          <input
+            type="checkbox"
+            class="h-4 w-4"
+            checked={s.muted}
+            onChange={(e) => audio.setMuted(e.currentTarget.checked)}
+          />
+          <span>Ton aus (Ruhe im Amt)</span>
+        </label>
+      </fieldset>
+      <p class="text-base leading-5 text-pc-dark">
+        {audio.unlocked.value
+          ? 'Die Einstellungen gelten für dieses Gerät und gehören nicht zum Spielstand.'
+          : 'Der Ton startet mit der ersten Eingabe (Vorgabe des Browsers).'}
+      </p>
+    </>
+  );
+}
+
+function CreditsTab({ audio }: { audio: AudioController }) {
+  const track = MUSIC_TRACK;
+  return (
+    <>
+      <fieldset class="bevel-inset p-2">
+        <legend class="px-1">Musik</legend>
+        <p>
+          „{track.title}“ von {track.author} (
+          <a class="underline" href={track.sourceUrl} target="_blank" rel="noopener noreferrer">
+            incompetech.com
+          </a>
+          )
+        </p>
+        <p>
+          Lizenz:{' '}
+          <a class="underline" href={track.licenseUrl} target="_blank" rel="noopener noreferrer">
+            Creative Commons: By Attribution 4.0 ({track.license})
+          </a>
+        </p>
+        {audio.musicMode.value === 'procedural' && (
+          <p class="mt-1 text-base leading-5 text-pc-dark">
+            Die Musikdatei liegt diesem Build nicht bei. Bis dahin dudelt eine selbst erzeugte
+            Ersatz-Warteschleife.
+          </p>
+        )}
+      </fieldset>
+      <fieldset class="bevel-inset p-2">
+        <legend class="px-1">Soundeffekte</legend>
+        <p>Selbst erzeugt im Browser (Web Audio, nach dem Vorbild von jsfxr).</p>
+      </fieldset>
+      <fieldset class="bevel-inset p-2">
+        <legend class="px-1">Schriften und Software</legend>
+        <p>Pixelify Sans, Courier Prime und VT323 (SIL Open Font License 1.1).</p>
+        <p>Phaser, Preact und Tailwind CSS (MIT-Lizenz).</p>
+      </fieldset>
+    </>
   );
 }
