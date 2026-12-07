@@ -45,7 +45,9 @@ const UI_INTERVAL_MS = 100;
 /** Autosave-Intervall. */
 export const AUTOSAVE_MS = 30_000;
 
-type BurnListener = (amount: number) => void;
+/** Woher ein Klick-Verbrennen kam: aus dem UI-Knopf oder von einem Objekt der Szene (Weltkoordinaten). */
+export type BurnSource = 'ui' | { x: number; y: number };
+type BurnListener = (amount: number, source: BurnSource) => void;
 
 export type ImportResult = { ok: true } | { ok: false; error: string };
 
@@ -117,9 +119,9 @@ export class GameController {
     }
   }
 
-  clickBurn(): number {
+  clickBurn(source: BurnSource = 'ui'): number {
     const amount = clickBurn(this.state);
-    if (amount > 0) this.burnListeners.forEach((fn) => fn(amount));
+    if (amount > 0) this.burnListeners.forEach((fn) => fn(amount, source));
     this.notify();
     return amount;
   }

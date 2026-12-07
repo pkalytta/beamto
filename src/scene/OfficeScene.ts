@@ -73,7 +73,6 @@ export class OfficeScene extends Phaser.Scene {
   private smokeEmitter!: Phaser.GameObjects.Particles.ParticleEmitter;
   private visuals: Visuals = { accident: null, big: false, scandal: 0 };
   private floaters: Phaser.GameObjects.Text[] = [];
-  private burnAt: { x: number; y: number } | null = null;
   private unsubscribe: (() => void) | null = null;
 
   // Kamera
@@ -101,7 +100,9 @@ export class OfficeScene extends Phaser.Scene {
     });
     this.smokeEmitter.setDepth(OVERLAY_DEPTH - 2);
 
-    this.unsubscribe = this.game_.onBurn((amount) => this.spawnBurnText(amount));
+    this.unsubscribe = this.game_.onBurn((amount, source) =>
+      this.spawnBurnText(amount, source === 'ui' ? null : source),
+    );
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.unsubscribe?.());
 
     this.setupCameraInput();
@@ -252,9 +253,7 @@ export class OfficeScene extends Phaser.Scene {
         ) => {
           if (pointer.button !== 0) return;
           event.stopPropagation();
-          this.burnAt = anchor;
-          this.game_.clickBurn();
-          this.burnAt = null;
+          this.game_.clickBurn(anchor);
         },
       );
     }
@@ -435,8 +434,8 @@ export class OfficeScene extends Phaser.Scene {
     return this.views.get('dienstofen')?.burnAnchor ?? { x: 0, y: 0 };
   }
 
-  private spawnBurnText(amount: number): void {
-    const { x, y } = this.burnAt ?? this.defaultBurnAnchor();
+  private spawnBurnText(amount: number, at: { x: number; y: number } | null): void {
+    const { x, y } = at ?? this.defaultBurnAnchor();
     if (this.floaters.length >= MAX_FLOATERS) this.floaters.shift()?.destroy();
     const text = this.add
       .text(x + Phaser.Math.Between(-6, 6), y, `−${formatMoney(amount)}`, {
