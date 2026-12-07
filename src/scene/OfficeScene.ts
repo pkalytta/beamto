@@ -31,7 +31,7 @@ import {
 } from './textures';
 
 /** Zoomstufen: ganzzahlig, nur bei sehr großen Gebäuden zusätzlich ½. */
-const ZOOMS = [0.5, 1, 2, 3, 4, 5, 6] as const;
+const ZOOMS = [0.25, 0.5, 1, 2, 3, 4, 5, 6] as const;
 const DRAG_THRESHOLD = 4;
 /** Bildschirmpixel am unteren Rand, die beim Einpassen frei bleiben (Stempel-Button). */
 const FIT_BOTTOM_RESERVE = 110;
@@ -113,7 +113,7 @@ export class OfficeScene extends Phaser.Scene {
   private floaters: Phaser.GameObjects.Text[] = [];
   private unsubscribe: (() => void) | null = null;
   /** Projekte: Racks, Keller, Baustellen (GDD 4.3, 4.3a). */
-  private readonly site = new ProjectSite(this);
+  private readonly site = new ProjectSite(this, this.reducedMotion);
 
   // Kamera
   private userCamera = false;
@@ -167,7 +167,7 @@ export class OfficeScene extends Phaser.Scene {
     this.updateFlashes(delta);
     this.syncSelection();
     this.syncLabelScale(false);
-    this.site.update(this.game_.state);
+    this.site.update(this.game_.state, delta);
     this.ambient.update(delta, this.visuals, this.game_.state.owned, this.site.racks);
   }
 
@@ -175,11 +175,17 @@ export class OfficeScene extends Phaser.Scene {
 
   private syncLayout(force: boolean): void {
     const { owned, rank, org } = this.game_.state;
-    const units = org.units.map((u) => ({ code: u.code, staffed: u.staffed }));
+    const units = org.units.map((u) => ({
+      code: u.code,
+      staffed: u.staffed,
+      type: u.type,
+      id: u.id,
+      parent: u.parent ?? null,
+    }));
     const key = [
       rank,
       CHANNEL_IDS.map((id) => owned[id]).join(','),
-      units.map((u) => `${u.code}:${u.staffed ? 1 : 0}`).join(','),
+      units.map((u) => `${u.id}:${u.code}:${u.staffed ? 1 : 0}:${u.parent ?? ''}`).join(','),
       this.site.key(this.game_.state),
     ].join('|');
     if (!force && key === this.layoutKey) return;
@@ -934,4 +940,10 @@ const OVERFLOW_NAMES: Readonly<Record<ChannelId, string>> = {
   imagefilm: 'Drohnen',
   messestand: 'Stände',
   dienstwagen: 'Wagen',
+  rahmenvertrag: 'Kartons',
+  jahresempfang: 'Stehtische',
+  leitbild: 'Leinwände',
+  foerderprogramm: 'Terminals',
+  modellregion: 'Modelle',
+  interimsquartier: 'Container',
 };

@@ -621,3 +621,53 @@ Altsysteme an der Rate am Jahresende. Median über 5 Seeds:
   Sim-Ergebnisse identisch zum Stand vor M9.
 - **Altsysteme:** Als Sockel bleiben sie bescheiden (2 bis 6 % der Rate bei idle und greedy). Das Projekt läuft mit
   der vollen Rate, das Altsystem mit 15 % davon (Lizenzhaus 45 %, Großrechner 7,5 %).
+
+## 14. Rang 3: Abteilungsleitung (07.12.2026)
+
+Rang 3 ist spielbar (M11 Teil 1). Die Bots kaufen in Rang 3 erst Referate (mit der Zuständigkeit der stärksten
+Kanal-Kategorie), dann Sachgebiete unter dem jeweils ältesten Referat mit freien Plätzen. Arbeitsgruppen kaufen
+greedy und active bis einschließlich September (danach lohnen sie sich vor der Auflösung zum Jahreswechsel kaum),
+idle gar nicht. Die Beförderung zu Rang 4 bleibt gesperrt.
+
+`npm run sim -- --seeds 5 --years 22 --summary` (Median), vorher (Rang 3 gesperrt) → nachher:
+
+| Strategie | Rang 3 ab | Rang 3, Jahr 1 | Jahr 2–3 (Ansatz, Quote) | ab Jahr 4 |
+|---|---|---|---|---|
+| active | – → 2038 (nach 6 Jahren Rang 2) | 330 Mio. €, 100 % am 12.11. (Sperre 100 s) | 1,41 Mrd. € 98,9 % · 1,92 Mrd. € 81,2 % | Ansatz 2,2 bis 7,3 Mrd. €, Quote 57 bis 98 % |
+| greedy | – → 2042 (nach 8 Jahren Rang 2) | 330 Mio. €, 100 % am 23.05. (Sperre 430 s) | 528 Mio. € 82,3 % · 790 Mio. € 76,3 % | Ansatz 1,0 bis 2,1 Mrd. €, Quote 82 bis 83 % |
+| idle | bleibt in Rang 2 | – | – | – |
+
+Vorher blieb active ab 2038 in Rang 2 stecken (Ansatz 49 bis 234 Mio. €, Quote 58 bis 100 %), greedy ab 2042
+(27 bis 104 Mio. €, meist 100 %). Rang 1 und 2 sind unverändert: Alle Zeilen vorher sind identisch, bis auf kleine
+Abweichungen im Jahr der Beförderung selbst (active 2037: Median-Quote 84 % → 100 %, greedy 2041: Skandal 55 % → 53 %).
+
+- **Startansatz 300 Mio. €:** Projekte laufen über die Beförderung weiter. Ein aktiver Bot bringt aus Rang 2 rund
+  48 Mio. € Projektrate je Jahr mit. Mit einem Startansatz von 50 Mio. € war Jahr 1 nach wenigen Wochen bei 100 %.
+  Mit 150 Mio. € blieb es zu leicht (Sperre über 300 s). Mit 300 Mio. € liegt der erste Ansatz etwa beim Sechsfachen
+  des letzten Rang-2-Ansatzes von active. Die ersten Referate (12 Mio. €, ×3) und die mittleren Kanäle sind sofort
+  erreichbar, das Interimsquartier (250 Mio. €) erst im zweiten Jahr.
+- **Zeichnungsbefugnis ×10:** Ohne sie bräuchte ein Vergabevermerk für das Interimsquartier über 1,6 Mio. Vorgänge.
+  Mit Faktor 10 kostet er etwa so viele Vorgänge wie ein großer Rang-2-Kanal. Die Vorgangsproduktion der Referate und
+  Arbeitsgruppen (1 bzw. 2 Vorgänge/s, Mitzeichnung +50 %) reicht dann für 2 bis 4 Käufe je Minute.
+- **Preisleiter ×4 bis ×5:** 200.000 € → 900.000 € → 4 Mio. € → 16 Mio. € → 60 Mio. € → 250 Mio. €. Die Raten folgen
+  etwa dem Preis (Amortisation 670 bis 1.110 s). Damit lohnt sich zuerst die Breite (Rahmenvertrag, Jahresempfang)
+  und ab Jahr 2 die Spitze.
+- **Referate und Sachgebiete:** Sachgebiete unter späteren Referaten sind ×4 je Stufe teurer und stärker. Ohne diese
+  Stufen wären die Rang-2-Sachgebiete (ab 40.000 €) in Rang 3 Kleingeld und das Organigramm keine Ausbauachse.
+- **Schwellen 3 Mrd. € / 12 Mrd. €:** active erreicht „übertrifft“ im 4. Jahr (Seed 1: 2042) und „herausragend“ im
+  7. Jahr (2045). greedy erreicht „übertrifft“ nach etwa 6 Jahren. Das entspricht dem Tempo von Rang 2
+  (4. und 6. bis 7. Jahr).
+- **Wand ab Jahr 3:** Wie in Rang 2 läuft der Ansatz der Kanal-Kapazität davon, sobald die Bedarfsanmeldung greift.
+  active schwankt danach zwischen 57 und 98 %, greedy liegt stabil um 82 %. Das ist gewollt: Hier soll später der
+  Beförderungsdruck zu Rang 4 ansetzen (und Teil 2, die Beratungsfirmen, ein Ventil bieten).
+
+**Szene (Rang 3, ganze Etage, alle Kanäle und Projekte, Headless-Chromium mit Software-Rendering, 8 s gemessen):**
+
+| Auflösung | Bilder/s | Mittel | p95 |
+|---|---|---|---|
+| 1366 × 768 | 54,7 | 18,3 ms | 33,3 ms |
+| 1920 × 1080 | 24,9 | 40,1 ms | 50,1 ms |
+| zum Vergleich: Rang 2, 1920 × 1080 | 27,7 | 36,1 ms | 66,6 ms |
+
+Software-Rendering ohne GPU ist der schlechteste Fall. Die neuen Animationen (Kranhaken, Mischmaschine, Keller,
+Grundschleifen der Rang-3-Objekte) ruhen außerhalb des Bildausschnitts. Das p95 ist dadurch sogar besser als in Rang 2.

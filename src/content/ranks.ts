@@ -1,6 +1,6 @@
 /**
  * Dienstränge (GDD 7). Die Beförderung richtet sich nach Leistung: Die dienstliche Beurteilung ergibt sich aus dem
- * Mittelabfluss im aktuellen Rang. Spielbar sind bisher Rang 1 und 2, die übrigen sind schon für die Anzeige da.
+ * Mittelabfluss im aktuellen Rang. Spielbar sind bisher Rang 1 bis 3, die übrigen sind schon für die Anzeige da.
  */
 
 export interface RankDef {
@@ -19,6 +19,13 @@ export interface RankDef {
    * „übertrifft die Anforderungen“, „… in herausragender Weise“.
    */
   readonly appraisal: readonly [number, number];
+  /**
+   * Zeichnungsbefugnis: So viel mehr Euro deckt ein Vorgang beim Vergabevermerk ab (1 = Grundwert aus
+   * `BALANCE.eurosPerFile`). Ab Abteilungsleitung zeichnet man im Sammelvermerk.
+   */
+  readonly signing: number;
+  /** Zusatz auf der Ernennungsurkunde (optional). */
+  readonly appointment?: string;
   /** Schon spielbar? Sonst endet die Laufbahn vorerst hier. */
   readonly playable: boolean;
 }
@@ -32,6 +39,7 @@ export const RANKS: readonly RankDef[] = [
     areaShort: 'Titel 526 01',
     startBudget: 40_000,
     appraisal: [300_000, 1_200_000],
+    signing: 1,
     playable: true,
   },
   {
@@ -42,6 +50,9 @@ export const RANKS: readonly RankDef[] = [
     areaShort: 'TGr. 05',
     startBudget: 750_000,
     appraisal: [15_000_000, 60_000_000],
+    signing: 1,
+    appointment:
+      'Mit Referat Z 4, Leitungsspanne für Sachgebiete und einer Teeküche, deren Kaffeekasse Ihnen nicht untersteht.',
     playable: true,
   },
   {
@@ -50,9 +61,12 @@ export const RANKS: readonly RankDef[] = [
     grade: 'B3',
     area: 'Kapitel 1234 – Bundesamt für Mittelabfluss, Abt. 2',
     areaShort: 'Kap. 1234',
-    startBudget: 5_000_000,
-    appraisal: [500_000_000, 2_000_000_000],
-    playable: false,
+    startBudget: 300_000_000,
+    appraisal: [3_000_000_000, 12_000_000_000],
+    signing: 10,
+    appointment:
+      'Mit einer ganzen Etage, Vorzimmer und Zeichnungsbefugnis im Sammelvermerk. Ihr bisheriges Referat Z 4 bleibt als Referat Ihrer Abteilung bestehen; das Personal wird neu ausgeschrieben.',
+    playable: true,
   },
   {
     rank: 4,
@@ -62,6 +76,7 @@ export const RANKS: readonly RankDef[] = [
     areaShort: 'Behördenhaushalt',
     startBudget: 100_000_000,
     appraisal: [2e10, 8e10],
+    signing: 100,
     playable: false,
   },
   {
@@ -72,6 +87,7 @@ export const RANKS: readonly RankDef[] = [
     areaShort: 'Behördenhaushalt',
     startBudget: 2_000_000_000,
     appraisal: [5e11, 2e12],
+    signing: 1000,
     playable: false,
   },
   {
@@ -82,6 +98,7 @@ export const RANKS: readonly RankDef[] = [
     areaShort: 'Epl. 33',
     startBudget: 50_000_000_000,
     appraisal: [1e13, 4e13],
+    signing: 10000,
     playable: false,
   },
 ];

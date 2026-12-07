@@ -35,10 +35,12 @@ import {
   attachUnit,
   canAttachUnit,
   canRestaff,
+  hasReferate,
   restaffPrice,
   restaffUnit,
   unitPrice,
 } from '../../src/core/org';
+import type { OrgUnitType } from '../../src/content/org';
 import {
   approveChannel,
   buyChannel,
@@ -464,19 +466,33 @@ function bestCategory(state: GameState): ChannelCategory {
   return best;
 }
 
-/** Wiederbesetzen und Sachgebiete anhängen, sobald sie in die Kasse passen (idle: nur Wiederbesetzung). */
+/**
+ * Wiederbesetzen und OEs anhängen, sobald sie in die Kasse passen (idle: ohne Zuständigkeit). Ab Rang 3 zuerst
+ * Referate (Mitzeichnung), dann Sachgebiete darunter; Arbeitsgruppen nur greedy und active bis September.
+ */
 function buyOrg(bot: Bot, state: GameState): void {
-  const budgetForBuying = state.cash - state.budget * bot.config.reserveShare;
-  for (const unit of state.org.units) {
-    if (canRestaff(state, unit.id) === 'ok' && restaffPrice(state, unit.id) <= budgetForBuying) {
+  const budgetForBuying = (): number => state.cash - state.budget * bot.config.reserveShare;
+  const byLevel = [...state.org.units].sort(
+    (a, b) => Number(b.type === 'referat') - Number(a.type === 'referat'),
+  );
+  for (const unit of byLevel) {
+    if (canRestaff(state, unit.id) === 'ok' && restaffPrice(state, unit.id) <= budgetForBuying()) {
       restaffUnit(state, unit.id);
     }
   }
-  while (
-    canAttachUnit(state) === 'ok' &&
-    unitPrice(state) <= state.cash - state.budget * bot.config.reserveShare
-  ) {
-    attachUnit(state, bot.config.pick === 'cheapest' ? null : bestCategory(state));
+  const types: OrgUnitType[] = hasReferate(state)
+    ? [
+        'referat',
+        'sachgebiet',
+        ...(bot.strategy === 'idle' || monthIndex(state.elapsedInYear) > 8
+          ? []
+          : (['arbeitsgruppe'] as const)),
+      ]
+    : ['sachgebiet'];
+  for (const type of types) {
+    while (canAttachUnit(state, type) === 'ok' && unitPrice(state, type) <= budgetForBuying()) {
+      attachUnit(state, bot.config.pick === 'cheapest' ? null : bestCategory(state), type);
+    }
   }
 }
 

@@ -392,6 +392,72 @@ const OVERLAYS: Partial<Record<ObjectKind, OverlayArt>> = {
   },
 };
 
+/** Rang 3: kleine Grundschleifen für die Kanalobjekte der Abteilung. */
+const RANK3_OVERLAYS: Partial<Record<ObjectKind, OverlayArt>> = {
+  terminal: {
+    // Blinkender Cursor im leeren Antragsformular
+    w: 1,
+    d: 1,
+    h: 32,
+    variants: 2,
+    frames: 2,
+    empty: [0],
+    paint(p, _v, f) {
+      if (f === 1) p.quad(0.56, 0.66, 0.6, 0.66, 24, 27, PAL.paper);
+    },
+  },
+  canvas: {
+    // Der Pfeil im Leitbild pulsiert: Aufbruch, aber in Grenzen
+    w: 1,
+    d: 1,
+    h: 38,
+    variants: 3,
+    frames: 2,
+    empty: [0],
+    paint(p, _v, f) {
+      if (f === 1) p.quad(0.66, 0.47, 0.74, 0.47, 21, 25, PAL.ember);
+    },
+  },
+  stehtisch: {
+    // Perlage im Sektglas
+    w: 1,
+    d: 1,
+    h: 26,
+    variants: 3,
+    frames: 3,
+    empty: [0],
+    paint(p, _v, f) {
+      if (f > 0) p.quad(0.34, 0.42, 0.36, 0.42, 21 + f, 22 + f, 0xfff3c0);
+    },
+  },
+  modell: {
+    // Positionslicht auf dem Modell-Funkturm, Ampel an der Modellstraße
+    w: 1,
+    d: 1,
+    h: 28,
+    variants: 3,
+    frames: 2,
+    paint(p, v, f) {
+      if (v === 1) p.box(0.7, 0.24, 0.04, 0.04, 1, solid(f ? PAL.scandal : 0x5a1a1a), 25);
+      else p.box(0.5, 0.58, 0.04, 0.04, 2, solid(f ? PAL.termGreen : PAL.stampRed), 13);
+    },
+  },
+  container: {
+    // Klimagerät auf dem Containerdach: Lüfter dreht sich
+    w: 2,
+    d: 1,
+    h: 26,
+    variants: 3,
+    frames: 2,
+    paint(p, _v, f) {
+      p.box(1.32, 0.38, 0.16, 0.14, 0, solid(0x3a3a3a), 24);
+      if (f === 0) p.box(1.38, 0.38, 0.04, 0.14, 0, solid(PAL.pcFace), 24);
+      else p.box(1.32, 0.43, 0.16, 0.04, 0, solid(PAL.pcFace), 24);
+    },
+  },
+};
+Object.assign(OVERLAYS, RANK3_OVERLAYS);
+
 /** Animationen je Überlagerung (Name, Bildfolge, Bilder je Sekunde). */
 const OVERLAY_ANIMS: Partial<Record<ObjectKind, (variant: number) => readonly AnimDef[]>> = {
   desk: () => [
@@ -409,6 +475,11 @@ const OVERLAY_ANIMS: Partial<Record<ObjectKind, (variant: number) => readonly An
       : [{ name: 'idle', frames: [0, 1], rate: 12, repeat: -1 }],
   booth: () => [{ name: 'idle', frames: [0, 1, 2, 3], rate: 2.5, repeat: -1 }],
   limo: () => [{ name: 'blink', frames: [1, 0], rate: 3, repeat: 5 }],
+  terminal: () => [{ name: 'idle', frames: [0, 1], rate: 1.6, repeat: -1 }],
+  canvas: () => [{ name: 'idle', frames: [0, 0, 1, 0], rate: 2, repeat: -1 }],
+  stehtisch: () => [{ name: 'idle', frames: [0, 1, 2, 0, 0], rate: 4, repeat: -1 }],
+  modell: () => [{ name: 'idle', frames: [0, 1], rate: 1.2, repeat: -1 }],
+  container: () => [{ name: 'idle', frames: [0, 1], rate: 8, repeat: -1 }],
 };
 
 function geometry(

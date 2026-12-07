@@ -254,6 +254,26 @@ export const ORDERS = [
     goal: 10,
     ribbon: ['#3a3a3a', '#c9a227'],
   },
+  // --- Rang 3: Abteilungsleitung ----------------------------------------------
+  {
+    id: 'eckbuero',
+    name: 'Eckbüro mit Vorzimmer',
+    tier: 'nadel',
+    text: 'Zur Abteilungsleitung befördert.',
+    flavor:
+      'Für den Aufstieg in eine Etage, auf der Termine nur noch über das Vorzimmer vergeben werden.',
+    goal: 1,
+    ribbon: ['#6b2a2a', '#f3ebd8'],
+  },
+  {
+    id: 'vollausbau',
+    name: 'Vollausbau der Linie',
+    tier: 'medaille',
+    text: 'Vier besetzte Referate unter der eigenen Abteilung.',
+    flavor: 'Für eine Leitungsspanne, die nur noch im Querformat ausgedruckt werden kann.',
+    goal: 4,
+    ribbon: ['#ffcf3f', '#24408e'],
+  },
 ] as const satisfies readonly OrderDef[];
 
 export type OrderId = (typeof ORDERS)[number]['id'];

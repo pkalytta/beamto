@@ -45,7 +45,7 @@ import {
   formatRate,
 } from '../core/format';
 import { seilschaftMultiplier } from '../core/network';
-import { heritageMultiplier, orgAvailable, orgSlots, staffedUnits } from '../core/org';
+import { hasReferate, heritageMultiplier, orgAvailable, orgSlots, staffedUnits } from '../core/org';
 import { offlineCapSeconds } from '../core/offline';
 import type { GameState } from '../core/state';
 
@@ -154,6 +154,9 @@ const OFFLINE_UPGRADE = upgradeWith('offlineCap');
 const OFFLINE_BONUS = OFFLINE_UPGRADE?.effects.find((e) => e.kind === 'offlineCap');
 
 const SACHGEBIET = ORG_UNIT_TYPES.sachgebiet;
+const REFERAT = ORG_UNIT_TYPES.referat;
+const WORKING_GROUP = ORG_UNIT_TYPES.arbeitsgruppe;
+const rank3 = RANKS[2]!;
 /** Preise der Sachgebiete in der Reihenfolge des Anhängens. */
 export const SACHGEBIET_PRICES: readonly number[] = Array.from(
   { length: SACHGEBIET.slots },
@@ -289,6 +292,14 @@ export const HELP_CHAPTERS: readonly HelpChapter[] = [
         text: ['Ab der Referatsleitung kommen diese Kanäle hinzu:'],
         facts: ALL_CHANNELS.filter((c) => c.minRank === 2).map(channelFact),
       },
+      {
+        title: `Rang 3: ${rank3.areaShort}`,
+        text: [
+          'Ab der Abteilungsleitung kommen diese Kanäle hinzu. Sie kosten mehr, verbrennen mehr und brauchen fast alle eine Genehmigung:',
+        ],
+        facts: ALL_CHANNELS.filter((c) => c.minRank === 3).map(channelFact),
+        note: 'Das Antragsportal ist barrierefrei. Es gibt nur keine Anträge.',
+      },
     ],
   },
   {
@@ -314,6 +325,17 @@ export const HELP_CHAPTERS: readonly HelpChapter[] = [
           { label: 'Ein Vorgang je', value: money(BALANCE.eurosPerFile) },
           { label: 'Übertrag ins neue Jahr', value: `höchstens ${num(BALANCE.filesCarryCap)}` },
         ],
+      },
+      {
+        title: 'Zeichnungsbefugnis',
+        text: [
+          'Je höher der Rang, desto mehr Euro deckt ein einzelner Vorgang ab: Ab der Abteilungsleitung zeichnen Sie im Sammelvermerk. Ein Vergabevermerk über einen Bürocontainer ist nicht länger als einer über einen Papierkorb.',
+        ],
+        facts: PLAYABLE_RANKS.map((r) => ({
+          label: `Rang ${r.rank}: ${r.title}`,
+          value: `ein Vorgang je ${money(BALANCE.eurosPerFile * r.signing)}`,
+        })),
+        note: 'Wer mehr unterschreibt, liest weniger. Das nennt man Führungsverantwortung.',
       },
       {
         title: 'Genehmigung',
@@ -689,6 +711,27 @@ export const HELP_CHAPTERS: readonly HelpChapter[] = [
         facts: Object.values(RESPONSIBILITIES).map((r) => ({ label: r.label, value: r.unitName })),
       },
       {
+        title: `Ab Rang ${REFERAT.minRank}: Referate`,
+        text: [
+          `Als Abteilungsleitung gehört Ihnen ${OWN_UNIT[3].name} (Leitungsaufwand ${formatRate(OWN_UNIT[3].leadRate)}). Ihr altes Referat Z 4 wird bei der Beförderung ein Referat darunter, seine Sachgebiete hängen weiter daran.`,
+          `Unter die Abteilung passen ${num(REFERAT.slots)} Referate (Z 4 eingerechnet). Ein neues Referat kostet ab ${money(REFERAT.basePrice)}, jedes weitere ${formatFactor(REFERAT.priceGrowth)}. Es verbrennt ${formatRate(REFERAT.rate)}, plus ${pct(ORG.parkinsonPerUnit)} je besetztem Sachgebiet darunter.`,
+          `Unter jedes Referat passen ${num(SACHGEBIET.slots)} Sachgebiete. Je später das Referat eingerichtet wurde, desto größer seine Sachgebiete: Preis und Rate ${formatFactor(ORG.tierScale)} je Stufe. Unter einem besetzten Referat zeichnen Sachgebiete mit: +${pct(ORG.cosignBonus)} Vorgänge.`,
+        ],
+        facts: [0, 1, 2].map((tier) => ({
+          label: `Sachgebiet unter dem ${tier === 0 ? 'Referat Z 4' : `${tier + 1}. Referat`}`,
+          value: `ab ${money(SACHGEBIET.basePrice * ORG.tierScale ** tier)} · ${formatRate(SACHGEBIET.rate * ORG.tierScale ** tier)}`,
+        })),
+        note: 'Ein Referat ist ein Sachgebiet mit Vorzimmer. Eine Abteilung ist ein Referat mit Strategie.',
+      },
+      {
+        title: 'Arbeitsgruppen',
+        text: [
+          `Arbeitsgruppen hängen direkt an der Abteilung (${num(WORKING_GROUP.slots)} Plätze). Sie sind billig (ab ${money(WORKING_GROUP.basePrice)}, jede weitere ${formatFactor(WORKING_GROUP.priceGrowth)}), verbrennen ${formatRate(WORKING_GROUP.rate)} und erzeugen ${formatRate(WORKING_GROUP.files, 'Vorgänge/s')}.`,
+          'Zuständig sind sie für alles und nichts, also ohne Zuständigkeits-Bonus. Zum Jahreswechsel legen sie ihren Abschlussbericht vor und lösen sich auf.',
+        ],
+        note: 'Empfehlung jedes Abschlussberichts: eine Arbeitsgruppe zur Umsetzung.',
+      },
+      {
         title: 'Beförderung: Strukturen bleiben, Besetzung geht',
         text: [
           `Nach einer Beförderung bleiben alle Sachgebiete erhalten, sind aber unbesetzt (Wiederbesetzungssperre) und verbrennen nichts. „Stelle ausschreiben“ kostet ${pct(ORG.restaffShare)} des Neupreises. Mit „Vetternwirtschaft“ bleiben alle besetzt.`,
@@ -699,10 +742,15 @@ export const HELP_CHAPTERS: readonly HelpChapter[] = [
     live: (s) =>
       orgAvailable(s)
         ? [
-            {
-              label: 'Sachgebiete',
-              value: `${num(s.org.units.length)} von ${num(orgSlots(s))}`,
-            },
+            hasReferate(s)
+              ? {
+                  label: 'Referate',
+                  value: `${num(s.org.units.filter((u) => u.type === 'referat').length)} von ${num(orgSlots(s))}`,
+                }
+              : {
+                  label: 'Sachgebiete',
+                  value: `${num(s.org.units.length)} von ${num(orgSlots(s))}`,
+                },
             { label: 'Davon besetzt', value: num(staffedUnits(s).length) },
             { label: 'Erbhof-Bonus', value: formatChange(heritageMultiplier(s)) },
           ]
@@ -849,6 +897,7 @@ export type HintId =
   | 'organigramm'
   | 'netzwerk'
   | 'rang2'
+  | 'rang3'
   | 'rechnungshof'
   | 'ausschuss'
   | 'lobby'
@@ -882,6 +931,12 @@ export const HINTS: Readonly<Record<HintId, HintDef>> = {
     id: 'rang2',
     title: `Ernannt: ${rank2.title}, ${rank2.grade}`,
     text: `Sie verwalten jetzt ${rank2.area}. Neu: ${num(ALL_CHANNELS.filter((c) => c.minRank === rank2.rank).length)} weitere Kanäle und das Organigramm mit Sachgebieten. Anträge und Genehmigungen müssen neu gestellt werden. Die Beurteilung beginnt bei null; „übertrifft“ gibt es ab ${money(rank2.appraisal[0])}.`,
+    chapter: 'organigramm',
+  },
+  rang3: {
+    id: 'rang3',
+    title: `Ernannt: ${rank3.title}, ${rank3.grade}`,
+    text: `Sie verwalten jetzt eine ganze Etage. Neu: ${num(ALL_CHANNELS.filter((c) => c.minRank === rank3.rank).length)} weitere Kanäle, Referate mit eigenen Sachgebieten und befristete Arbeitsgruppen. Ihr altes Referat Z 4 bleibt, das Personal wird neu ausgeschrieben. Ein Vorgang deckt jetzt ${money(BALANCE.eurosPerFile * rank3.signing)} ab (Zeichnungsbefugnis). „Übertrifft“ gibt es ab ${money(rank3.appraisal[0])}.`,
     chapter: 'organigramm',
   },
   rechnungshof: {

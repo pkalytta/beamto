@@ -70,7 +70,17 @@ const INTERVAL: Partial<Record<ObjectKind, number>> = {
   booth: 8000,
   limo: 9000,
   emptydesk: 9000,
+  // Rang 3
+  crate: 7000,
+  stehtisch: 6000,
+  buffet: 3200,
+  canvas: 5200,
+  terminal: 4600,
+  modell: 6500,
+  container: 8000,
 };
+/** Farben der Leitbild-Karten (wie die Moderationskarten). */
+const CARD_COLORS = [0xffcf3f, 0x7faf5a, 0x6a9ad8, 0xe07a8a, 0xf07a22] as const;
 /** Höchstens so viel schneller werden Ereignisse durch viele Einheiten (vor dem Dezember). */
 const MAX_RATE = 3;
 /** Fallbeschleunigung der geworfenen Teile (px/s²). */
@@ -471,6 +481,13 @@ export class AmbientController {
           this.loop(o, overlayAnim(kind, variant, 'type'), DESK.type);
         }
         return;
+      case 'terminal':
+      case 'canvas':
+      case 'stehtisch':
+      case 'modell':
+      case 'container':
+        this.loop(o, overlayAnim(kind, variant, 'idle'), 0);
+        return;
       case 'screen':
       case 'filmcam':
       case 'booth': {
@@ -665,8 +682,58 @@ export class AmbientController {
         return this.blink(e);
       case 'emptydesk':
         return this.bunny(e);
+      // Rang 3: Abrufe aus dem Rahmenvertrag, Bewirtung, Leitbild-Karten, Portalbetrieb …
+      case 'crate':
+        // Noch eine Lieferung, die niemand bestellt hat: Karton wackelt, ein Schein wandert hinein
+        this.rattle(e);
+        return this.noteInto(e, 0.5, 0.5, 9 + v * 9);
+      case 'stehtisch':
+        // Bewirtung: der Schein steigt mit der Perlage auf
+        this.send(this.float, 'note', this.at(e, 0.5, 0.5, 20), {
+          dx: Phaser.Math.Between(-3, 3),
+          dy: -14,
+          ms: 1200,
+          flags: FLUTTER | FADE_IN | FADE_OUT,
+        });
+        return this.gesture(obj.room, 0.3);
+      case 'buffet':
+        this.puff('steam', this.at(e, 0.5 + Phaser.Math.Between(0, 1) * 0.8, 0.5, 14), 2);
+        return this.gesture(obj.room, 0.3);
+      case 'canvas': {
+        // Eine Leitbild-Karte löst sich und segelt zu Boden
+        const from = this.at(e, 0.4 + Math.random() * 0.3, 0.47, 30);
+        const to = this.at(e, 0.3 + Math.random() * 0.4, 0.8 + Math.random() * 0.3, 0);
+        this.send(this.arc, cardFrame(CARD_COLORS[v % CARD_COLORS.length]!), from, {
+          dx: to.x - from.x,
+          dy: to.y - from.y,
+          ms: 800,
+          flags: FLUTTER | FADE_OUT,
+        });
+        return this.gesture(obj.room, 0.5);
+      }
+      case 'terminal':
+        // Kein Antrag, aber die Wartung läuft: Schein in den Kartenschlitz
+        return this.noteInto(e, 0.5, 0.62, 13);
+      case 'modell':
+        this.noteInto(e, 0.5, 0.5, 14);
+        return this.puff('dust', this.at(e, 0.5, 0.5, 13), 2);
+      case 'container':
+        this.puff('exhaust', this.at(e, 1.4, 0.45, 24), 2);
+        return this.noteInto(e, 1.66, 0.9, 8);
       default:
     }
+  }
+
+  /** Ein Schein verschwindet in einem Objekt (Weltpunkt relativ zur hinteren Ecke). */
+  private noteInto(e: Entry, lx: number, ly: number, z: number): void {
+    const to = this.at(e, lx, ly, z);
+    const from = this.at(e, lx, ly + 0.7, z + 8);
+    this.send(this.arc, 'note', from, {
+      dx: to.x - from.x,
+      dy: to.y - from.y,
+      ms: 520,
+      flags: FADE_IN | FADE_OUT,
+    });
   }
 
   /** Ein Schein verschwindet im Lüftungsschlitz eines Racks (Kachelecke x, y). */

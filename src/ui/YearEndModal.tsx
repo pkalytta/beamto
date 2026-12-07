@@ -360,6 +360,11 @@ export function Ernennungsurkunde({
         <p class="mb-2 text-center font-pc text-xl leading-5">
           Besoldungsgruppe {to.grade} · {to.area}
         </p>
+        {to.appointment && (
+          <p class="mb-2 text-center text-sm italic">
+            <Digits text={to.appointment} />
+          </p>
+        )}
 
         <p class="text-sm">
           Dienstliche Beurteilung:{' '}

@@ -122,6 +122,15 @@ const RANK2_BAU: readonly Slot[] = [
   [6, 2],
 ];
 
+/** Ab Rang 3 (ganze Etage): vorne vor den Referatsfluren und rechts neben dem Außengelände. */
+const RANK3_IT: Slot = [4, 8];
+const RANK3_BAU: readonly Slot[] = [
+  [3, 8],
+  [2, 8],
+  [2, 9],
+  [8, 2],
+];
+
 const slotRect = ([gx, gy]: Slot): TileRect => ({
   x: gx * ROOM_PITCH,
   y: gy * ROOM_PITCH,
@@ -131,6 +140,7 @@ const slotRect = ([gx, gy]: Slot): TileRect => ({
 
 /** IT-Fläche: Rang 1 vor dem Vorplatz (eine Kachel Abstand), ab Rang 2 auf festem Rasterplatz. */
 export function itAreaRect(layout: BuildingLayout): TileRect {
+  if (layout.rank >= 3) return slotRect(RANK3_IT);
   if (layout.rank >= 2) return slotRect(RANK2_IT);
   const { plaza } = layout;
   return { x: plaza.x, y: plaza.y + plaza.d + 1, w: ROOM_PITCH, d: ROOM_PITCH };
@@ -138,7 +148,7 @@ export function itAreaRect(layout: BuildingLayout): TileRect {
 
 /** Fläche der i-ten Baustelle (Bauprojekte gibt es erst ab Rang 2). */
 export function bauRect(layout: BuildingLayout, i: number): TileRect {
-  const slot = layout.rank >= 2 ? RANK2_BAU[i] : undefined;
+  const slot = layout.rank >= 3 ? RANK3_BAU[i] : layout.rank >= 2 ? RANK2_BAU[i] : undefined;
   if (slot) return slotRect(slot);
   const it = itAreaRect(layout);
   return { ...it, x: it.x + ROOM_PITCH * (i + 1) };
