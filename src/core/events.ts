@@ -26,7 +26,12 @@ function pickAuditTarget(state: GameState): ChannelId | null {
 
 /** Wird in jedem Simulationsschritt aufgerufen: Fristen prüfen und neue Ereignisse würfeln. */
 export function tickEvents(state: GameState, dt: number): void {
-  // Abgelaufene Ereignisse
+  expireEvents(state);
+  spawnEvents(state, dt);
+}
+
+/** Erledigt abgelaufene Ereignisse (Fristen, Unfälle, Bescheide), ohne neue zu würfeln. */
+export function expireEvents(state: GameState): void {
   if (state.audit && state.playTime >= state.audit.deadline) {
     reprimand(state);
     state.audit = null;
@@ -46,7 +51,10 @@ export function tickEvents(state: GameState, dt: number): void {
       state.playTime + GRANT.cooldownSeconds,
     );
   }
+}
 
+/** Würfelt neue Zufallsereignisse. Im Dienstschluss (offline) wird das nicht aufgerufen. */
+function spawnEvents(state: GameState, dt: number): void {
   if (state.playTime < BALANCE.eventGraceSeconds) return;
 
   // Rechnungshof: verschobene Prüfung kommt sicher wieder, sonst Zufall

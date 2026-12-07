@@ -1,0 +1,120 @@
+import { BALANCE, OFFLINE } from '../content/balance';
+import { random } from './rng';
+import { advance } from './simulation';
+import type { GameState } from './state';
+
+/*
+ * Dienstschluss (GDD 9): Während die Spieler:in weg ist, arbeitet das Amt im Homeoffice weiter,
+ * aber gedrosselt. Die angerechnete Abwesenheit (höchstens OFFLINE.maxSeconds) wird mit
+ * OFFLINE.efficiency in Spielzeit umgerechnet: Kalender, Verbrennung und Vorgänge laufen langsamer.
+ *
+ * - Es entstehen keine Zufallsereignisse (Rechnungshof, Unfälle, Fördermittel), und die Presse
+ *   berichtet nicht: Der Skandal klingt nur ab. Laufende Ereignisse enden planmäßig,
+ *   Fristen des Rechnungshofs ruhen aber, damit niemand im Schlaf gerügt wird.
+ * - Am 31.12. ist Schluss: Der Jahresabschluss bleibt offen, bis die Spieler:in zurück ist.
+ * - Simuliert wird in Schritten von OFFLINE.stepSeconds (an Monatsgrenzen geteilt),
+ *   also höchstens einige Tausend Schritte statt Millionen 0,1-s-Ticks. Alles ist deterministisch.
+ */
+
+export interface OfflineReport {
+  /** Tatsächliche Abwesenheit in Sekunden. */
+  readonly awaySeconds: number;
+  /** Davon angerechnete Sekunden (gedeckelt auf das Offline-Maximum). */
+  readonly seconds: number;
+  /** True, wenn die Abwesenheit über dem Offline-Maximum lag. */
+  readonly capped: boolean;
+  /** Tatsächlich simulierte Spielzeit in Sekunden (endet ggf. am 31.12.). */
+  readonly gameSeconds: number;
+  /** Mittelabfluss während des Dienstschlusses (abzüglich Einsparungen durch Unfälle). */
+  readonly spent: number;
+  /** Im Homeoffice erzeugte Vorgänge. */
+  readonly files: number;
+  /** True, wenn während des Dienstschlusses der 31.12. erreicht wurde. */
+  readonly yearEnded: boolean;
+  /** Mitarbeitende der Sachbearbeitung, die nicht erreichbar waren (nur Flavour). */
+  readonly unreachable: number;
+}
+
+/** Ab wie vielen Sekunden Abwesenheit Dienstschluss ist (kürzere Pausen werden normal nachsimuliert). */
+export function isDienstschluss(seconds: number): boolean {
+  return Number.isFinite(seconds) && seconds >= OFFLINE.thresholdSeconds;
+}
+
+/** Höchstens anrechenbare Offline-Zeit. Hier hängt später das Upgrade „Vertrauensarbeitszeit“ an. */
+export function offlineCapSeconds(_state: GameState): number {
+  return OFFLINE.maxSeconds;
+}
+
+/** Sekunden Spielzeit bis zum nächsten Monatswechsel (dort ändert sich ggf. der Multiplikator). */
+function untilNextMonth(state: GameState): number {
+  const rest = BALANCE.monthSeconds - (state.elapsedInYear % BALANCE.monthSeconds);
+  return rest > 1e-6 ? rest : BALANCE.monthSeconds;
+}
+
+/** Fristen des Rechnungshofs ruhen während des Dienstschlusses. */
+function freezeAuditDeadlines(state: GameState, seconds: number): void {
+  if (state.audit) state.audit = { ...state.audit, deadline: state.audit.deadline + seconds };
+  if (state.postponedAudit) {
+    state.postponedAudit = { ...state.postponedAudit, at: state.postponedAudit.at + seconds };
+  }
+}
+
+/** Würfelt, wie viele der `staff` Mitarbeitenden nicht erreichbar waren (0 bis staff). */
+function rollUnreachable(state: GameState, staff: number): number {
+  if (staff <= 0) return 0;
+  const share = random(state) * OFFLINE.unreachableShareMax;
+  // Zufälliges Runden, damit auch eine einzelne Kraft gelegentlich nicht ans Telefon geht.
+  const count = Math.floor(staff * share + random(state));
+  return Math.min(Math.max(count, 0), staff);
+}
+
+/**
+ * Rechnet `awaySeconds` Sekunden Abwesenheit als Dienstschluss an und verändert dabei `state`.
+ * Liefert den Bericht für die Meldung „Willkommen zurück“.
+ */
+export function applyOffline(state: GameState, awaySeconds: number): OfflineReport {
+  const away = Number.isFinite(awaySeconds) && awaySeconds > 0 ? awaySeconds : 0;
+  const cap = offlineCapSeconds(state);
+  const seconds = Math.min(away, cap);
+
+  const spentBefore = state.spentThisYear;
+  const filesBefore = state.files;
+  const playTimeBefore = state.playTime;
+  const wasRunning = state.yearEnd === null;
+
+  let rest = seconds * OFFLINE.efficiency;
+  if (wasRunning && rest > 0) {
+    freezeAuditDeadlines(state, rest);
+    while (rest > 1e-9 && !state.yearEnd) {
+      const step = Math.min(rest, OFFLINE.stepSeconds, untilNextMonth(state));
+      advance(state, step, { offline: true });
+      rest -= step;
+    }
+  }
+
+  const gameSeconds = state.playTime - playTimeBefore;
+  return {
+    awaySeconds: away,
+    seconds,
+    capped: away > cap,
+    gameSeconds,
+    spent: state.spentThisYear - spentBefore,
+    files: state.files - filesBefore,
+    yearEnded: wasRunning && state.yearEnd !== null,
+    unreachable: gameSeconds > 0 ? rollUnreachable(state, state.owned.sachbearbeitung) : 0,
+  };
+}
+
+/** Fasst zwei Berichte zusammen, falls der erste noch nicht quittiert wurde. */
+export function combineReports(a: OfflineReport, b: OfflineReport): OfflineReport {
+  return {
+    awaySeconds: a.awaySeconds + b.awaySeconds,
+    seconds: a.seconds + b.seconds,
+    capped: a.capped || b.capped,
+    gameSeconds: a.gameSeconds + b.gameSeconds,
+    spent: a.spent + b.spent,
+    files: a.files + b.files,
+    yearEnded: a.yearEnded || b.yearEnded,
+    unreachable: Math.max(a.unreachable, b.unreachable),
+  };
+}
