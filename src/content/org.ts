@@ -83,32 +83,188 @@ export const ORG = {
   cosignBonus: 0.5,
 } as const;
 
-/** Zuständigkeiten (GDD 8.4) je Kanal-Kategorie mit Beispiel-Bezeichnung. */
+/** Langnamen-Varianten einer Zuständigkeit für Referate und Sachgebiete (GDD 14, „Lustigere Abteilungsnamen“). */
+export interface UnitNamePool {
+  readonly referat: readonly string[];
+  readonly sachgebiet: readonly string[];
+}
+
+/**
+ * Zuständigkeiten (GDD 8.4) je Kanal-Kategorie. Je Zuständigkeit mehrere Langnamen, damit doppelte
+ * Zuständigkeiten verschieden heißen (Auswahl deterministisch in `src/core/names.ts`). Alle Namen sind erfunden;
+ * Ähnlichkeit mit echten Geschäftsverteilungsplänen ist Absicht, mit echten Referaten nicht.
+ */
 export const RESPONSIBILITIES: Readonly<
-  Record<ChannelCategory, { label: string; unitName: string }>
+  Record<ChannelCategory, { label: string; names: UnitNamePool }>
 > = {
-  buero: { label: 'Büro & Beschaffung', unitName: 'Bürobedarf, Brandschutz, Ersatzbeschaffung' },
-  reisen: { label: 'Reisen & Doppelsitz', unitName: 'Bonn-Berlin-Angelegenheiten' },
-  personal: { label: 'Personal & Organisation', unitName: 'Organisation der Organisation' },
-  beratung: { label: 'Beratung & Gutachten', unitName: 'Externe Expertise' },
-  it: { label: 'IT & Digitalisierung', unitName: 'Digitale Transformation (Fax)' },
-  bau: { label: 'Bau & Liegenschaften', unitName: 'Hochbau, Tiefbau, Umbau, Rückbau' },
-  oeffentlichkeit: { label: 'Öffentlichkeitsarbeit', unitName: 'Kommunikation & Narrative' },
+  buero: {
+    label: 'Büro & Beschaffung',
+    names: {
+      referat: [
+        'Bürobedarf, Brandschutz, Ersatzbeschaffung',
+        'Beschaffung der Beschaffung',
+        'Verbrauchsmaterial und Verbrauchsmaterialverbrauch',
+        'Ausstattung, Ausstattungsplanung, Ausstattungsnachplanung',
+        'Möblierung, Ummöblierung, Rückmöblierung',
+      ],
+      sachgebiet: [
+        'Kugelschreiberbedarfsermittlung',
+        'Heftklammer-Rückgewinnung',
+        'Stempelkissen-Nachtränkung',
+        'Ersatzteile für Ersatzteile',
+        'Papierkorb-Leerungskoordinierung',
+        'Bürostuhl-Höhenverstellung (Grundsatz)',
+      ],
+    },
+  },
+  reisen: {
+    label: 'Reisen & Doppelsitz',
+    names: {
+      referat: [
+        'Bonn-Berlin-Angelegenheiten',
+        'Dienstreisen, Dienstreiseanträge, Dienstreiserückfragen',
+        'Pendelverkehr und Pendelverkehrsvermeidung (Pilot)',
+        'Trennungsgeld, Umzugskosten, Heimfahrten',
+        'Reisekosten und Reisekostenreisen',
+      ],
+      sachgebiet: [
+        'Bahnkarten-Verwaltung, 1. Klasse',
+        'Reisekostenabrechnung, Stufe 1 von 4',
+        'Anschlusszugverpassungsbearbeitung',
+        'Kilometerpauschalen-Nachberechnung',
+        'Hotelkontingente Bonn und zurück',
+        'Dienstreisegenehmigungsvorabgenehmigung',
+      ],
+    },
+  },
+  personal: {
+    label: 'Personal & Organisation',
+    names: {
+      referat: [
+        'Organisation der Organisation',
+        'Personal, Personalplanung, Personalplanungsplanung',
+        'Stellenplan und Stellenplanfortschreibung',
+        'Geschäftsverteilung und Geschäftsverteilungsplanänderung',
+        'Zuständigkeiten für Zuständigkeiten',
+      ],
+      sachgebiet: [
+        'Türschilder und Türschildwechsel',
+        'Stellenausschreibung (intern, extern, egal)',
+        'Beurteilungsrichtlinien-Auslegung',
+        'Urlaubsplanung und Urlaubsplanungsurlaub',
+        'Mitbestimmung der Mitbestimmung',
+        'Organigramm-Pflege',
+      ],
+    },
+  },
+  beratung: {
+    label: 'Beratung & Gutachten',
+    names: {
+      referat: [
+        'Externe Expertise',
+        'Gutachten, Gegengutachten, Obergutachten',
+        'Beratung zur Beratungsbedarfsermittlung',
+        'Externe Expertise, interne Ratlosigkeit',
+        'Vergabevermerke, nachträglich',
+      ],
+      sachgebiet: [
+        'Foliensatzauswertung',
+        'Anschlussberatung',
+        'Gutachtenablage (ungelesen)',
+        'Rahmenvertragsabrufe',
+        'Zielbildfortschreibung',
+        'Handlungsempfehlungsempfang',
+      ],
+    },
+  },
+  it: {
+    label: 'IT & Digitalisierung',
+    names: {
+      referat: [
+        'Digitale Transformation (Fax)',
+        'IT-Verfahren, Altverfahren, Uraltverfahren',
+        'Digitalisierung analoger Digitalisierungsvorhaben',
+        'Lizenzen und Lizenzverlängerungslizenzen',
+        'Elektronische Akte (Papierfassung)',
+      ],
+      sachgebiet: [
+        'Faxanbindung',
+        'Druckertreiber-Grundsatzangelegenheiten',
+        'Passwortrücksetzung mit Formblatt',
+        'Datenträgervernichtung und -wiederbeschaffung',
+        'Schnittstellen zu Schnittstellen',
+        'Cloud (lokal)',
+      ],
+    },
+  },
+  bau: {
+    label: 'Bau & Liegenschaften',
+    names: {
+      referat: [
+        'Hochbau, Tiefbau, Umbau, Rückbau',
+        'Liegenschaften und Liegenlassenschaften',
+        'Bauunterhaltung, Bauverzögerung, Bauabnahmeverschiebung',
+        'Interimsunterbringung (dauerhaft)',
+        'Brandschutz, Brandschutzbegehung, Brandschutznachbesserung',
+      ],
+      sachgebiet: [
+        'Bauzeitenplanfortschreibung',
+        'Gerüstvorhaltung',
+        'Fensterputzintervalle',
+        'Schlüsselverwaltung und Schlüsselverlust',
+        'Raumbedarf und Raumbedarfsbedarf',
+        'Containerstellplätze',
+      ],
+    },
+  },
+  oeffentlichkeit: {
+    label: 'Öffentlichkeitsarbeit',
+    names: {
+      referat: [
+        'Kommunikation & Narrative',
+        'Presse, Pressespiegel, Pressespiegelspiegel',
+        'Bürgernähe aus der Distanz',
+        'Kampagnen, Kampagnenevaluation, Folgekampagnen',
+        'Leitbild, Leitbildprozess, Leitbildprozessleitbild',
+      ],
+      sachgebiet: [
+        'Dementis',
+        'Broschürenverteilung (Altpapier)',
+        'Soziale Medien (Fax)',
+        'Hochglanzerstellung',
+        'Imagepflege nach Bedarf',
+        'Pressemitteilungen über Pressemitteilungen',
+      ],
+    },
+  },
 };
 
-/** Fantasienamen für die Leitung neuer OEs (keine realen Personen). */
-export const ORG_LEADS = [
-  'Frau Kleinschmidt-Bärwald',
-  'Herr Dr. Federlein-Moos',
-  'Frau Oberhuber',
-  'Herr Wendeling',
-  'Frau Dr. Sauerbier',
-  'Herr Mückenhaupt',
-  'Frau Ziegenspeck',
-  'Herr Brösel',
-] as const;
+/** Langnamen für OEs ohne Zuständigkeit. */
+export const GENERAL_NAMES: UnitNamePool = {
+  referat: [
+    'Grundsatzfragen der Grundsätzlichkeit',
+    'Allgemeine Angelegenheiten und besondere Allgemeinheiten',
+    'Fristen, Fristverlängerung und Fristversäumnis',
+    'Querschnittsaufgaben ohne Längsschnitt',
+    'Koordinierung und Koordinierungskoordinierung',
+    'Sonstiges, Übriges und Restliches',
+  ],
+  sachgebiet: [
+    'Vorgangsbegleitende Vorgangsbegleitung',
+    'Wiedervorlagen',
+    'Mitzeichnungsrunden',
+    'Umlaufverfahren',
+    'Ablage, Zwischenablage, Endablage',
+    'Eingangsstempel',
+    'Zuständigkeitsklärung',
+    'Allgemeines (Rest)',
+  ],
+};
 
-/** Fantasienamen der Referatsleitungen ab Rang 3 (keine realen Personen). */
+/**
+ * Fantasienamen der Referatsleitungen ab Rang 3 (keine realen Personen). Die Leitungen aller übrigen OEs
+ * würfelt der Namensgenerator (`unitLeadName` in src/core/names.ts).
+ */
 export const REFERAT_LEADS = [
   'Herr Dr. Aktenbach-Rühl',
   'Frau Wiedervorlage',
@@ -119,15 +275,62 @@ export const REFERAT_LEADS = [
 /** Kürzel der Referate ab Rang 3 nach Stufe (Stufe 0 ist das alte eigene Referat). */
 export const REFERAT_CODES = ['Z 4', '21', '22', '23'] as const;
 
-/** Arbeitsgruppen (Titel nach Gründungsreihenfolge im Jahr). */
+/**
+ * Arbeitsgruppen: Kurzname fürs Kürzel („AG Synergien“) und Langname. Die Reihenfolge der ersten sechs bleibt,
+ * damit Kürzel aus älteren Spielständen ihren Langnamen finden.
+ */
 export const WORKING_GROUP_NAMES = [
-  'Synergien',
-  'Schnittstellen',
-  'Leitbild-Umsetzung',
-  'Abstimmung der Abstimmung',
-  'Doppelsitz',
-  'Agilität',
+  { name: 'Synergien', long: 'Arbeitsgruppe zur Hebung von Synergien' },
+  { name: 'Schnittstellen', long: 'Arbeitsgruppe Schnittstellen zwischen Schnittstellen' },
+  { name: 'Leitbild-Umsetzung', long: 'Arbeitsgruppe Umsetzung des Leitbilds zur Umsetzung' },
+  { name: 'Abstimmung der Abstimmung', long: 'Unterarbeitsgruppe Abstimmung (Abstimmung offen)' },
+  { name: 'Doppelsitz', long: 'Arbeitsgruppe Doppelsitz Bonn-Berlin-Bonn' },
+  { name: 'Agilität', long: 'Arbeitsgruppe Agilität (tagt quartalsweise)' },
+  { name: 'Koordinierung', long: 'AG Arbeitsgruppenkoordinierung' },
+  { name: 'Lenkung', long: 'Interministerielle Lenkungsgruppe Lenkung' },
+  {
+    name: 'Entbürokratisierung',
+    long: 'Arbeitsgruppe Entbürokratisierung (Formblatt E-1 bis E-14)',
+  },
+  { name: 'Zukunft', long: 'Arbeitsgruppe Zukunft, nächste Sitzung vertagt' },
+  { name: 'Bürgernähe', long: 'Arbeitsgruppe Bürgernähe (nichtöffentlich)' },
+  { name: 'Prozessoptimierung', long: 'Arbeitsgruppe Optimierung des Optimierungsprozesses' },
+  { name: 'Papierlos', long: 'Arbeitsgruppe papierloses Büro (Tischvorlage, 80 Seiten)' },
+  { name: 'Kaffeekasse', long: 'Arbeitsgruppe Kaffeekasse und Teeküchenordnung' },
+  { name: 'Evaluation', long: 'Arbeitsgruppe Evaluation der Evaluation' },
+  { name: 'Erfahrungswissen', long: 'Arbeitsgruppe Lehren aus den Lehren (nicht gezogen)' },
 ] as const;
+
+/**
+ * Langnamen der festen Räume in der Szene (Türschild beim Antippen oder Heranzoomen), je Raumart.
+ * Räume der Organisationseinheiten tragen den Langnamen ihrer OE (src/scene/doorNames.ts).
+ */
+export const ROOM_TITLES: Readonly<Record<string, string>> = {
+  dienstzimmer: 'Grundsatzfragen des Mittelabflusses',
+  heizraum: 'Thermische Mittelverwertung',
+  buero: 'Vorgangserzeugung und Vorgangsverwahrung',
+  reisestelle: 'Reisestelle, Bonn-Berlin-Pendelangelegenheiten',
+  seminarraum: 'Fortbildung zur Fortbildungsplanung',
+  registratur: 'Registratur: Gutachten, Gegengutachten, Obergutachten',
+  konferenzsaal: 'Konferenzsaal: Tagungen über Tagungen',
+  serverraum: 'Lizenzen und Lizenzverwaltungslizenzen',
+  moderationsraum: 'Kartenabfrage und Kartenablage',
+  workshopraum: 'Ergebnissicherung ohne Ergebnis',
+  broschuerenlager: 'Broschüren, Faltblätter, Altpapier (vorsortiert)',
+  filmstudio: 'Imagepflege in Bewegtbild',
+  messegelaende: 'Präsenz zeigen, Präsenz zählen',
+  parkplatz: 'Fahrbereitschaft: Dienstwagen und Begleitfahrzeuge',
+  teekueche: 'Koordinierungsstelle Heißgetränke (Kaffeekasse nicht zuständig)',
+  kartonlager: 'Zentrallager Rahmenvertrag: Kartonage, Vorhaltung, Nachbestellung',
+  foyer: 'Repräsentation, Häppchen und Stehtischlogistik',
+  strategieraum: 'Leitbild 2040 und Leitbildfortschreibung',
+  antragsportal: 'Servicestelle Antragsportal (Papieranträge bitte nebenan)',
+  modellraum: 'Modellregion, Modellprojekte, Modellmodelle',
+  containerdorf: 'Interimsquartier (vorübergehend seit 2009)',
+  abteilungsleitung: 'Mittelabfluss, Mittelrückfluss und Mittelverbleib',
+  vorzimmer: 'Terminvergabe, Terminverschiebung, Terminabsage',
+  agraum: 'Abstimmungen über Abstimmungen',
+};
 
 /** Bezeichnung des eigenen Knotens je Rang und sein Leitungsaufwand in €/s. */
 export const OWN_UNIT = {
@@ -138,7 +341,7 @@ export const OWN_UNIT = {
   },
   3: {
     short: 'Abt. 2',
-    name: 'Abteilung 2 „Steuerung und Strategie“',
+    name: 'Abteilung 2 – Mittelabfluss, Mittelrückfluss und Mittelverbleib',
     leadRate: 400,
   },
 } as const;

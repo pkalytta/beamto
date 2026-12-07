@@ -710,7 +710,18 @@ export const HELP_CHAPTERS: readonly HelpChapter[] = [
           `Jedes Sachgebiet kann für eine Kanal-Kategorie zuständig sein. Die erste Zuständigkeit gibt der ganzen Kategorie +${pct(ORG.responsibilityBonus)}, jede weitere derselben Kategorie (Doppelzuständigkeit) noch einmal +${pct(ORG.duplicateBonus)}.`,
           'Ohne zuständiges Sachgebiet verbrennt jeder Kanal trotzdem seine volle Grundrate. Zuständigkeit ist ein Bonus, keine Pflicht, und kostenlos änderbar.',
         ],
-        facts: Object.values(RESPONSIBILITIES).map((r) => ({ label: r.label, value: r.unitName })),
+        facts: Object.values(RESPONSIBILITIES).map((r) => ({
+          label: r.label,
+          value: `z. B. „${r.names.referat[0]}“`,
+        })),
+      },
+      {
+        title: 'Türschilder und Langnamen',
+        text: [
+          'Jede OE hat zum Kürzel einen Langnamen nach Zuständigkeit, wie im echten Geschäftsverteilungsplan, nur ehrlicher. Wer die Zuständigkeit ändert, bekommt neue Briefköpfe gleich mit. Zwei OEs mit derselben Zuständigkeit heißen trotzdem verschieden, sonst merkt es ja jemand.',
+          'In der Szene steht der Langname unter dem Türschild, sobald Sie nah genug heranzoomen oder das Schild antippen. Wer in der Szene eine Figur antippt, erfährt Namen, Funktion und Haltung.',
+        ],
+        note: 'Die Leitungen der OEs würfelt die Personalstelle aus dem Stellenplan. Ähnlichkeiten mit lebenden Bediensteten sind dienstlich nicht vorgesehen.',
       },
       {
         title: `Ab Rang ${REFERAT.minRank}: Referate`,

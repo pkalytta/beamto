@@ -4,6 +4,7 @@ import { CHANNEL_IDS, type ChannelId } from '../content/channels';
 import type { NetworkNodeId } from '../content/network';
 import { UPGRADE_IDS, type UpgradeId } from '../content/upgrades';
 import { createHeadlineState, refreshFiller, type HeadlineState } from './headlines';
+import { createNamesState, type NamesState } from './names';
 import { createOrgState, type OrgState } from './org';
 import { createLobbyState, type LobbyState } from './lobbyState';
 import { createConsultingState, type ConsultingState } from './consultingState';
@@ -218,6 +219,8 @@ export interface GameState {
   projects: ProjectsState;
   /** Beratung: Beraterverträge, Diensthandy-Speicher, Berateraffäre (src/core/consulting.ts). */
   consulting: ConsultingState;
+  /** Namen: Spielfigur und Namens-Seed für alle Figuren und Abteilungen (src/core/names.ts). */
+  names: NamesState;
 }
 
 function recordOf<T>(value: T): Record<ChannelId, T> {
@@ -278,6 +281,7 @@ export function createInitialState(seed = 1): GameState {
     politics: createPoliticsState(seed),
     projects: createProjectsState(),
     consulting: createConsultingState(seed),
+    names: createNamesState(seed),
   };
   refreshFiller(state);
   return state;

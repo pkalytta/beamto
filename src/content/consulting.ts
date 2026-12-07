@@ -70,6 +70,8 @@ export interface ConsultingFirmDef {
   /** Kurzname für Schilder in der Szene und schmale Listen. */
   readonly short: string;
   readonly tagline: string;
+  /** Ansprechperson im Rahmenvertrag (erfunden, wie das Haus). */
+  readonly contact: string;
   /** Die Leistung im Rahmenvertrag. */
   readonly product: string;
   /** Was am Ende jeder Laufzeit übergeben wird. */
@@ -104,6 +106,7 @@ export const CONSULTING_FIRMS = [
     name: 'Dr. Folie & Partner',
     short: 'FOLIE',
     tagline: 'Wir visualisieren, was Sie schon wissen. In 16:9.',
+    contact: 'Dr. Ferdinand Folie, Gründer und Foliengeber',
     product: 'Moderierter Strategieworkshop',
     result: 'Foliensatz, 312 Seiten, davon 40 Agenda',
     deliverable: { kind: 'boost', factor: 1.1, seconds: 30 },
@@ -123,6 +126,7 @@ export const CONSULTING_FIRMS = [
     name: 'McKonsult & Partner',
     short: 'MCK',
     tagline: 'Strategie. Transformation. Anschlussauftrag.',
+    contact: 'Senior Partnerin Dr. Clarissa Zielbild',
     product: 'Strategische Neuausrichtung „Zielbild 2040“',
     result: 'Zielbild in drei Varianten, alle mit Pfeil nach oben rechts',
     deliverable: { kind: 'boost', factor: 1.15, seconds: 45 },
@@ -142,6 +146,7 @@ export const CONSULTING_FIRMS = [
     name: 'Synergon Strategy Group',
     short: 'SYNERGON',
     tagline: 'Wir heben Synergien. Wohin, steht im Anschlussangebot.',
+    contact: 'Principal Jannik Schnittmenge',
     product: 'Synergie-Hebung mit Prozesslandkarte',
     result: 'Prozesslandkarte im Format A0, mit Schnittstellen zu sich selbst',
     deliverable: { kind: 'files', share: 0.3 },
@@ -161,6 +166,7 @@ export const CONSULTING_FIRMS = [
     name: 'Kosten-Kreativ KG',
     short: 'KOKREA',
     tagline: 'Sparen ist eine Haltung. Unsere kostet extra.',
+    contact: 'Geschäftsführer Rüdiger Nebenkost',
     product: 'Kostensenkungsprogramm (Phase 1 von 7)',
     result: 'Einsparvorschlag samt Schlussrechnung mit Kreativpauschale',
     deliverable: { kind: 'invoice', share: 0.5 },
@@ -180,6 +186,7 @@ export const CONSULTING_FIRMS = [
     name: 'Prüf & Plausibel Wirtschaftsprüfung',
     short: 'P&P',
     tagline: 'Wir bestätigen, was Sie uns vorlegen. Unabhängig.',
+    contact: 'Wirtschaftsprüferin Dr. Ingeborg Testat',
     product: 'Wirtschaftlichkeitsprüfung mit Testat',
     result: 'Testat „Wirtschaftlichkeit bestätigt“, auf Büttenpapier',
     deliverable: { kind: 'testat', scandal: 0.15, meter: 0.1 },

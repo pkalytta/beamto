@@ -1,7 +1,6 @@
 import type { ChannelCategory } from '../content/channels';
 import {
   ORG,
-  ORG_LEADS,
   ORG_UNIT_TYPES,
   OWN_UNIT,
   REFERAT_CODES,
@@ -10,7 +9,9 @@ import {
   WORKING_GROUP_NAMES,
   type OrgUnitType,
 } from '../content/org';
+import { pushNews } from './headlines';
 import { spend } from './ledger';
+import { unitLeadName, unitTitle } from './names';
 import type { GameState } from './state';
 
 /*
@@ -180,7 +181,7 @@ function codeFor(state: GameState, type: OrgUnitType, parent: number | null, id:
     return `Ref. ${REFERAT_CODES[tier] ?? String(20 + tier)}`;
   }
   if (type === 'arbeitsgruppe') {
-    return `AG ${WORKING_GROUP_NAMES[(id - 1) % WORKING_GROUP_NAMES.length] ?? id}`;
+    return `AG ${WORKING_GROUP_NAMES[(id - 1) % WORKING_GROUP_NAMES.length]?.name ?? id}`;
   }
   const serial = childrenOf(state, parent, 'sachgebiet').length + 1;
   const ref = parent === null ? null : state.org.units.find((u) => u.id === parent);
@@ -192,7 +193,7 @@ function leadFor(state: GameState, type: OrgUnitType, id: number): string {
   if (type === 'referat') {
     return REFERAT_LEADS[referate(state).length % REFERAT_LEADS.length] ?? 'N. N.';
   }
-  return ORG_LEADS[(id - 1) % ORG_LEADS.length] ?? 'N. N.';
+  return unitLeadName(state.names.seed, id);
 }
 
 /** Neue OE anhängen. Der Kauf zählt als Mittelabfluss. */
@@ -206,7 +207,7 @@ export function attachUnit(
   if (check !== 'ok' || parent === undefined) return check;
   spend(state, unitPrice(state, type, parent));
   const id = state.org.nextId++;
-  state.org.units.push({
+  const unit: OrgUnit = {
     id,
     type,
     code: codeFor(state, type, parent, id),
@@ -216,7 +217,13 @@ export function attachUnit(
     staffed: true,
     rank: state.rank,
     parent,
-  });
+  };
+  state.org.units.push(unit);
+  // Umlaufschreiben an alle: neue OE mit Langname und Leitung (reine Meldung, ohne Zufall).
+  pushNews(
+    state,
+    `Umlaufschreiben: ${unitTitle(state, unit)} eingerichtet. Leitung: ${unit.lead}.`,
+  );
   return 'ok';
 }
 
@@ -347,10 +354,14 @@ export function reorganizeForRank(state: GameState, staffed: boolean): void {
   }
 }
 
-/** Zum Jahreswechsel: Arbeitsgruppen legen ihren Abschlussbericht vor und lösen sich auf. Liefert ihre Kürzel. */
+/**
+ * Zum Jahreswechsel: Arbeitsgruppen legen ihren Abschlussbericht vor und lösen sich auf. Liefert ihre Kürzel
+ * samt Langnamen („AG Synergien – Arbeitsgruppe zur Hebung von Synergien“).
+ */
 export function dissolveWorkingGroups(state: GameState): string[] {
   const done = state.org.units.filter((u) => u.type === 'arbeitsgruppe');
   if (done.length === 0) return [];
+  const titles = done.map((u) => unitTitle(state, u));
   state.org.units = state.org.units.filter((u) => u.type !== 'arbeitsgruppe');
-  return done.map((u) => u.code);
+  return titles;
 }
