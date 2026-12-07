@@ -1,0 +1,20 @@
+# Bestenliste „Amt für Mittelabfluss“ (M10) als Cloudflare Worker. Anleitung: README.md in diesem Ordner.
+name = "amt-bestenliste"
+main = "src/worker.ts"
+compatibility_date = "2025-06-01"
+# Konto-ID aus dem Cloudflare-Dashboard (oder per `wrangler login` automatisch).
+# account_id = "<ACCOUNT_ID>"
+
+# Eigene Subdomain als Custom Domain. Voraussetzung: Die Zone ky6.dev liegt bei Cloudflare.
+# Erst einkommentieren, wenn die Domain passt; ohne Route ist der Worker unter *.workers.dev erreichbar.
+# routes = [{ pattern = "scores.amt.ky6.dev", custom_domain = true }]
+
+[vars]
+# Weitere erlaubte Origins (außer https://amt.ky6.dev und http://localhost:*), durch Kommas getrennt.
+EXTRA_ORIGINS = ""
+
+[[d1_databases]]
+binding = "DB"
+database_name = "amt-bestenliste"
+database_id = "<DATABASE_ID>"
+migrations_dir = "migrations"

@@ -6,7 +6,8 @@ Isometrische Pixel-Grafik, bissige Politsatire, Behördendeutsch.
 
 **Stand:** Rang 1 (Referent:in), Rang 2 (Referatsleitung) und Rang 3 (Abteilungsleitung) sind spielbar, mit
 Beförderung, Netzwerk-Baum und Organigramm (Meilensteine M0 bis M9 und M11 Teil 1, siehe
-[GDD, Abschnitt 13](docs/GDD.md#13-umfang-und-meilensteine)). Ränge 4 bis 6 folgen.
+[GDD, Abschnitt 13](docs/GDD.md#13-umfang-und-meilensteine)). Die Bestenliste (M10) ist fertig, ihr Server noch nicht
+in Betrieb. Ränge 4 bis 6 folgen.
 
 <img src="docs/screenshots/mobile-iphone13-kanaele.png" alt="Dienstzimmer und Ausgabenkanäle auf dem Smartphone" width="300">
 
@@ -64,6 +65,10 @@ Beförderung, Netzwerk-Baum und Organigramm (Meilensteine M0 bis M9 und M11 Teil
   mit Spruch), Satire-Langnamen für Referate, Sachgebiete und Arbeitsgruppen („SG 22.3 – Vorgangsbegleitende
   Vorgangsbegleitung“), auch auf den Türschildern der Szene.
 - **Verdienstorden** (29 Erfolge, jeder bringt +1 % Verbrennung) und die **Personalakte** mit Statistik und Beurteilungen.
+- **Bestenliste** (freiwillig, aus der Personalakte): Pseudonym plus Rekorde in fünf Kategorien, vom „Bundesverdienst
+  um den Mittelabfluss“ (höchster Jahresabfluss) bis zur „Ewigen Baustelle in Gold“ (längstes unfertiges Projekt).
+  Gesendet wird nur nach ausdrücklichem Klick; kein Konto, keine Daten außer dem Pseudonym. Ohne Server
+  (`VITE_SCORES_URL`) bleibt sie unsichtbar. Server: [server/README.md](server/README.md).
 - **Einarbeitungs-Mappe** als kurzes Tutorial für die ersten Schritte.
 - **Dienstanweisung:** Hilfe mit Kapiteln zu allen Systemen und Glossar der Haushaltsbegriffe (Zahlen direkt aus dem
   Spielkern), Kontext-„?“ an Kennzahlen, „Warum ist mein Ansatz so?“ mit der echten Rechnung am Jahresabschluss und
@@ -92,17 +97,18 @@ npm run dev
 Dann http://localhost:5173 öffnen. Im Dev-Server steht der Spielzustand zum Ausprobieren als `window.game` in der Browser-Konsole bereit,
 z. B. `game.state.elapsedInYear = 11 * 60` springt in den Dezember. Der Ton steckt in `window.audio`.
 
-| Befehl              | Zweck                                                      |
-| ------------------- | ---------------------------------------------------------- |
-| `npm run dev`       | Dev-Server mit Hot Reload                                  |
-| `npm test`          | Unit-Tests (Vitest)                                        |
-| `npm run lint`      | ESLint                                                     |
-| `npm run format`    | Prettier                                                   |
-| `npm run typecheck` | TypeScript für Spiel und Skripte                           |
-| `npm run check`     | Alles, was die CI prüft: Lint, Format, Typen, Tests        |
-| `npm run build`     | Produktions-Build nach `dist/`                             |
-| `npm run preview`   | Produktions-Build lokal ansehen                            |
-| `npm run sim`       | Balancing-Simulation mit Bots (`idle`, `greedy`, `active`) |
+| Befehl               | Zweck                                                      |
+| -------------------- | ---------------------------------------------------------- |
+| `npm run dev`        | Dev-Server mit Hot Reload                                  |
+| `npm test`           | Unit-Tests (Vitest)                                        |
+| `npm run lint`       | ESLint                                                     |
+| `npm run format`     | Prettier                                                   |
+| `npm run typecheck`  | TypeScript für Spiel und Skripte                           |
+| `npm run check`      | Alles, was die CI prüft: Lint, Format, Typen, Tests        |
+| `npm run build`      | Produktions-Build nach `dist/`                             |
+| `npm run preview`    | Produktions-Build lokal ansehen                            |
+| `npm run sim`        | Balancing-Simulation mit Bots (`idle`, `greedy`, `active`) |
+| `npm run scores:dev` | Bestenlisten-Server lokal (Node mit SQLite, Port 8787)     |
 
 ### Balancing-Simulation
 
@@ -130,6 +136,7 @@ src/
 ├─ content/   Spielinhalte und Balancing-Werte (Daten, keine Logik)
 ├─ scene/     Phaser: isometrisches Dienstzimmer
 ├─ ui/        Preact: Panels, Formulare, Modals, mobile Reiter
+├─ net/       Bestenliste: gemeinsame Regeln mit dem Server, Kennzahlen, Verbindung (einziger Netzcode)
 ├─ audio/     Soundeffekte (Mini-Synth), Musik und Audio-Steuerung
 ├─ styles/    Tailwind mit den Design-Tokens aus Stitch
 ├─ game.ts    Verbindet Kern, Szene und UI (Spielschleife, Autosave)
@@ -137,7 +144,8 @@ src/
 scripts/
 ├─ sim.ts     Balancing-Simulation (Kommandozeile)
 └─ sim/       Bots, Presets, Überschreiben von Konstanten
-tests/        Vitest
+server/       Bestenlisten-Server: Cloudflare Worker mit D1 oder Node mit SQLite (eigene Anleitung)
+tests/        Vitest (dazu server/tests/)
 public/audio/ Musikdateien
 ```
 
@@ -147,6 +155,10 @@ Der Spielkern darf weder Phaser noch Preact importieren. ESLint prüft das.
 
 Pushes auf `main` werden per GitHub Actions auf GitHub Pages veröffentlicht
 (einmalig in den Repo-Einstellungen aktivieren: Settings → Pages → Source: „GitHub Actions“).
+
+Die Bestenliste erscheint nur, wenn beim Build `VITE_SCORES_URL` gesetzt ist. Der Deploy-Workflow liest sie aus der
+Repository-Variable `SCORES_URL` (Settings → Secrets and variables → Actions → Variables), z. B.
+`https://scores.amt.ky6.dev`. Lokal: `VITE_SCORES_URL=http://localhost:8787 npm run dev` neben `npm run scores:dev`.
 
 ## Mitwirkende / Lizenzen
 

@@ -833,7 +833,7 @@ Eine **Personalakte** als Aktenmappe mit Reitern:
 - **Beurteilungen:** alle Beförderungen mit Datum und Beurteilungstext
 - **Vermerke:** Graubuch-Erwähnungen, U-Ausschüsse, Lobby- und Berateraffären (rot eingestempelt)
 - **Orden:** die Verdienstorden-Leiste
-- **Rekorde:** höchster Jahresabfluss, schnellste Beförderung, meiste Rügen (dieselben Werte nutzt später das Scoreboard)
+- **Rekorde:** höchster Jahresabfluss, schnellste Beförderung, meiste Rügen (dieselben Werte nutzt die Bestenliste, M10)
 
 **Umgesetzt (M7):** Knopf „Personalakte“ (schmal: „Akte“) in der Kopfleiste neben ⚙, mit Zahl der Orden.
 Die Mappe hat die Reiter Lebenslauf, Vermerke, Orden, Rekorde und Beurteilungen (aktuelle Beurteilung mit Fortschritt, Seilschaften, alle Beförderungen).
@@ -999,7 +999,7 @@ Nachtragshaushalt, Jubiläumsbeschaffung.
 | **M7 Rang 1 komplett** ✅ | Upgrades, Balancing, Einarbeitungs-Mappe, Verdienstorden, Personalakte, Sound und Musik |
 | **M8 Beförderung + Organigramm** ✅ | Prestige, Netzwerk-Baum, Rang 2 mit Sachgebieten, Organigramm-Screen, Kamera-Zoom, Wiederbesetzung |
 | **M9 Erweiterungen** ✅ | Lobby, Großprojekte, Haushaltsereignisse und Wahljahre, dynamische Eilmeldungen, lebendige Iso-Szene |
-| **M10 Scoreboard** | Eigener Server mit Fun-Bestenliste |
+| **M10 Scoreboard** | Fun-Bestenliste mit fünf Kategorien, Meldebogen in der Personalakte und Server (Cloudflare Worker mit D1 oder Node mit SQLite) ✅ im Code; offen: Deploy durch die Spielleitung |
 | **M11 Rang 3 + Beratung** | Teil 1 ✅: Abteilungsleitung mit Referaten, Arbeitsgruppen, sechs Kanälen und eigener Etage. Teil 2: Beratungsfirmen als eigene Mechanik |
 | danach | Ränge 3–6 mit jeweils neuen OE-Typen, Pixel-Art-Pass, mobiles Feintuning |
 
@@ -1018,12 +1018,41 @@ Nachtragshaushalt, Jubiläumsbeschaffung.
 ### TODO (Wünsche, noch nicht eingeplant)
 
 - [x] **Lobby:** als Gegenkraft mit Nutzen eingeplant (siehe 6.4, M9).
-- [ ] **Server mit Scoreboard** (selbst gehostet, M10), entschieden als **lockere Fun-Liste**:
+- [x] **Server mit Scoreboard** (selbst gehostet, M10), entschieden als **lockere Fun-Liste**:
   - Pseudonym plus Kennzahlen aus der Personalakte (höchster Jahresabfluss, schnellste Beförderung, meiste Rügen
     ohne Entlassung, längstes unfertiges Großprojekt).
   - Nur Plausibilitätsprüfung (Grenzwerte, Rate-Limit); Schummeln wird hingenommen.
   - Kleiner Server, z. B. Node mit SQLite, als JSON-API; der Client funktioniert ohne Server weiter.
   - Kein Konto, keine personenbezogenen Daten außer dem gewählten Pseudonym.
+
+  **Umgesetzt (M10):** Fenster „Bestenliste – Bundesweiter Abflussvergleich“ (AmtOS-Stil, mobil als Blatt), erreichbar
+  über den Abschnitt „Bestenliste“ im Reiter „Rekorde“ der Personalakte. Fünf Kategorien mit satirischen Titeln:
+  „Bundesverdienst um den Mittelabfluss“ (höchster Jahresabfluss), „Goldenes Dezemberfieber“ (bester Dezember),
+  „Senkrechtstarter-Plakette“ (höchster Rang, bei Gleichstand die wenigsten Dienstjahre bis dorthin),
+  „Teflon-Medaille am Bande“ (Rügen über die ganze Dienstzeit; Entlassungen gibt es im Spiel nicht) und „Ewige Baustelle
+  in Gold“ (Haushaltsjahre des ältesten laufenden IT- oder Bauprojekts). Bei Gleichstand zählt die frühere Meldung.
+  - **Opt-in:** Gesendet wird nur nach Klick auf „Zur Bestenliste melden“ im Meldebogen. Pseudonym-Vorschlag aus dem
+    Namen der Spielfigur (ohne Titel, gekürzt), änderbar; der Bogen listet alles, was übertragen wird, dazu ein kurzer
+    Datenschutz-Hinweis. Eigener Eintrag lässt sich löschen.
+  - **Ein Eintrag je Spielstand:** Das Spiel erzeugt je Spiel (Namens-Seed) einen zufälligen Schlüssel und merkt ihn
+    im Browser (nicht im Spielstand). Erneutes Melden aktualisiert den Eintrag; der Server behält je Kategorie den
+    besseren Wert (ein fertiggestelltes Projekt fällt also nicht heraus). Die eigene Zeile ist hervorgehoben, auch
+    unterhalb der ersten 20 Plätze.
+  - **Kennzahlen** (`scoreValues()` in `src/net/scoreValues.ts`): rein aus dem Spielstand, dieselben Werte wie in der
+    Personalakte. Netzwerk-Code nur in `src/net/`; der Spielkern bleibt unberührt.
+  - **Plausibilität** (`src/net/scoreRules.ts`, gemeinsam für Spiel und Server): Wertebereiche je Kategorie,
+    Zusammenhänge (Dezember ≤ Jahresabfluss, jede Beförderung dauert mindestens ein Jahr, Jahre im Dienstzeitraum),
+    Pseudonym 3–24 Zeichen mit erlaubten Zeichen, Sperre für Adressen und grobe Wörter, Body höchstens 2 KB,
+    Rate-Limit 10 Meldungen je IP und 10 Minuten (IP nur gehasht mit Salz und Zeitfenster, nie gespeichert).
+  - **Server** in `server/`: Cloudflare Worker mit D1, die Logik laufzeitunabhängig (`api.ts`, `store.ts`), dazu ein
+    Node-Server mit `node:sqlite` (`npm run scores:dev`). API: `GET /scores?category=…&limit=…&id=…`,
+    `POST /scores`, `DELETE /scores`. CORS nur für `https://amt.ky6.dev` und `http://localhost:*`. Anleitung in
+    `server/README.md`.
+  - **Ohne Server:** Ohne `VITE_SCORES_URL` beim Build ist die Bestenliste unsichtbar; ist der Server nicht
+    erreichbar, zeigt das Fenster „Bestenliste derzeit nicht erreichbar“ (Zeitlimit 8 s). Der Deploy-Workflow liest
+    die Adresse aus der Repository-Variable `SCORES_URL`.
+  - **Offen:** Deploy durch die Spielleitung (D1 anlegen, Migration, Salz setzen, `wrangler deploy`, Custom Domain
+    `scores.amt.ky6.dev`, Repository-Variable `SCORES_URL`).
 - [x] **Dynamische, lustige Eilmeldungen:** umgesetzt. Vorlagen mit Auslösern und Skandal-Stufen in
   `src/content/headlines.ts` (über 180 Vorlagen, erfundene Orte, Sprecher:innen und Ensemble-Zitate), deterministischer
   Generator in `src/core/headlines.ts` mit eigenem Zufallsstrom im Spielstand und Sperrliste der letzten 32 Vorlagen.
