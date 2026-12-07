@@ -933,7 +933,7 @@ Bildschirmfotos: `docs/screenshots/mobile-*.png` (iPhone 13 und Pixel 7).
     (Skandal-Sprung, U-Ausschuss mit gelöschten Handydaten).
   - Wechselwirkung mit Netzwerk-Baum (Golfclub, Drehtür in die Wirtschaft) und Zuständigkeit „Beratung & Gutachten“.
   - Ideal ab Rang 3 (GDD 4.2), passt zu Lobby (6.4) und zum Postgame „Ruhestand“, in dem man selbst Berater:in wird.
-- [ ] **Hilfe und Erklärungstexte:** Neben der Einarbeitungs-Mappe (5.1) braucht es eine Nachschlage-Hilfe für alles,
+- [x] **Hilfe und Erklärungstexte:** Neben der Einarbeitungs-Mappe (5.1) braucht es eine Nachschlage-Hilfe für alles,
   was später dazukommt (Beförderung, Seilschaften, Organigramm, Zuständigkeiten, Bedarfsanmeldung).
   - **„Dienstanweisung“** als Hilfe-Fenster im AmtOS-Stil, aufrufbar per „?“ in der Kopfzeile: Kapitel je Spielsystem,
     kurz und mit echten Zahlen aus dem Spielkern (nicht abgeschrieben, damit sie nach dem Balancing stimmen).
@@ -944,3 +944,14 @@ Bildschirmfotos: `docs/screenshots/mobile-*.png` (iPhone 13 und Pixel 7).
   - **Erstkontakt-Hinweise:** Beim ersten Öffnen neuer Systeme (Organigramm, Netzwerk-Baum, Rang 2) erscheint einmal
     ein kurzer Umlaufzettel, abschaltbar in den Einstellungen.
   - Mobil als Bottom-Sheet; Texte zentral in `src/content/help.ts`.
+  - **Umgesetzt:** 17 Kapitel samt Glossar in `src/content/help.ts`; alle Zahlen kommen aus den Konstanten
+    (`src/content/balance.ts`, Ränge, Netzwerk, Organigramm), ein Test prüft das. Fenster `HelpDialog` (links
+    Inhaltsverzeichnis, rechts Kapitel mit „Ihr Stand“ aus dem laufenden Spiel; mobil Liste und Detail als Sheet),
+    „?“ in der Kopfzeile (mobil unter 480 px im aufklappbaren Bereich), Esc schließt. Kontext-„?“ (`HelpTip`) an
+    Haushaltsübersicht, Kanälen, Genehmigungen, Skandal-Meter, Anträgen, Prüfung, Unfällen, Netzwerk, Organigramm,
+    Personalakte, Dienstschluss und Urkunde. Am Jahresabschluss „Warum ist mein Ansatz so?“ mit der echten Rechnung:
+    `budgetCalculation` in `src/core/economy.ts` wird von `closeYear` selbst genutzt, `src/core/budgetExplain.ts`
+    ergänzt Ausgabereste; der Bericht speichert dazu die Grundrate (`capacity`, alte Stände ohne sie werden so weit
+    wie möglich erklärt). Umlaufzettel für Organigramm, Netzwerk-Baum, Rang 2, ersten Rechnungshof und ersten
+    U-Ausschuss; gesehen/abgeschaltet je Gerät unter eigenem Schlüssel `amt-fuer-mittelabfluss/hinweise` (nicht im
+    Spielstand), in den Einstellungen abschaltbar und zurücksetzbar.

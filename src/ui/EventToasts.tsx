@@ -4,6 +4,7 @@ import { isRushActive, savingsRate } from '../core/economy';
 import { accidentText } from '../core/events';
 import { formatRate } from '../core/format';
 import type { GameController } from '../game';
+import { HelpTip } from './HelpTip';
 
 /** Störungsmeldung bei einem Effizienz-Unfall (GDD 6.3), im Stil eines AmtOS-Fehlerdialogs. */
 export function AccidentToast({ game }: { game: GameController }) {
@@ -17,7 +18,7 @@ export function AccidentToast({ game }: { game: GameController }) {
     <div class="bevel w-80 max-w-[calc(100vw-2rem)] shadow-hard max-lg:w-full" role="alert">
       <div class="flex items-center justify-between bg-pc-title px-2 py-0.5 font-pc text-base text-white">
         <span>Störungsmeldung</span>
-        <span aria-hidden="true">×</span>
+        <HelpTip game={game} chapter="unfaelle" tone="pc" />
       </div>
       <div class="flex gap-3 p-3 max-lg:p-2">
         <svg

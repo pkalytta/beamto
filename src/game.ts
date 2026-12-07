@@ -46,6 +46,15 @@ import { unlockNode, type UnlockCheck } from './core/network';
 import { attachUnit, restaffUnit, setResponsibility, type OrgCheck } from './core/org';
 import type { PromotionRecord } from './core/state';
 import type { UpgradeId } from './content/upgrades';
+import { DEFAULT_HELP_CHAPTER, type HelpChapterId, type HintId } from './content/help';
+import {
+  DEFAULT_HINT_SETTINGS,
+  loadHintSettings,
+  markHintSeen,
+  saveHintSettings,
+  shouldShowHint,
+  type HintSettings,
+} from './core/hints';
 import {
   acknowledgeQuota,
   closeTutorial,
@@ -108,6 +117,16 @@ export class GameController {
   readonly networkOpen = signal(false);
   /** In der Szene angeklickter Kanal (Schreibtisch, Rack …), z. B. zum Hervorheben in der Kanal-Liste. */
   readonly selectedChannel = signal<ChannelId | null>(null);
+  /** „Dienstanweisung“ (Hilfe) geöffnet? */
+  readonly helpOpen = signal(false);
+  /** Aufgeschlagenes Kapitel der Dienstanweisung. */
+  readonly helpChapter = signal<HelpChapterId>(DEFAULT_HELP_CHAPTER);
+  /** Direkt zu einem Kapitel geöffnet (Kontext-Hilfe)? Mobil zeigt die Hilfe dann gleich das Kapitel. */
+  readonly helpDeepLink = signal(false);
+  /** Erstkontakt-Hinweise: eingeschaltet? schon gelesen? (eigener Speicher-Eintrag, nicht im Spielstand) */
+  readonly hintSettings = signal<HintSettings>(DEFAULT_HINT_SETTINGS);
+  /** Wartende Umlaufzettel, der erste wird angezeigt. */
+  readonly hintQueue = signal<readonly HintId[]>([]);
 
   private uiAccumulator = 0;
   private readonly burnListeners = new Set<BurnListener>();
@@ -126,6 +145,7 @@ export class GameController {
     this.now = options.now ?? Date.now;
     this.newSeed = options.seed ?? randomSeed;
 
+    this.hintSettings.value = loadHintSettings(this.storage);
     const loaded = loadGame(this.storage, this.newSeed());
     this.state = loaded.state;
     this.rememberOrders();
@@ -266,6 +286,7 @@ export class GameController {
 
   openOrgPlan(): void {
     this.orgPlanOpen.value = true;
+    this.showHint('organigramm');
   }
 
   closeOrgPlan(): void {
@@ -274,10 +295,67 @@ export class GameController {
 
   openNetwork(): void {
     this.networkOpen.value = true;
+    this.showHint('netzwerk');
   }
 
   closeNetwork(): void {
     this.networkOpen.value = false;
+  }
+
+  // --- Dienstanweisung und Umlaufzettel ------------------------------------------
+
+  /** Dienstanweisung öffnen, optional gleich bei einem Kapitel (Kontext-Hilfe). */
+  openHelp(chapter?: HelpChapterId): void {
+    if (chapter) this.helpChapter.value = chapter;
+    this.helpDeepLink.value = chapter !== undefined;
+    this.helpOpen.value = true;
+  }
+
+  closeHelp(): void {
+    this.helpOpen.value = false;
+  }
+
+  /** Umlaufzettel in die Warteschlange stellen, falls eingeschaltet und noch nicht gelesen. */
+  showHint(id: HintId): void {
+    if (!shouldShowHint(this.hintSettings.value, id) || this.hintQueue.value.includes(id)) return;
+    this.hintQueue.value = [...this.hintQueue.value, id];
+  }
+
+  /** Den angezeigten Umlaufzettel abzeichnen: gilt als gelesen und erscheint nicht wieder. */
+  dismissHint(): void {
+    const [current, ...rest] = this.hintQueue.value;
+    if (!current) return;
+    this.updateHintSettings(markHintSeen(this.hintSettings.value, current));
+    this.hintQueue.value = rest;
+  }
+
+  /** Umlaufzettel ein- oder ausschalten. Ausschalten räumt wartende Zettel ab. */
+  setHintsEnabled(enabled: boolean): void {
+    this.updateHintSettings({ ...this.hintSettings.value, enabled });
+    if (!enabled) this.hintQueue.value = [];
+    else this.checkHints();
+  }
+
+  /** Alle Umlaufzettel wieder als ungelesen markieren. */
+  resetHints(): void {
+    this.updateHintSettings({ ...this.hintSettings.value, seen: [] });
+    this.checkHints();
+  }
+
+  private updateHintSettings(settings: HintSettings): void {
+    this.hintSettings.value = settings;
+    saveHintSettings(this.storage, settings);
+  }
+
+  /** Erstkontakt mit Systemen, die nicht über einen Knopf geöffnet werden (Rang 2, Prüfung, U-Ausschuss). */
+  private checkHints(): void {
+    const s = this.state;
+    if (!this.hintSettings.value.enabled) return;
+    if (s.rank >= 2 && !s.yearEnd) this.showHint('rang2');
+    if (s.audit && !s.yearEnd) this.showHint('rechnungshof');
+    if (s.inquiry) this.showHint('ausschuss');
+    if (this.orgPlanOpen.value) this.showHint('organigramm');
+    if (this.networkOpen.value) this.showHint('netzwerk');
   }
 
   /** Den ältesten Toast „Verliehen“ entfernen. */
@@ -329,6 +407,7 @@ export class GameController {
   reset(): void {
     this.state = createInitialState(this.newSeed());
     this.rememberOrders();
+    this.hintQueue.value = [];
     this.offlineReport.value = null;
     this.save();
     this.notify();
@@ -430,6 +509,7 @@ export class GameController {
 
   private notify(): void {
     this.announceOrders();
+    this.checkHints();
     this.version.value++;
   }
 }

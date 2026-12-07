@@ -14,6 +14,7 @@ import {
   type TreeNode,
 } from './careerView';
 import { Digits } from './Digits';
+import { HelpTip } from './HelpTip';
 
 const TREE: NetworkTree = networkTree();
 
@@ -58,6 +59,7 @@ export function NetworkDialog({ game }: { game: GameController }) {
           <h2 id="network-title" class="flex-1 truncate font-display text-base">
             Netzwerk – Seilschaften und Kontaktpflege
           </h2>
+          <HelpTip game={game} chapter="netzwerk" tone="pc" />
           <button
             type="button"
             class="bevel h-5 w-5 font-pc text-base leading-3 text-ink"

@@ -26,6 +26,7 @@ import type { GameState, YearRecord } from '../core/state';
 import type { GameController } from '../game';
 import { canPromote } from '../core/career';
 import { appraisalView, rankLabel, seilschaftBonus } from './careerView';
+import { HelpTip } from './HelpTip';
 import { OrderMedal, RibbonBar } from './medals';
 import { BlockBar } from './TopBar';
 
@@ -285,7 +286,10 @@ function Beurteilungen({ game }: { game: GameController }) {
 
   return (
     <div>
-      <h3 class="mb-1 font-display text-base uppercase">Dienstliche Beurteilung</h3>
+      <h3 class="mb-1 flex items-center gap-2 font-display text-base uppercase">
+        Dienstliche Beurteilung
+        <HelpTip game={game} chapter="befoerderung" topic="Beförderung und Beurteilung" />
+      </h3>
       <p class="mb-3 text-sm">
         Maßgeblich ist allein der Mittelabfluss im aktuellen Rang. Befördert wird zum Jahreswechsel,
         ab „{APPRAISAL_LABELS[1]}“.
@@ -354,6 +358,7 @@ function Beurteilungen({ game }: { game: GameController }) {
         >
           Netzwerk öffnen
         </button>
+        <HelpTip game={game} chapter="netzwerk" topic="Seilschaften und Netzwerk-Baum" />
       </div>
 
       <h4 class="mb-2 border-b-2 border-paper-line font-display text-base">Beförderungen</h4>

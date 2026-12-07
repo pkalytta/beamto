@@ -193,6 +193,8 @@ function yearEndReport(value: unknown): YearEndReport | null {
   const year = amount(value.year, NaN, BALANCE.firstYear);
   const nextBudget = amount(value.nextBudget, NaN);
   if (Number.isNaN(year) || Number.isNaN(nextBudget)) return null;
+  // Grundrate der Bedarfsanmeldung: nur übernehmen, wenn gültig (ältere Berichte kennen sie nicht).
+  const capacity = amount(value.capacity, NaN);
   return {
     year: Math.floor(year),
     budget: amount(value.budget, 0),
@@ -202,6 +204,7 @@ function yearEndReport(value: unknown): YearEndReport | null {
     reprimands: count(value.reprimands),
     peakScandal: clamp(amount(value.peakScandal, 0), 0, 1),
     nextBudget,
+    ...(Number.isNaN(capacity) ? {} : { capacity }),
   };
 }
 

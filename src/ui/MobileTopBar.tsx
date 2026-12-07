@@ -66,6 +66,17 @@ export function MobileTopBar({
           </span>
         </button>
 
+        {/* Unter 480 px reicht der Platz neben Kasse und Quote nicht: dann steht „?“ in der aufgeklappten Zeile. */}
+        <button
+          type="button"
+          class="bevel h-11 w-11 shrink-0 font-pc text-xl leading-6 active:translate-x-px active:translate-y-px max-[479px]:hidden"
+          onClick={() => game.openHelp()}
+          title="Dienstanweisung: Hilfe zu allen Spielsystemen und Glossar"
+          aria-label="Dienstanweisung: Hilfe und Glossar"
+        >
+          ?
+        </button>
+
         <button
           type="button"
           class="bevel h-11 w-11 shrink-0 font-pc text-xl leading-6 active:translate-x-px active:translate-y-px"
@@ -123,6 +134,15 @@ export function MobileTopBar({
               </button>
             )}
           </div>
+          <button
+            type="button"
+            class="bevel col-span-2 mb-1 flex items-center justify-center gap-2 px-2 active:translate-x-px active:translate-y-px"
+            onClick={() => game.openHelp()}
+            aria-label="Dienstanweisung: Hilfe und Glossar"
+          >
+            <span class="font-pc text-xl leading-6">?</span>
+            <span class="font-display text-base">Dienstanweisung</span>
+          </button>
         </div>
       )}
     </header>

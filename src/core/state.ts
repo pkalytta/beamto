@@ -20,7 +20,13 @@ export interface YearEndReport {
   readonly reprimands: number;
   /** Höchster Skandal-Stand des Jahres. Ab Hauptstadtpresse gibt es einen Eintrag im Graubuch. */
   readonly peakScandal: number;
+  /** Neuer Ansatz ohne übertragene Ausgabereste (Rechenweg: `budgetCalculation` in economy.ts). */
   readonly nextBudget: number;
+  /**
+   * Grundrate der Kanäle in €/s zum Jahresende (Grundlage der Bedarfsanmeldung). Fehlt in Berichten aus
+   * Spielständen von vor der Erklärung „Warum ist mein Ansatz so?“.
+   */
+  readonly capacity?: number;
 }
 
 /** Zeile im Lebenslauf der Personalakte (GDD 10.2): ein abgeschlossenes Haushaltsjahr. */

@@ -1,4 +1,12 @@
-import { ACCIDENT, BALANCE, GRANT, ORDER_BONUS, SCANDAL, YEAR_SECONDS } from '../content/balance';
+import {
+  ACCIDENT,
+  AUDIT,
+  BALANCE,
+  GRANT,
+  ORDER_BONUS,
+  SCANDAL,
+  YEAR_SECONDS,
+} from '../content/balance';
 import { CHANNEL_BY_ID, CHANNEL_IDS, type ChannelDef, type ChannelId } from '../content/channels';
 import { isDecember } from './calendar';
 import { networkCategoryPrice, networkCategoryRate, seilschaftMultiplier } from './network';
@@ -160,18 +168,93 @@ export function quota(spent: number, budget: number): number {
   return spent / budget;
 }
 
+/** Welche Regel den Ansatz des Folgejahres bestimmt hat (vor Bedarfsanmeldung und Rügen). */
+export type BudgetRule =
+  /** Quote ≥ 100 %: Abfluss × Wachstumsfaktor. */
+  | 'growth'
+  /** Haushaltsrest: Kürzung auf den tatsächlichen Abfluss. */
+  | 'cut'
+  /** Haushaltsrest: Kürzung, aber nicht unter den Mindestanteil des alten Ansatzes. */
+  | 'floor';
+
+/** Rechenweg zum Haushaltsansatz des Folgejahres (GDD 2.2), Schritt für Schritt. */
+export interface BudgetCalculation {
+  readonly budget: number;
+  readonly spent: number;
+  readonly quota: number;
+  readonly rule: BudgetRule;
+  /** Ergebnis der Regel: Abfluss × Wachstum bzw. Abfluss oder Untergrenze. */
+  readonly ruleAmount: number;
+  /** Untergrenze bei Kürzung: alter Ansatz × `budgetFloorShare`. */
+  readonly floorAmount: number;
+  /** Grundrate der Kanäle in €/s, auf der die Bedarfsanmeldung beruht. */
+  readonly capacity: number;
+  /** Bedarfsanmeldung: Grundrate × Jahreslänge × `capacityBudgetFactor`. */
+  readonly demand: number;
+  /** True, wenn die Bedarfsanmeldung höher war als die Regel und deshalb gilt. */
+  readonly demandApplied: boolean;
+  /** Ansatz vor Rügen (gerundet): das Größere aus Regel und Bedarfsanmeldung. */
+  readonly beforeReprimands: number;
+  readonly reprimands: number;
+  /** Faktor aus den Rügen des Rechnungshofs (1 = keine Kürzung). */
+  readonly reprimandFactor: number;
+  /** Neuer Haushaltsansatz (ohne übertragene Ausgabereste). */
+  readonly nextBudget: number;
+}
+
+/** Kürzung durch Rügen: je Rüge `reprimandBudgetCut`, höchstens bis `reprimandBudgetFloor`. */
+export function reprimandFactor(reprimands: number): number {
+  return Math.max(1 - AUDIT.reprimandBudgetCut * reprimands, AUDIT.reprimandBudgetFloor);
+}
+
 /**
- * Haushaltsansatz des Folgejahres (GDD 2.2):
- * - Quote ≥ 100 %: Abfluss × Wachstumsfaktor, mindestens die Bedarfsanmeldung
- *   (Grundrate `capacity` in €/s × Jahreslänge × `capacityBudgetFactor`)
+ * Haushaltsansatz des Folgejahres mit Rechenweg (GDD 2.2):
+ * - Quote ≥ 100 %: Abfluss × Wachstumsfaktor
  * - Quote < 100 %: der tatsächliche Abfluss, höchstens aber −50 % (abgefederte Kürzung)
+ * - in beiden Fällen mindestens die Bedarfsanmeldung (Grundrate `capacity` in €/s × Jahreslänge ×
+ *   `capacityBudgetFactor`)
+ * - danach kürzt jede Rüge des Rechnungshofs.
+ * `closeYear` rechnet genau hiermit, die Erklärung im Jahresabschluss ebenso.
  */
-export function nextBudget(budget: number, spent: number, capacity = 0): number {
+export function budgetCalculation(
+  budget: number,
+  spent: number,
+  capacity = 0,
+  reprimands = 0,
+): BudgetCalculation {
   const q = quota(spent, budget);
-  const rule =
-    q >= 1 ? spent * BALANCE.budgetGrowth : Math.max(spent, budget * BALANCE.budgetFloorShare);
+  const floorAmount = budget * BALANCE.budgetFloorShare;
+  const rule: BudgetRule = q >= 1 ? 'growth' : spent >= floorAmount ? 'cut' : 'floor';
+  const ruleAmount =
+    rule === 'growth' ? spent * BALANCE.budgetGrowth : Math.max(spent, floorAmount);
   const demand = capacity * YEAR_SECONDS * BALANCE.capacityBudgetFactor;
-  return Math.round(Math.max(rule, demand));
+  const beforeReprimands = Math.round(Math.max(ruleAmount, demand));
+  const factor = reprimandFactor(reprimands);
+  return {
+    budget,
+    spent,
+    quota: q,
+    rule,
+    ruleAmount,
+    floorAmount,
+    capacity,
+    demand,
+    demandApplied: demand > ruleAmount,
+    beforeReprimands,
+    reprimands,
+    reprimandFactor: factor,
+    nextBudget: Math.round(beforeReprimands * factor),
+  };
+}
+
+/** Haushaltsansatz des Folgejahres vor Rügen (siehe `budgetCalculation`). */
+export function nextBudget(budget: number, spent: number, capacity = 0): number {
+  return budgetCalculation(budget, spent, capacity).beforeReprimands;
+}
+
+/** Übertragene Ausgabereste: Anteil `share` des Haushaltsrests, der nicht verfällt (Netzwerk). */
+export function carryOverAmount(rest: number, share: number): number {
+  return Math.round(Math.max(rest, 0) * share);
 }
 
 /** Vergabevermerk: Vorgänge, die ein Kauf zum angegebenen Preis kostet (`factor` aus Upgrades). */

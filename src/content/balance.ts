@@ -92,6 +92,8 @@ export const AUDIT = {
   reprimandScandal: 0.2,
   /** Jede Rüge kürzt den nächsten Haushaltsansatz um diesen Anteil. */
   reprimandBudgetCut: 0.05,
+  /** Rügen kürzen den Ansatz höchstens auf diesen Anteil (also um höchstens die Hälfte). */
+  reprimandBudgetFloor: 0.5,
 } as const;
 
 /** Effizienz-Unfälle (GDD 6.3). */
@@ -109,6 +111,9 @@ export const GRANT = {
   chancePerSecond: 1 / 150,
   visibleSeconds: 12,
   cooldownSeconds: 45,
+  /** Wahrscheinlichkeit der Wirkungen: Rausch, sonst Nachbewilligung, sonst Vorgänge-Regen. */
+  rushChance: 0.45,
+  fundsChance: 0.35,
   rushMultiplier: 7,
   rushSeconds: 30,
   /** Nachbewilligung: Anteil am Haushaltsansatz. */

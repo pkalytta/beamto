@@ -9,6 +9,8 @@ import { channelRate, nextPrice, nextPurchaseFiles } from '../core/economy';
 import { formatMoney, formatNumber, formatRate } from '../core/format';
 import { canBuy, needsApproval } from '../core/simulation';
 import type { GameController } from '../game';
+import { Digits } from './Digits';
+import { HelpTip } from './HelpTip';
 
 /** So lange bleibt ein in der Szene angeklickter Kanal hervorgehoben. */
 const SELECTION_MS = 4000;
@@ -56,9 +58,10 @@ export function ChannelPanel({ game }: { game: GameController }) {
         </span>
       </div>
       <div class="folder flex-1 p-3 lg:min-h-0 lg:overflow-y-auto">
-        <div class="paper mb-3 flex items-center justify-between px-2 py-1 shadow-none">
+        <div class="paper mb-3 flex items-center justify-between gap-2 px-2 py-1 shadow-none">
           <h2 class="font-display text-base uppercase">Ausgabenkanäle</h2>
-          <span class="text-sm text-ink-blue">Umlaufmappe I</span>
+          <span class="ml-auto text-sm text-ink-blue">Umlaufmappe I</span>
+          <HelpTip game={game} chapter="kanaele" />
         </div>
         <ul ref={list} class="space-y-2">
           {channelsForRank(game.state.rank)
@@ -111,7 +114,12 @@ function ChannelRow({
           )}
         </div>
         {locked ? (
-          <p class="text-sm">Genehmigung erforderlich: {formatNumber(approvalCost)} Vorgänge</p>
+          <p class="flex items-center gap-2 text-sm">
+            <span>
+              <Digits text={`Genehmigung erforderlich: ${formatNumber(approvalCost)} Vorgänge`} />
+            </span>
+            <HelpTip game={game} chapter="vorgaenge" topic="Genehmigung und Vorgänge" />
+          </p>
         ) : (
           <div class="mt-1 flex flex-wrap items-center gap-2 text-sm font-bold tabular-nums">
             <span class="bg-night px-1 text-ember">

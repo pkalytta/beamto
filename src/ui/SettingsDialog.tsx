@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { audio as defaultAudio, type AudioController } from '../audio/AudioController';
 import { MUSIC_SHUFFLE, MUSIC_TRACKS, musicTrack, type MusicChoice } from '../audio/music';
+import { HINT_IDS } from '../content/help';
 import type { GameController } from '../game';
 
 type Notice = { kind: 'ok' | 'error'; text: string } | null;
@@ -42,6 +43,7 @@ export function SettingsDialog({
   const [confirmReset, setConfirmReset] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
   const lastSaved = game.lastSavedAt.value;
+  const hints = game.hintSettings.value;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -212,6 +214,56 @@ export function SettingsDialog({
                 >
                   Einarbeitungs-Mappe erneut aufrufen
                 </button>
+              </fieldset>
+
+              <fieldset class="bevel-inset flex flex-col gap-2 p-2">
+                <legend class="px-1">Hilfe und Umlaufzettel</legend>
+                <div>
+                  <button
+                    type="button"
+                    class={BUTTON}
+                    onClick={() => {
+                      onClose();
+                      game.openHelp();
+                    }}
+                  >
+                    Dienstanweisung öffnen
+                  </button>
+                </div>
+                <label class="flex items-start gap-2">
+                  <input
+                    type="checkbox"
+                    class="mt-1 h-4 w-4 shrink-0"
+                    checked={hints.enabled}
+                    onChange={(e) => game.setHintsEnabled(e.currentTarget.checked)}
+                  />
+                  <span>
+                    Umlaufzettel beim ersten Kontakt mit neuen Systemen (Organigramm, Netzwerk, Rang
+                    2, Rechnungshof, U-Ausschuss)
+                  </span>
+                </label>
+                <div class="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    class={BUTTON}
+                    disabled={hints.seen.length === 0}
+                    onClick={() => {
+                      game.resetHints();
+                      setNotice({
+                        kind: 'ok',
+                        text: 'Umlaufzettel zurückgesetzt. Sie erscheinen beim nächsten Kontakt erneut.',
+                      });
+                    }}
+                  >
+                    Umlaufzettel zurücksetzen
+                  </button>
+                  <span>
+                    {hints.seen.length} von {HINT_IDS.length} abgezeichnet
+                  </span>
+                </div>
+                <p class="text-base leading-5 text-pc-dark">
+                  Gilt für dieses Gerät und gehört nicht zum Spielstand.
+                </p>
               </fieldset>
 
               <fieldset class="border-2 border-stamp-red p-2">

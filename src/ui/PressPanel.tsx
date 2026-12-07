@@ -3,6 +3,7 @@ import { scandalLevel } from '../core/economy';
 import { formatMoney, formatNumber, formatPercent } from '../core/format';
 import { inquirySecondsLeft, reportCost, workingGroupCost } from '../core/scandal';
 import type { GameController } from '../game';
+import { HelpTip } from './HelpTip';
 
 const LEVELS = ['Ruhig', 'Lokalpresse', 'Hauptstadtpresse', 'Untersuchungsausschuss'] as const;
 const EFFECTS = ['', 'Kanäle −10 %', 'Kanäle −25 %', 'Kanäle −50 %'] as const;
@@ -19,7 +20,10 @@ export function PressPanel({ game }: { game: GameController }) {
   return (
     <article class="paper p-3" aria-label="Skandal-Meter" data-tab="presse">
       <header class="mb-3 flex items-center justify-between border-b-2 border-paper-line pb-1">
-        <h2 class="font-display text-base uppercase">Skandal-Meter</h2>
+        <h2 class="flex items-center gap-2 font-display text-base uppercase">
+          Skandal-Meter
+          <HelpTip game={game} chapter="skandal" topic="Skandal, Presse und U-Ausschuss" />
+        </h2>
         <span class="bg-scandal px-1 font-pc text-xl leading-6 text-white tabular-nums">
           {formatPercent(s.scandal, 1)}
         </span>

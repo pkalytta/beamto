@@ -216,12 +216,12 @@ export function claimGrant(state: GameState): GrantEffect | null {
 
   state.stats.grants += 1;
   const roll = random(state);
-  if (roll < 0.45) {
+  if (roll < GRANT.rushChance) {
     state.rushUntil = state.playTime + GRANT.rushSeconds;
     announce(state, 'grant-rush');
     return 'rush';
   }
-  if (roll < 0.8) {
+  if (roll < GRANT.rushChance + GRANT.fundsChance) {
     const before = state.budget;
     grantFunds(state, state.budget * GRANT.budgetShare);
     announce(state, 'grant-funds', { betrag: state.budget - before });
