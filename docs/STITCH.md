@@ -76,13 +76,16 @@ Schatten nur als harter Versatz (4 px, keine Unschärfe). Alle Maße sind Vielfa
 
 | Rolle | Schrift | Größen |
 |---|---|---|
-| Überschriften, Zahlen, Buttons | **Pixelify Sans** | 32 / 24 / 16 px |
+| Überschriften, Buttons, Stempel | **Pixelify Sans** | 32 / 24 / 16 px |
 | Formular-Fließtext | **Courier Prime** | 16 / 14 px |
-| PC-Fenster, Terminal, Ticker | **VT323** | 20 / 16 px |
+| Zahlen, Beträge, PC-Fenster, Terminal, Ticker | **VT323** | 40 / 32 / 20 / 16 px |
 
 > **Lesbarkeit:** Pixelify Sans nur im **normalen Schnitt (400)** und in **16, 24 oder 32 px** verwenden.
 > Im Fettschnitt (700) sieht das große „G“ wie ein „B“ aus („Bemeindeverwaltung“, „BENEHMIBEN“).
 > Hervorhebung entsteht über Größe, Farbe und Stempelrahmen, nicht über Fettdruck.
+>
+> **Zahlen nie in Pixelify Sans:** Dort sind „5“ und „S“ praktisch gleich („2S.000 €“, „6S,3 %“).
+> Alle Beträge, Prozente, Zähler und Datumsziffern stehen in **VT323**.
 
 ### 2.3 Formen und Effekte
 
@@ -138,7 +141,8 @@ game scene: #23262B.
 
 Rules: NO rounded corners, NO gradients, NO blurred shadows – only hard 4px offset shadows.
 2px solid borders. Spacing in multiples of 4px. Crisp, pixelated look. Fonts: Pixelify Sans
-in REGULAR weight only, never bold (headings, numbers, buttons), Courier Prime (form text), VT323 (PC windows, ticker).
+in REGULAR weight only, never bold (headings, buttons, stamps; NEVER for digits, its 5 looks like S),
+Courier Prime (form text), VT323 (ALL numbers and amounts, PC windows, ticker).
 Use a fictional coat of arms (a burning banknote on a file binder) – never real state eagles.
 
 First screen: the MAIN GAME SCREEN, desktop 1440x900, as described next.
@@ -164,7 +168,7 @@ TOP BAR (AmtOS-style strip across the full width):
 
 CENTER (about 55% width): placeholder area with dark background #23262B labeled
 "Iso-Szene (Phaser) – Dienstzimmer, Dienstsitz Bonn". Overlay a large square stamp-style action button at the
-bottom center: "GELDSCHEIN VERBRENNEN" with a small flame icon and "+10 €" hint.
+bottom center: "GELDSCHEIN VERBRENNEN" with a small flame icon and "−10 €" hint (money leaves, so always a minus).
 
 LEFT PANEL – green circulation folder labeled "Ausgabenkanäle" with file tabs on top:
 "Kanäle", "Personal", "Projekte". List rows (pixel icon, name, owned count, rate, price,

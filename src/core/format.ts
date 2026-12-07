@@ -77,7 +77,7 @@ export function formatRate(value: number, unit = '€/s'): string {
 }
 
 /** Quote als Prozent: 26,3 % (Anteil 0,263). */
-export function formatPercent(share: number, decimals = 1): string {
-  const fmt = decimals === 2 ? twoDecimals : oneDecimal;
+export function formatPercent(share: number, decimals: 0 | 1 | 2 = 1): string {
+  const fmt = decimals === 2 ? twoDecimals : decimals === 1 ? oneDecimal : integer;
   return `${fmt.format(share * 100)}${NBSP}%`;
 }

@@ -1,7 +1,11 @@
 import { useEffect, useRef } from 'preact/hooks';
 import type { GameController } from '../game';
 import { createPhaserGame } from '../scene/createGame';
+import { specialFundsAvailable } from '../core/events';
+import { AuditModal } from './AuditModal';
 import { ChannelPanel } from './ChannelPanel';
+import { AccidentToast, GrantFlyer, RushBanner } from './EventToasts';
+import { SpecialFundsButton } from './SpecialFundsButton';
 import { SummaryPanel } from './SummaryPanel';
 import { Ticker } from './Ticker';
 import { TopBar } from './TopBar';
@@ -19,7 +23,11 @@ export function App({ game }: { game: GameController }) {
         <ChannelPanel game={game} />
         <SummaryPanel game={game} />
       </main>
-      <Ticker />
+      <Ticker game={game} />
+      <div class="fixed right-4 bottom-16 z-10">
+        <AccidentToast game={game} />
+      </div>
+      <AuditModal game={game} />
       <YearEndModal game={game} />
     </div>
   );
@@ -40,17 +48,25 @@ function ScenePanel({ game }: { game: GameController }) {
       class="relative order-first flex min-h-[420px] flex-col lg:min-h-0 border-2 border-pc-dark bg-night shadow-hard lg:order-none lg:col-start-2 lg:row-start-1"
     >
       <div ref={host} class="min-h-[320px] flex-1 overflow-hidden" />
+      <RushBanner game={game} />
+      <GrantFlyer game={game} />
       <div class="pointer-events-none absolute inset-x-0 bottom-6 flex justify-center">
-        <button
-          type="button"
-          class="stamp stamp-red pointer-events-auto -rotate-1 px-8 py-3 shadow-hard"
-          onClick={() => game.clickBurn()}
-        >
-          <span class="block text-[24px] leading-7">Geldschein verbrennen</span>
-          <span class="block font-body text-sm font-normal normal-case tracking-normal">
-            +10 € Sofortabfluss · oder auf den Ofen klicken
-          </span>
-        </button>
+        <div class="pointer-events-auto">
+          {specialFundsAvailable(game.state) ? (
+            <SpecialFundsButton game={game} large />
+          ) : (
+            <button
+              type="button"
+              class="stamp stamp-red -rotate-1 px-8 py-3 shadow-hard"
+              onClick={() => game.clickBurn()}
+            >
+              <span class="block text-[24px] leading-7">Geldschein verbrennen</span>
+              <span class="block font-body text-sm normal-case tracking-normal">
+                −10 € Sofortabfluss · oder auf einen Ofen klicken
+              </span>
+            </button>
+          )}
+        </div>
       </div>
     </section>
   );

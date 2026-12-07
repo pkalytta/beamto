@@ -50,7 +50,7 @@ function ChannelRow({ game, def }: { game: GameController; def: ChannelDef }) {
         <div class="flex flex-wrap items-center gap-1">
           <span class="font-display text-base leading-5">{def.name}</span>
           {owned > 0 && (
-            <span class="border border-ink bg-folder-beige px-1 font-display text-base leading-5 tabular-nums">
+            <span class="border border-ink bg-folder-beige px-1 font-pc text-xl leading-5 tabular-nums">
               ×{owned}
             </span>
           )}

@@ -34,7 +34,7 @@ export function TopBar({ game }: { game: GameController }) {
           }`}
         >
           <span class="font-display text-base uppercase">{MONTH_NAMES[month]}</span>
-          <span class="font-display text-[32px] leading-8 tabular-nums">
+          <span class="font-pc text-[40px] leading-8 tabular-nums">
             {dayOfMonth(s.year, s.elapsedInYear)}
           </span>
         </div>
@@ -48,7 +48,7 @@ export function TopBar({ game }: { game: GameController }) {
 
       <div class="border-2 border-pc-dark bg-term-bg px-3 py-1">
         <div class="font-pc text-base text-term-green">HAUSHALTSMITTEL</div>
-        <div class="font-display text-[24px] leading-7 text-money tabular-nums">
+        <div class="font-pc text-[32px] leading-7 text-money tabular-nums">
           {formatMoney(s.cash)}
         </div>
       </div>

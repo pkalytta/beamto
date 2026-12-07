@@ -134,4 +134,25 @@
     border-color: var(--color-pc-shadow) var(--color-pc-highlight) var(--color-pc-highlight)
       var(--color-pc-shadow);
   }
+
+  /* Laufschrift im Nachrichtenticker: zwei Kopien hintereinander, um −50 % verschoben. */
+  .ticker {
+    display: inline-flex;
+    animation: ticker 60s linear infinite;
+  }
+}
+
+@keyframes ticker {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker {
+    animation: none;
+  }
 }

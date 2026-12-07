@@ -1,18 +1,33 @@
-const HEADLINES = [
-  'Bundesamt veröffentlicht Jahresbericht (148 Seiten)',
-  'Bonner wundern sich über Rauch aus Bundesbehörde',
-  'Dienstreise nach Berlin für 20-Minuten-Termin',
-  'Rauchmelder weiterhin „in Beschaffung“',
-];
+import { scandalLevel } from '../core/economy';
+import { HEADLINES } from '../content/texts';
+import type { GameController } from '../game';
 
-/** Nachrichtenticker. In M4 hängen die Schlagzeilen vom Skandal-Meter ab. */
-export function Ticker() {
+/** Nachrichtenticker: aktuelle Meldungen zuerst, dann Schlagzeilen passend zur Skandal-Stufe. */
+export function Ticker({ game }: { game: GameController }) {
+  const s = game.state;
+  const level = scandalLevel(s);
+  const items = [...s.news, ...(HEADLINES[level] ?? [])];
+  const line = `+++ ${items.join(' +++ ')} +++`;
+  const label = ['Meldungen', 'Lokalpresse', 'Eilmeldung', 'U-Ausschuss'][level];
+
   return (
     <footer class="flex items-center gap-3 overflow-hidden border-t-2 border-pc-dark bg-term-bg px-3 py-2 text-term-green">
-      <span class="shrink-0 bg-scandal px-2 py-0.5 font-display text-base text-white uppercase">
-        Eilmeldung
+      <span
+        class={`shrink-0 px-2 py-0.5 font-display text-base text-white uppercase ${
+          level >= 2 ? 'bg-scandal' : 'bg-pc-title'
+        }`}
+      >
+        {label}
       </span>
-      <p class="font-pc text-xl whitespace-nowrap">+++ {HEADLINES.join(' +++ ')} +++</p>
+      <div class="relative min-w-0 flex-1 overflow-hidden">
+        {/* Zweimal hintereinander, damit die Laufschrift nahtlos weiterläuft. */}
+        <p class="ticker font-pc text-xl whitespace-nowrap" key={line}>
+          <span class="pr-8">{line}</span>
+          <span class="pr-8" aria-hidden="true">
+            {line}
+          </span>
+        </p>
+      </div>
     </footer>
   );
 }

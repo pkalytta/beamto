@@ -1,3 +1,4 @@
+import { SCANDAL } from '../content/balance';
 import { formatMoney, formatPercent } from '../core/format';
 import type { GameController } from '../game';
 
@@ -13,7 +14,10 @@ export function YearEndModal({ game }: { game: GameController }) {
     ['Mittelabfluss', formatMoney(r.spent)],
     ['Mittelabflussquote', formatPercent(Math.min(r.quota, 9.99), 2)],
     ['Haushaltsrest', formatMoney(r.rest)],
+    ['Rügen des Rechnungshofs', String(r.reprimands)],
+    ['Höchster Skandalstand', formatPercent(r.peakScandal, 0)],
   ];
+  const graubuch = r.peakScandal >= SCANDAL.levelThresholds[1];
 
   return (
     <div
@@ -25,7 +29,7 @@ export function YearEndModal({ game }: { game: GameController }) {
       <article class="paper relative w-full max-w-lg p-6">
         <p class="text-sm text-ink-blue">Az.: HH-{r.year}/ABSCHLUSS</p>
         <h2 id="year-end-title" class="font-display text-[24px] leading-7">
-          Haushaltsabschlussbericht {r.year}
+          Haushaltsabschlussbericht <span class="font-pc text-[32px]">{r.year}</span>
         </h2>
         <p class="mb-4 text-sm">Bundesamt für Mittelabfluss · Titel 526 01</p>
 
@@ -46,9 +50,19 @@ export function YearEndModal({ game }: { game: GameController }) {
           </p>
         </dl>
 
+        {graubuch && (
+          <p class="mb-4 border-2 border-ink bg-pc-face p-2 text-sm">
+            <span class="mr-2 bg-ink px-1 font-display text-base text-paper uppercase">
+              Graubuch
+            </span>
+            Sie wurden im „Graubuch der Steuerverschwendung“ des Steuerzahlervereins erwähnt.
+            Glückwunsch zur Sichtbarkeit.
+          </p>
+        )}
+
         <div class="mb-4 border-2 border-ink bg-folder-beige p-3">
           <p class="text-sm">Neuer Haushaltsansatz {r.year + 1}:</p>
-          <p class="font-display text-[24px] leading-7 tabular-nums">
+          <p class="font-pc text-[32px] leading-8 tabular-nums">
             {formatMoney(r.nextBudget)}{' '}
             <span class={change >= 0 ? 'text-stamp-green' : 'text-stamp-red'}>
               ({change >= 0 ? '+' : '−'}

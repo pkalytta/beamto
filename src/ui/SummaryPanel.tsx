@@ -1,8 +1,11 @@
 import { burnRate, filesRate, quota } from '../core/economy';
+import { specialFundsAvailable } from '../core/events';
 import { formatMoney, formatNumber, formatPercent, formatRate } from '../core/format';
 import type { GameController } from '../game';
+import { PressPanel } from './PressPanel';
+import { SpecialFundsButton } from './SpecialFundsButton';
 
-/** Rechte Spalte: Jahresübersicht als Formular. Upgrades und Skandal-Meter folgen in M4/M7. */
+/** Rechte Spalte: Haushaltsüberwachung, Presse/Skandal, später Upgrades (M7). */
 export function SummaryPanel({ game }: { game: GameController }) {
   const s = game.state;
   const rows: [string, string][] = [
@@ -12,15 +15,15 @@ export function SummaryPanel({ game }: { game: GameController }) {
     ['Mittelabflussquote', formatPercent(quota(s.spentThisYear, s.budget))],
     ['Verbrennung', formatRate(burnRate(s))],
     ['Vorgänge', formatRate(filesRate(s), 'Vorgänge/s')],
+    ['Rügen in diesem Jahr', formatNumber(s.reprimandsThisYear)],
     ['Verbrannte Scheine', formatNumber(s.clicks)],
     ['Abfluss gesamt', formatMoney(s.lifetimeSpent)],
   ];
-  const empty = s.cash <= 0 && !s.yearEnd;
 
   return (
     <aside
-      aria-label="Jahresübersicht"
-      class="flex min-w-0 flex-col gap-4 lg:col-start-3 lg:row-start-1 lg:min-h-0 lg:overflow-y-auto"
+      aria-label="Haushaltsüberwachung und Presse"
+      class="flex min-w-0 flex-col gap-4 lg:col-start-3 lg:row-start-1 lg:min-h-0 lg:overflow-y-auto lg:pr-1"
     >
       <article class="paper p-3">
         <header class="mb-2 border-b-2 border-paper-line pb-1">
@@ -35,12 +38,17 @@ export function SummaryPanel({ game }: { game: GameController }) {
             </div>
           ))}
         </dl>
-        {empty && (
-          <p class="mt-3 -rotate-2 border-[3px] border-double border-stamp-red p-1 text-center font-display text-base text-stamp-red uppercase">
-            Haushaltssperre – Kasse leer
-          </p>
+        {specialFundsAvailable(s) && (
+          <div class="mt-3 flex flex-col items-center gap-2">
+            <p class="-rotate-2 border-[3px] border-double border-stamp-red px-2 py-1 text-center font-display text-base text-stamp-red uppercase">
+              Haushaltssperre – Kasse leer
+            </p>
+            <SpecialFundsButton game={game} />
+          </div>
         )}
       </article>
+
+      <PressPanel game={game} />
 
       <article class="paper border-dashed p-3 text-sm opacity-80 shadow-none">
         <h2 class="font-display text-base uppercase">Anträge &amp; Upgrades</h2>

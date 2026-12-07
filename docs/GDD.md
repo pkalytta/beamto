@@ -97,8 +97,9 @@ Der eigene **Verantwortungsbereich im Bundeshaushalt** wächst mit dem Rang. Das
 **Kasse leer vor Jahresende** (also Haushaltssperre):
 
 - Die Kanäle stehen still. Die Beamten spielen Solitär.
-- Man kann **überplanmäßige Ausgaben beantragen** (in späteren Rängen einen **Nachtragshaushalt**). Das kostet Vorgänge,
-  erhöht den Skandal und bringt +X % Budget. Weil der Mittelabfluss dadurch über 100 % steigt, wächst auch der nächste Ansatz.
+- Man kann **Sondermittel beantragen** (haushaltsrechtlich überplanmäßige Ausgaben, in späteren Rängen ein
+  **Nachtragshaushalt**). Der Stempel erscheint, sobald die Kasse unter 2 % des Ansatzes fällt, und ersetzt dann den
+  Verbrennen-Knopf. Das kostet Vorgänge (jedes Mal ×1,5 teurer), erhöht den Skandal um 10 % und bringt +20 % Budget. Weil der Mittelabfluss dadurch über 100 % steigt, wächst auch der nächste Ansatz.
 
 Damit entsteht die zentrale Spannung: Die Verbrennungsleistung (€/s) muss mit dem jedes Jahr
 wachsenden Budget mithalten, ohne dass der Skandal explodiert.
@@ -120,9 +121,9 @@ Wird als amtliches Formular angezeigt:
 
 | Ressource | Symbol | Woher | Wofür |
 |---|---|---|---|
-| **Haushaltsmittel (€)** | 💶 | Jahresbudget, überplanmäßige Ausgaben, Fördermittel | Kanäle und Organisationseinheiten kaufen, Gegenmaßnahmen |
+| **Haushaltsmittel (€)** | 💶 | Jahresbudget, Sondermittel, Fördermittel | Kanäle und Organisationseinheiten kaufen, Gegenmaßnahmen |
 | **Mittelabfluss (€)** | 🔥 | Jeder ausgegebene Euro | Quote, Budgetwachstum, Beurteilung |
-| **Vorgänge** | 📁 | Personal in den Organisationseinheiten | Genehmigungen, überplanmäßige Ausgaben, Rechnungshof abwehren |
+| **Vorgänge** | 📁 | Personal in den Organisationseinheiten | Genehmigungen, Sondermittel, Rechnungshof abwehren |
 | **Skandal (0–100 %)** | 📰 | Sichtbare Verschwendung | Gegenkraft (siehe Abschnitt 6) |
 | **Seilschaften** | 🤝 | Beförderung (Prestige) | Dauerhafte Boni im Netzwerk-Baum |
 
@@ -494,3 +495,18 @@ Der erste Entwurf aus Stitch (Hauptbildschirm) liegt unter [`docs/stitch/`](stit
 - [ ] Sound und Musik: selbst machen, lizenzfrei, oder erst einmal weglassen?
 - [ ] Wer pixelt die Grafiken? (selbst, KI-unterstützt, Asset-Packs als Platzhalter)
 - [ ] Monetarisierung: keine (Hobbyprojekt), oder itch.io mit „Zahl, was du willst“?
+
+### TODO (Wünsche, noch nicht eingeplant)
+
+- [ ] **Lobby:** Interessenvertretungen als eigene Kraft. Ideen: Verbände, die „Fachtagungen“ sponsern; ein Lobbyregister
+  als Ressource; Kanäle, die nur mit Lobbykontakt freigeschaltet werden; Drehtür-Angebote beim Wegloben. Mögliches
+  Risiko: ein eigenes „Lobby-Meter“ neben dem Skandal. Alle Verbände bleiben erfunden.
+- [ ] **Server mit Scoreboard** (selbst gehostet): Bestenliste z. B. nach „höchstem Jahresabfluss“, „schnellstem
+  Aufstieg zur Staatssekretär:in“ oder „meisten Rügen ohne Entlassung“. Vorbereitung im Client: Der Spielkern ist
+  deterministisch (Seed im Spielstand), daher lassen sich eingereichte Läufe später serverseitig plausibilisieren.
+  Kein Konto nötig, nur ein Pseudonym; keine personenbezogenen Daten außer dem gewählten Namen.
+- [ ] **Dynamische, lustige Eilmeldungen:** Ticker-Schlagzeilen aus Vorlagen mit echten Spielwerten statt fester Texte,
+  z. B. „BAMA verbrennt {Betrag} – in {Monat}“, „{Kanal}: {Anzahl} Exemplare angeschafft, Nutzung unklar“,
+  „Rechnungshof rügt {Kanal} zum {n}. Mal“. Auslöser: Meilensteine (erste Million, 100 % Quote), Käufe, Unfälle,
+  Prüfungen, Skandal-Stufenwechsel, Sondermittel. Dazu Zufallsbausteine (Ortsnamen, Zitate erfundener
+  Sprecher:innen), Gewichtung nach Skandal-Stufe und Sperre gegen Wiederholungen.
