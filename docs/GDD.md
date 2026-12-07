@@ -1134,6 +1134,13 @@ Bildschirmfotos: `docs/screenshots/mobile-*.png` (iPhone 13 und Pixel 7).
   - **Situationsbezogen:** im Dezember hektisch („Muss bis Freitag raus!“), bei leerer Kasse Däumchendrehen („Mittel
     sind gesperrt.“), bei Presse vor der Tür flüsternd („Kein Kommentar.“), bei hohem Skandal nervös, nach einer
     Beförderung Getuschel über die neue Leitung, im Wahljahr Spekulationen über die neue Hausleitung.
+  - **Reaktionen auf Spieleraktionen:** Das Personal kommentiert, was man gerade kauft oder beschließt. Neuer
+    Beratervertrag: „Ein weiterer Berater wird sicher helfen.“, bei der dritten Verlängerung „Die kennen sich hier
+    inzwischen besser aus als wir.“ Neuer Ofen: „Endlich wird es warm.“ Neues Sachgebiet: „Und wer ist jetzt
+    zuständig?“ Neues IT-Projekt: „Diesmal klappt es bestimmt.“ Change Request: „Nur noch eine Kleinigkeit.“ Lobby-
+    Angebot angenommen: „War das nicht der vom Golfclub?“ Haushaltssperre: „Dann eben nächstes Jahr.“ Die Blase
+    erscheint über einer Figur in der Nähe des gekauften Objekts; je Anlass mehrere Sprüche, die nicht direkt
+    hintereinander wiederholt werden.
   - Pools in `src/content/` (pure, deterministisch aus Seed und Zeit), Anzeige in `src/scene/ambient.ts` über
     `PixelLabel` mit Rahmen und kleinem Zipfel. Klick auf eine Figur zeigt Namensschild mit Spruch (siehe
     „Lustige Namen“); die Sprechblasen sind die beiläufige Variante davon.
