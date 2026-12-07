@@ -12,7 +12,7 @@ import {
   SAYINGS,
   type NamedRole,
 } from '../content/names';
-import { OFFICE_TITLES, ROOM_TITLES } from '../content/org';
+import { BOILER_TITLES, OFFICE_TITLES, ROOM_TITLES } from '../content/org';
 import {
   ensemblePerson,
   formalName,
@@ -120,16 +120,13 @@ export function doorTitle(
       return { title: ROOM_TITLES.dienstzimmer!, person: `${ctx.player}, ${ctx.playerTitle}` };
     case 'abteilungsleitung':
       return { title: ROOM_TITLES.abteilungsleitung!, person: `${ctx.player}, ${ctx.playerTitle}` };
-    case 'buero': {
-      // Sachbearbeitungs-Büros Z 5, Z 6 …: jedes mit eigenem Langnamen und Ansprechperson.
+    case 'buero':
+    case 'heizraum': {
+      // Mehrfach vorhandene Räume (Büros Z 5, Z 6 …, Heizräume HR 1, HR 2 …) heißen je Nummer verschieden.
+      const pool: readonly string[] = room.kind === 'buero' ? OFFICE_TITLES : BOILER_TITLES;
       const n = Number.parseInt(room.sign.replace(/\D+/g, ''), 10) || 0;
-      return {
-        title:
-          OFFICE_TITLES[
-            (((n + ctx.seed) % OFFICE_TITLES.length) + OFFICE_TITLES.length) % OFFICE_TITLES.length
-          ]!,
-        person: formalName(personAt(ctx.seed, 'buero', n)),
-      };
+      const at = (((n + ctx.seed) % pool.length) + pool.length) % pool.length;
+      return { title: pool[at]!, person: formalName(personAt(ctx.seed, room.kind, n)) };
     }
     case 'vorzimmer':
       return {

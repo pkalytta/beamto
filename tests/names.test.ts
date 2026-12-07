@@ -17,6 +17,7 @@ import {
   OWN_UNIT,
   REFERAT_LEADS,
   RESPONSIBILITIES,
+  BOILER_TITLES,
   OFFICE_TITLES,
   ROOM_TITLES,
   WORKING_GROUP_NAMES,
@@ -166,6 +167,7 @@ describe('Pools sind in der Pixelschrift setzbar', () => {
       ...Object.values(FIGURE_FUNCTIONS),
       ...Object.values(ROOM_TITLES),
       ...OFFICE_TITLES,
+      ...BOILER_TITLES,
       ...GENERAL_NAMES.referat,
       ...GENERAL_NAMES.sachgebiet,
       ...Object.values(RESPONSIBILITIES).flatMap((r) => [
@@ -385,6 +387,10 @@ describe('Szene: Türschilder und Namensschilder', () => {
       (sign) => doorTitle({ kind: 'buero', sign }, ctx)?.title,
     );
     expect(new Set(titles).size).toBe(4);
+    const boilers = ['HR 1', 'HR 2', 'HR 3'].map(
+      (sign) => doorTitle({ kind: 'heizraum', sign }, ctx)?.title,
+    );
+    expect(new Set(boilers).size).toBe(3);
     const t = doorTitle({ kind: 'buero', sign: 'Z 5' }, ctx);
     expect(t?.person).toBeTruthy();
     expect(unsetzbar(doorLabelText(t!))).toEqual([]);

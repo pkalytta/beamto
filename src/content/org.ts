@@ -460,3 +460,19 @@ export const OFFICE_TITLES = [
   'Ablage A bis K',
   'Ablage L bis Z (vorläufig unbesetzt)',
 ] as const;
+
+/** Langnamen der Heizräume (HR 1, HR 2 …), Auswahl wie bei den Büros. */
+export const BOILER_TITLES = [
+  'Thermische Mittelverwertung',
+  'Wärmeerzeugung aus Haushaltsmitteln',
+  'Brennstoffbeschaffung (Papier)',
+  'Ofenaufsicht und Ofenaufsichtsaufsicht',
+  'Ascheverwaltung und Ascheablage',
+  'Heizkostenabrechnung, rückwirkend',
+  'Rauchgasvermerke',
+  'Thermische Aktenvernichtung, Abteilung Wärme',
+  'Kaminzug-Koordinierung',
+  'Glutnachweis (dreifach)',
+  'Feuerstättenschau ohne Befund',
+  'Brandlastmanagement',
+] as const;
