@@ -1,8 +1,9 @@
 # Amt für Mittelabfluss – Game Design Document
 
-> Version 0.2 · Stand: 07.12.2026 · Status: Entwurf zur Abstimmung
+> Version 0.3 · Stand: 07.12.2026 · Status: Entwurf zur Abstimmung
 > Änderung gegenüber 0.1: Das Spiel spielt komplett in **einer Bundesbehörde**. Prestige ist die **eigene Karriere** darin,
 > das **Organigramm** ist die zentrale Ausbauachse.
+> Änderung in 0.3: Das Organigramm bleibt bei einer Beförderung als Struktur erhalten. Die Zuordnung von Kanälen zu Referaten gibt nur einen Bonus.
 
 ## 1. Pitch
 
@@ -273,7 +274,7 @@ Man bleibt immer im **selben Bundesamt** und steigt darin auf. Voraussetzung ist
 > „entspricht den Anforderungen“ → „übertrifft die Anforderungen“ → **„übertrifft die Anforderungen in herausragender Weise“** (Beförderung möglich)
 
 Bei der **Beförderung** übernimmt ein:e Nachfolger:in den alten Bereich und streicht alles zusammen.
-Kanäle und Budget werden zurückgesetzt. Man bekommt:
+**Kanäle und Budget werden zurückgesetzt, das Organigramm bleibt als Struktur erhalten** (siehe 8.6). Man bekommt:
 
 - einen **höheren Rang** mit größerem Verantwortungsbereich (siehe 2.2), neuen Kanälen und neuen Organigramm-Rechten (siehe 8.1)
 - eine **neue Besoldungsgruppe** als Rang-Anzeige
@@ -371,8 +372,9 @@ Jedes Referat bekommt ein Themengebiet. Es stärkt Ausgabenkanäle derselben Kat
 - **Doppelzuständigkeit:** Zwei Referate mit demselben Thema verbrennen jeweils +50 %, lösen aber zufällig
   das Event **„Kompetenzstreit“** aus. Man kann es per Klick schlichten (kostet Vorgänge) oder eskalieren
   lassen (es wird eine neue Arbeitsgruppe gegründet, die ebenfalls Geld verbrennt).
-- **Unzuständigkeit:** Ein Kanal ohne zuständiges Referat verbrennt nur 50 % („Hierfür sind wir nicht zuständig“).
-  *(Offen: Soll diese Kopplung von Kanälen und Referaten verpflichtend sein oder nur einen Bonus geben?)*
+- **Zuordnung ist ein Bonus, keine Pflicht.** Jeder Kanal verbrennt auch ohne zuständiges Referat seine volle Grundrate.
+  Ein zuständiges Referat gibt der ganzen Kanal-Kategorie **+25 %**, jedes weitere Referat derselben Zuständigkeit
+  (Doppelzuständigkeit, siehe oben) noch einmal +50 %.
 
 ### 8.5 Darstellung
 
@@ -383,7 +385,25 @@ Jedes Referat bekommt ein Themengebiet. Es stärkt Ausgabenkanäle derselben Kat
 - In der **Iso-Szene** bekommt jede Abteilung eine eigene Etage oder einen Flügel, jedes Referat einen Flur
   mit Türschildern. So wächst das Gebäude sichtbar mit dem Organigramm.
 
-### 8.6 Beispiel-Organigramm (Rang 4, Vizepräsidium)
+### 8.6 Beförderung: „Strukturen bleiben, Besetzung geht“
+
+Behörden lösen sich nie auf, sie werden nur umbenannt. Das ist auch die Regel im Spiel:
+
+- **Die Struktur bleibt:** Alle angehängten OEs bleiben mit Namen, Zuständigkeit und Position im Organigramm erhalten.
+  Der alte eigene Teilbaum wird Teil des neuen, größeren Bereichs. Aus dem eigenen Referat wird z. B. ein Referat
+  unter der neuen Abteilung, und die Kamera zoomt heraus, sodass man es als Flur wiederfindet.
+- **Die Besetzung geht:** Alle Planstellen sind nach der Beförderung **unbesetzt** („Wiederbesetzungssperre“).
+  Eine unbesetzte OE verbrennt und erzeugt nichts.
+- **Wiederbesetzen ist günstiger als neu anlegen:** Die Planstellen stehen bereits im Stellenplan. Wiederbesetzen kostet
+  50 % des Neupreises und geht per Klick auf **„Stelle ausschreiben“**. Später gibt es eine Automatik: Upgrade „Hausinterne Ausschreibung“.
+- **„Erbhof“-Bonus:** Jede erhaltene OE gibt dauerhaft **+1 % auf alle Raten**, auch solange sie unbesetzt ist.
+  Wer viel aufgebaut hat, startet so jeden Rang stärker.
+- **Zuständigkeiten bleiben**, auch die Doppelzuständigkeiten mit ihren Kompetenzstreits.
+
+Das hat zwei Vorteile: Der Neustart nach einer Beförderung fühlt sich nicht wie ein Verlust an, und das Organigramm
+wird über das ganze Spiel zu einem wachsenden, persönlichen Bauwerk.
+
+### 8.7 Beispiel-Organigramm (Rang 4, Vizepräsidium)
 
 ```
                         Präsident:in (grau, nicht eigener Bereich)
@@ -459,7 +479,7 @@ Der erste Entwurf aus Stitch (Hauptbildschirm) liegt unter [`docs/stitch/`](stit
 | **M5 Persistenz** | Speichern und Laden, Export und Import, Dienstschluss-Offline |
 | **M6 UI aus Stitch** | Designs von Stitch ins Spiel übernehmen |
 | **M7 Rang 1 komplett** | Upgrades, Balancing, Ehrennadeln, Sound |
-| **M8 Beförderung + Organigramm** | Prestige, Netzwerk-Baum, Rang 2 mit Sachgebieten, Organigramm-Screen, Kamera-Zoom |
+| **M8 Beförderung + Organigramm** | Prestige, Netzwerk-Baum, Rang 2 mit Sachgebieten, Organigramm-Screen, Kamera-Zoom, Wiederbesetzung |
 | danach | Ränge 3–6 mit jeweils neuen OE-Typen, Pixel-Art-Pass, mobiles Feintuning |
 
 **MVP = M0 bis M5 mit Rang 1.**
@@ -470,8 +490,6 @@ Der erste Entwurf aus Stitch (Hauptbildschirm) liegt unter [`docs/stitch/`](stit
 
 - [ ] Ist die Dienstschluss-Offline-Logik (Kalender steht) gut, oder soll der Kalender langsam weiterlaufen?
 - [ ] Wie lange soll ein Rang dauern? Vorschlag: Rang 1 ca. 1–2 h, später länger.
-- [ ] Organigramm: Sollen Kanäle zwingend einem Referat zugeordnet sein, oder bringt die Zuordnung nur einen Bonus?
-- [ ] Organigramm: Bleibt der aufgebaute Baum bei einer Beförderung teilweise erhalten (z. B. als „Erbe“ in Grau), oder wird alles zurückgesetzt?
 - [ ] Sound und Musik: selbst machen, lizenzfrei, oder erst einmal weglassen?
 - [ ] Wer pixelt die Grafiken? (selbst, KI-unterstützt, Asset-Packs als Platzhalter)
 - [ ] Monetarisierung: keine (Hobbyprojekt), oder itch.io mit „Zahl, was du willst“?
