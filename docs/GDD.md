@@ -975,6 +975,25 @@ Bildschirmfotos: `docs/screenshots/mobile-*.png` (iPhone 13 und Pixel 7).
     ‚Das haben wir schon immer so gemacht.‘“).
   - Bestehende Namen vereinheitlichen: Ensemble (1.3), Referatsleitungen (`ORG_LEADS` in `src/content/org.ts`),
     Minister:innen der Parteien, Sprecher:innen in `src/content/headlines.ts`.
+- [ ] **Verschiedene Stellen (Besoldungsgruppen A3, A6, A9, A13 …):** Personal nicht nur als ein Kanal
+  „Bürosachbearbeitung (A6)“, sondern als Stellenplan mit Laufbahnen:
+  - **Einfacher Dienst (A3–A5):** Botendienst, Poststelle, Hausmeisterei: billig, wenig Abfluss, aber Voraussetzung
+    für anderes (ohne Botendienst kein Umlauf, ohne Hausmeister keine Öfen?).
+  - **Mittlerer Dienst (A6–A9m):** Sachbearbeitung, erzeugt Vorgänge (heutiger Kanal).
+  - **Gehobener Dienst (A9–A13g):** Sachbearbeitung mit Zeichnungsbefugnis, schaltet Genehmigungen schneller frei.
+  - **Höherer Dienst (A13–A16):** Referent:innen, eigene Konzepte, hoher Abfluss pro Kopf.
+  - **Tarifbeschäftigte (E-Gruppen):** schneller eingestellt, aber befristet („Kettenbefristung“ als Gag).
+  - Mechanik-Ideen: Stellenplan je Rang mit Planstellen und Stellenhebungen („Hebung von A11 nach A12 zum Jahresende“),
+    Beförderungsstau, Stellenbesetzungssperre (passt zur Wiederbesetzungssperre in 8.6), Altersabgänge, Zulagen.
+    Personal in der Szene sichtbar je Laufbahn (Kleidung, Schreibtischgröße, Pflanze ab A13).
+  - Abgleich mit Organigramm (Sachgebiete haben Personal-Plätze) und dem Wunsch nach Namen für alle Figuren.
+- [ ] **Hintergrund-Isometrie:** Die Szene hört am Gebäude- bzw. Vorplatzrand auf. Drumherum eine Umgebung im selben
+  Pixel-Stil: Bäume und Hecken, Zaun mit Pförtnerhäuschen, Straße mit Bushaltestelle und parkenden Autos, Fahrradständer,
+  Laternen, Nachbargebäude (andere erfundene Bundesämter), Fahnenmasten ohne Hoheitszeichen.
+  - Wächst mit dem Rang (Rang 1 Innenhof-Ecke, ab Rang 2 Straße, ab Rang 3 Nachbarblock …) und füllt den sichtbaren
+    Bereich bei jeder Zoomstufe, damit kein leerer dunkler Rand bleibt.
+  - Statisch vorgerendert (wie das Gebäude), nur wenige Animationen (vorbeifahrendes Auto, Blätter, Tauben).
+  - Jahreszeiten über den Kalender: Laub im Herbst, Schnee und Lichterkette im Dezember.
 - [ ] **Beratungsfirmen und Berater:innen einstellen:** externe Beratung als eigene Spielmechanik, nicht nur als Kanal.
   Man beauftragt erfundene Beratungshäuser (z. B. *McKonsult & Partner*, siehe 4.2, oder weitere Fantasiefirmen wie
   „Synergon Strategy Group“, „Dr. Folie & Partner“, „Kosten-Kreativ KG“). Wunsch der Spielleitung war eine Anspielung
