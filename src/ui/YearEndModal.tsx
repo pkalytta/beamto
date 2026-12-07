@@ -6,6 +6,7 @@ import { explainBudget, type BudgetExplanation } from '../core/budgetExplain';
 import { appraisal } from '../core/career';
 import { formatFactor, formatMoney, formatNumber, formatPercent, formatRate } from '../core/format';
 import { networkCarryOver } from '../core/network';
+import { personnelOfficer, playerByline, playerFullName, playerRankTitle } from '../core/names';
 import type { YearEndReport } from '../core/state';
 import type { GameController } from '../game';
 import { promotionOffer, type PromotionOffer } from './careerView';
@@ -49,7 +50,8 @@ export function YearEndModal({ game }: { game: GameController }) {
         Haushaltsabschlussbericht <span class="font-pc text-[32px]">{r.year}</span>
       </h2>
       <p class="mb-4 text-sm">
-        Bundesamt für Mittelabfluss · <Digits text={rankDef(s.rank).areaShort} />
+        Bundesamt für Mittelabfluss · <Digits text={rankDef(s.rank).areaShort} /> · verantwortlich:{' '}
+        {playerByline(s)}
       </p>
 
       <dl class="relative mb-4">
@@ -316,8 +318,9 @@ export function Ernennungsurkunde({
   year: number;
 }) {
   const { to } = offer;
+  const s = game.state;
   const rows: [string, string][] = [
-    ['Neuer Rang', `${to.title}, ${to.grade}`],
+    ['Neuer Rang', `${playerRankTitle(s, to.rank)}, ${to.grade}`],
     ['Seilschaften', `+${offer.seilschaften}`],
     [`Startansatz ${year + 1}`, formatMoney(offer.budget)],
   ];
@@ -352,11 +355,17 @@ export function Ernennungsurkunde({
           </div>
         </header>
 
-        <p class="mt-3 text-sm">
-          Im Namen der Verwaltung wird Ihnen mit Wirkung zum{' '}
-          <span class="font-pc text-xl leading-4">1. Januar {year + 1}</span> übertragen:
+        <p class="mt-3 text-sm">Im Namen der Verwaltung wird</p>
+        <p class="mt-1 text-center font-display text-base" data-testid="urkunde-name">
+          {playerFullName(s)}
         </p>
-        <p class="mt-2 text-center font-display text-[24px] leading-7 text-ink-blue">{to.title}</p>
+        <p class="text-sm">
+          mit Wirkung zum <span class="font-pc text-xl leading-4">1. Januar {year + 1}</span>{' '}
+          übertragen:
+        </p>
+        <p class="mt-2 text-center font-display text-[24px] leading-7 text-ink-blue">
+          {playerRankTitle(s, to.rank)}
+        </p>
         <p class="mb-2 text-center font-pc text-xl leading-5">
           Besoldungsgruppe {to.grade} · {to.area}
         </p>
@@ -413,7 +422,7 @@ export function Ernennungsurkunde({
               Bonn, 31.12.{year}
             </span>
             <span class="block border-t-2 border-ink pt-0.5 text-ink-blue italic">
-              i. A. Personalstelle
+              i. A. {personnelOfficer(s)}, Personalstelle
             </span>
           </p>
           <p class="rotate-6 border-[3px] border-double border-stamp-red px-2 font-display text-base whitespace-nowrap text-stamp-red uppercase">

@@ -1,6 +1,7 @@
 import type { ChannelCategory } from '../content/channels';
 import { ORG, ORG_UNIT_TYPES, OWN_UNIT, RESPONSIBILITIES, type OrgUnitType } from '../content/org';
 import { rankDef } from '../content/ranks';
+import { playerFormalName, playerRankTitle, unitLongName, unitTitle } from '../core/names';
 import { globalMultiplier, orderMultiplier, orgRate } from '../core/economy';
 import {
   canAttachUnit,
@@ -40,7 +41,9 @@ export interface OrgUnitRow {
   readonly parent: number | null;
   readonly code: string;
   readonly lead: string;
-  /** Türschild: Kürzel und Bezeichnung nach Zuständigkeit. */
+  /** Satire-Langname zum Kürzel („Vorgangsbegleitende Vorgangsbegleitung“). */
+  readonly longName: string;
+  /** Türschild: Kürzel und Langname („SG 22.3 – Vorgangsbegleitende Vorgangsbegleitung“). */
   readonly doorSign: string;
   readonly staffed: boolean;
   /** Verbrennung in €/s mit globalen Multiplikatoren (0, wenn unbesetzt). */
@@ -86,6 +89,9 @@ export interface OrgPlanModel {
   readonly available: boolean;
   readonly rank: number;
   readonly rankTitle: string;
+  /** Die Spielfigur als Leitung: „Frau Stempelmann“ und Amtsbezeichnung passend zur Anrede. */
+  readonly playerName: string;
+  readonly playerTitle: string;
   readonly grade: string;
   readonly ownShort: string;
   readonly ownName: string;
@@ -165,12 +171,11 @@ export function orgPlanModel(state: GameState): OrgPlanModel {
       parent: u.parent ?? null,
       code: u.code,
       lead: u.lead,
+      longName: unitLongName(state, u),
       doorSign:
         u.type === 'arbeitsgruppe'
-          ? `${u.code} · befristet bis Jahresende`
-          : category
-            ? `${u.code} · ${RESPONSIBILITIES[category].unitName}`
-            : `${u.code} · Allgemeine Angelegenheiten`,
+          ? `${unitTitle(state, u)} · befristet bis Jahresende`
+          : unitTitle(state, u),
       staffed: u.staffed,
       rate: unitRate(state, u) * mult,
       files: unitFiles(state, u) * filesMult,
@@ -236,6 +241,8 @@ export function orgPlanModel(state: GameState): OrgPlanModel {
     available,
     rank: state.rank,
     rankTitle: def.title,
+    playerName: playerFormalName(state),
+    playerTitle: playerRankTitle(state),
     grade: def.grade,
     ownShort: own.short,
     ownName: own.name,

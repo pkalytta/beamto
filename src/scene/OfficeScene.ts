@@ -6,6 +6,7 @@ import { formatMoney } from '../core/format';
 import type { GameController } from '../game';
 import { mobileTab } from '../ui/MobileNav';
 import { AmbientController } from './ambient';
+import { Nameplates } from './nameplates';
 import { isoDepth, isoToScreen } from './iso';
 import {
   computeLayout,
@@ -109,6 +110,8 @@ export class OfficeScene extends Phaser.Scene {
   private noteFlight = { dx: 0, dy: 0, ms: 800 };
   /** Belebte Szene: Grundbetrieb, Ausgabe-Ereignisse und Figuren (ambient.ts). */
   private ambient!: AmbientController;
+  /** Namensschilder und Türschild-Langnamen (nameplates.ts). */
+  private nameplates!: Nameplates;
   private readonly reducedMotion =
     typeof window !== 'undefined' &&
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
@@ -148,6 +151,8 @@ export class OfficeScene extends Phaser.Scene {
     this.smokeEmitter.setDepth(OVERLAY_DEPTH - 2);
     this.createNoteEmitters();
     this.ambient = new AmbientController(this, this.reducedMotion);
+    this.nameplates = new Nameplates(this, this.game_);
+    this.ambient.onFigure = (place, sprite) => this.nameplates.attachFigure(place, sprite);
 
     this.unsubscribe = this.game_.onBurn((amount, source) =>
       this.spawnBurnText(amount, source === 'ui' ? null : source),
@@ -176,6 +181,7 @@ export class OfficeScene extends Phaser.Scene {
     this.site.update(this.game_.state, delta);
     this.consulting.update(this.game_.state, this.layoutData);
     this.ambient.update(delta, this.visuals, this.game_.state.owned, this.site.racks);
+    this.nameplates.update(this.cameras.main.zoom, this.layoutData);
   }
 
   /* ------------------------------------------------------------ Layout */
@@ -279,6 +285,7 @@ export class OfficeScene extends Phaser.Scene {
         .setOrigin(0.5)
         .setDepth(OVERLAY_DEPTH - 5);
       this.roomLabels.set(room.id, label);
+      this.nameplates.attachDoor(label, room);
     }
 
     // Behördenschild auf dem Vorplatz: groß „BAMA“, darunter das ausgeschriebene Schild.
@@ -368,6 +375,7 @@ export class OfficeScene extends Phaser.Scene {
     this.applyViewState(view);
     this.makeClickable(view);
     this.ambient.add(obj, sprite);
+    this.nameplates.attachObject(obj, sprite);
     return view;
   }
 

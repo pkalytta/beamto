@@ -1,4 +1,5 @@
 import { HINTS } from '../content/help';
+import { playerFormalName, playerRankTitle } from '../core/names';
 import type { GameController } from '../game';
 import { Digits } from './Digits';
 
@@ -34,6 +35,9 @@ export function HintNote({ game }: { game: GameController }) {
                 · noch <span class="font-pc text-xl leading-4">{waiting}</span> im Umlauf
               </>
             )}
+          </p>
+          <p class="truncate text-sm leading-4" data-testid="hint-recipient">
+            An: {playerFormalName(game.state)}, {playerRankTitle(game.state)}
           </p>
           <h2 id="hint-title" class="font-display text-base leading-5">
             <Digits text={hint.title} />

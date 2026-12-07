@@ -2,6 +2,7 @@ import { daysLeft, dayOfMonth, MONTH_NAMES, monthIndex, isDecember } from '../co
 import { orderCount } from '../core/achievements';
 import { burnRate, quota } from '../core/economy';
 import { formatMoney, formatNumber, formatPercent, formatRate } from '../core/format';
+import { playerFormalName, playerFullName, playerRankTitle } from '../core/names';
 import { orgAvailable } from '../core/org';
 import { currentTutorialStep } from '../core/tutorial';
 import { rankDef } from '../content/ranks';
@@ -45,15 +46,21 @@ export function TopBar({
             </span>
             <span
               class="border border-pc-dark bg-pc-title px-1 font-pc text-xl leading-5 text-white"
-              title={`${def.title}, Besoldungsgruppe ${def.grade}`}
+              title={`${playerRankTitle(s)}, Besoldungsgruppe ${def.grade}`}
             >
               {def.grade}
             </span>
             <SeilschaftenChip game={game} />
           </div>
           <div class="flex items-center gap-2 font-pc text-base leading-5">
-            <span title={`${def.title} · ${def.area} · Dienstsitz Bonn`}>
-              {def.title}
+            {/* Name und Amtsbezeichnung: schmal nur der Name, abgeschnitten, damit die Kopfzeile einzeilig bleibt. */}
+            <span
+              class="max-w-36 truncate min-[1440px]:max-w-72 min-[1900px]:max-w-[28rem]"
+              title={`${playerFullName(s)}, ${playerRankTitle(s)} · ${def.area} · Dienstsitz Bonn`}
+              data-testid="topbar-name"
+            >
+              {playerFormalName(s)}
+              <span class="hidden min-[1440px]:inline">, {playerRankTitle(s)}</span>
               <span class="hidden min-[1900px]:inline"> · {def.areaShort}</span>
             </span>
             <AppraisalChip game={game} />

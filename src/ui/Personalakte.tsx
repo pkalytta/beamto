@@ -1,6 +1,10 @@
 import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
-import { useEffect } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
+import { NAME_FORM_LABELS } from '../content/names';
+import { playerFormalName, playerFullName, playerRankTitle } from '../core/names';
+import { Digits } from './Digits';
+import { PlayerNameForm } from './PlayerNameForm';
 import {
   ORDER_TIER_NAMES,
   ORDERS,
@@ -127,8 +131,11 @@ export function PersonalakteContent({
             <h2 id="personalakte-title" class="font-display text-[24px] leading-7">
               Personalakte
             </h2>
+            <p class="font-display text-base leading-5 text-ink-blue" data-testid="akte-name">
+              {playerFullName(s)}
+            </p>
             <p class="text-sm">
-              {def.title} · {def.areaShort} · Dienstsitz Bonn
+              {playerRankTitle(s)} · <Digits text={def.areaShort} /> · Dienstsitz Bonn
             </p>
           </div>
           <p class="hidden rotate-3 border-[3px] border-double border-stamp-red px-2 font-display text-base text-stamp-red uppercase sm:block">
@@ -147,13 +154,77 @@ export function PersonalakteContent({
         </header>
 
         <div class="paper min-h-0 flex-1 overflow-y-auto p-4 shadow-none" role="tabpanel">
-          {tab === 'lebenslauf' && <Lebenslauf state={s} />}
+          {tab === 'lebenslauf' && (
+            <>
+              <Stammdaten game={game} />
+              <Lebenslauf state={s} />
+            </>
+          )}
           {tab === 'beurteilungen' && <Beurteilungen game={game} />}
           {tab === 'vermerke' && <Vermerke state={s} />}
           {tab === 'orden' && <Orden state={s} />}
           {tab === 'rekorde' && <Rekorde state={s} />}
         </div>
       </div>
+    </section>
+  );
+}
+
+// --- Stammdaten -------------------------------------------------------------
+
+/** Name, Anrede und Amtsbezeichnung; der Name lässt sich hier jederzeit ändern (GDD 14). */
+function Stammdaten({ game }: { game: GameController }) {
+  const [editing, setEditing] = useState(false);
+  const s = game.state;
+  const def = rankDef(s.rank);
+  const rows: [string, string][] = [
+    ['Name', playerFullName(s)],
+    ['Anrede', NAME_FORM_LABELS[s.names.player.form]],
+    ['Amtsbezeichnung', playerRankTitle(s)],
+  ];
+  return (
+    <section
+      class="mb-4 border-2 border-ink bg-folder-beige p-3"
+      aria-labelledby="stammdaten-title"
+    >
+      <div class="mb-1 flex items-center justify-between gap-2">
+        <h3 id="stammdaten-title" class="font-display text-base uppercase">
+          Stammdaten
+        </h3>
+        {!editing && (
+          <button
+            type="button"
+            class="bevel px-3 py-0.5 font-display text-base active:translate-x-px active:translate-y-px"
+            onClick={() => setEditing(true)}
+          >
+            Name ändern
+          </button>
+        )}
+      </div>
+      {editing ? (
+        <PlayerNameForm
+          game={game}
+          withTitle
+          submitLabel="Umbenennen"
+          onDone={() => setEditing(false)}
+          onCancel={() => setEditing(false)}
+        />
+      ) : (
+        <dl class="max-w-xl">
+          {rows.map(([label, value]) => (
+            <div class="flex items-baseline gap-2 py-0.5">
+              <dt class="text-sm">{label}</dt>
+              <span class="flex-1 border-b-2 border-dotted border-paper-line" />
+              <dd class="text-sm">{value}</dd>
+            </div>
+          ))}
+          <div class="flex items-baseline gap-2 py-0.5">
+            <dt class="text-sm">Besoldungsgruppe</dt>
+            <span class="flex-1 border-b-2 border-dotted border-paper-line" />
+            <dd class="font-pc text-xl leading-5">{def.grade}</dd>
+          </div>
+        </dl>
+      )}
     </section>
   );
 }
@@ -307,7 +378,7 @@ function Beurteilungen({ game }: { game: GameController }) {
       >
         <div class="flex flex-wrap items-baseline justify-between gap-x-4">
           <p class="text-sm">
-            Laufende Beurteilung als {def.title},{' '}
+            Laufende Beurteilung für {playerFormalName(state)} als {playerRankTitle(state)},{' '}
             <span class="font-pc text-xl leading-4">{def.grade}</span>
           </p>
           <p class="font-pc text-xl leading-6 tabular-nums">

@@ -164,6 +164,8 @@ export class AmbientController {
   private flight = { dx: 0, dy: 0, ms: 800, flags: 0 };
   private readonly flags = new WeakMap<Phaser.GameObjects.Particles.Particle, number>();
   private puffKind: PuffFrame = 'dust';
+  /** Wird für jede neu aufgestellte Figur aufgerufen (Namensschilder, nameplates.ts). */
+  onFigure: ((place: FigurePlacement, sprite: Phaser.GameObjects.Sprite) => void) | null = null;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -333,6 +335,7 @@ export class AmbientController {
         ducked: false,
         duckIn: Math.random() * 3000,
       });
+      this.onFigure?.(place, sprite);
     }
   }
 

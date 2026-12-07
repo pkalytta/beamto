@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { daysLeft, dayOfMonth, isDecember, MONTH_NAMES, monthIndex } from '../core/calendar';
 import { burnRate, quota } from '../core/economy';
 import { formatMoney, formatNumber, formatPercent, formatRate } from '../core/format';
+import { playerFullName, playerRankTitle } from '../core/names';
 import { orgAvailable } from '../core/org';
 import { rankDef } from '../content/ranks';
 import type { GameController } from '../game';
@@ -101,7 +102,8 @@ export function MobileTopBar({
           <span>🔥 {formatRate(burnRate(s))}</span>
           <span class="col-span-2">Mittelabfluss: {formatMoney(s.spentThisYear)}</span>
           <span class="col-span-2 mt-1 border-t-2 border-dotted border-pc-shadow pt-1">
-            {def.title}, {def.grade} · {def.areaShort}
+            <span class="block truncate">{playerFullName(s)}</span>
+            {playerRankTitle(s)}, {def.grade} · {def.areaShort}
           </span>
           <span class="col-span-2">
             Beurteilung: <span class="text-ink-blue">{v.short}</span>
