@@ -43,6 +43,7 @@ src/
 ├─ core/      Spielkern: Zustand, Kalender, Wirtschaft, Simulation, Zahlenformat (ohne Phaser, ohne DOM)
 ├─ scene/     Phaser: isometrische Szene
 ├─ ui/        Preact: Panels, Formulare, Modals
+├─ audio/     Soundeffekte (Mini-Synth), Musik und Audio-Steuerung
 ├─ styles/    Tailwind mit den Design-Tokens aus Stitch
 ├─ game.ts    Verbindet Kern, Szene und UI
 └─ main.tsx   Einstiegspunkt
@@ -55,6 +56,25 @@ Der Spielkern darf weder Phaser noch Preact importieren. ESLint prüft das.
 
 Pushes auf `main` werden per GitHub Actions auf GitHub Pages veröffentlicht
 (einmalig in den Repo-Einstellungen aktivieren: Settings → Pages → Source: „GitHub Actions“).
+
+## Mitwirkende / Lizenzen
+
+**Musik:** „Local Forecast - Elevator“ von Kevin MacLeod ([incompetech.com](https://incompetech.com/music/royalty-free/music.html)),
+lizenziert unter [Creative Commons: By Attribution 4.0 (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
+Im Spiel steht die Namensnennung unter „Dienstvorschrift → Mitwirkende“.
+
+Die Musikdatei gehört nach `public/audio/local-forecast-elevator.mp3` (Pfad, Titel und Quelle in
+`src/audio/music.ts`, `MUSIC_TRACK`). Fehlt sie, spielt das Spiel eine selbst erzeugte Ersatz-Warteschleife.
+
+**Soundeffekte:** selbst erzeugt im Browser mit einem kleinen Synthesizer nach dem Vorbild von jsfxr
+(`src/audio/synth.ts`, `src/audio/sfx.ts`).
+
+**Schriften:** Pixelify Sans, Courier Prime und VT323, jeweils unter der SIL Open Font License 1.1 (über Fontsource).
+
+**Software:** Phaser, Preact und Tailwind CSS unter der MIT-Lizenz.
+
+Ton gibt es erst nach dem ersten Klick oder Tastendruck (Autoplay-Regeln der Browser). Lautstärke für Musik und
+Effekte sowie Stummschaltung stehen in der Systemsteuerung unter „Audio“ und werden getrennt vom Spielstand gespeichert.
 
 ## Dokumentation
 
