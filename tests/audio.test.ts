@@ -382,10 +382,13 @@ describe('Audio-Einstellungen', () => {
     expect(parseAudioSettings('{"music":"airport-lounge"}').music).toBe('airport-lounge');
     // Ältere Einstellungen mit festem Stück behalten es.
     expect(parseAudioSettings('{"musicTrack":"covert-affair"}').music).toBe('covert-affair');
-    expect(parseAudioSettings('{"musicTrack":"elevator"}').music).toBe('elevator');
+    // „elevator“ war der alte Standard, nicht unbedingt eine bewusste Wahl.
+    expect(parseAudioSettings('{"musicTrack":"elevator"}').music).toBe('shuffle');
     // Die neue Angabe hat Vorrang vor der alten.
     expect(parseAudioSettings('{"music":"shuffle","musicTrack":"elevator"}').music).toBe('shuffle');
-    expect(parseAudioSettings('{"music":"techno","musicTrack":"elevator"}').music).toBe('elevator');
+    expect(parseAudioSettings('{"music":"techno","musicTrack":"covert-affair"}').music).toBe(
+      'covert-affair',
+    );
     for (const raw of [
       '{"music":"techno"}',
       '{"music":3}',

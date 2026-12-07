@@ -56,12 +56,13 @@ export function parseAudioSettings(raw: string | null): AudioSettings {
 }
 
 /**
- * Musikauswahl lesen. Ältere Einstellungen kannten nur ein festes Stück (`musicTrack`):
- * Das bleibt gewählt. Fehlt die Angabe, laufen alle Stücke im Wechsel.
+ * Musikauswahl lesen. Ältere Einstellungen kannten nur ein festes Stück (`musicTrack`): Ein bewusst gewähltes
+ * Stück bleibt gewählt. „elevator“ war dort nur der alte Standard und wird zum Wechsel aller Stücke.
+ * Fehlt die Angabe, laufen alle Stücke im Wechsel.
  */
 function parseMusicChoice(d: Record<string, unknown>): MusicChoice {
   if (isMusicChoice(d.music)) return d.music;
-  if (isMusicTrackId(d.musicTrack)) return d.musicTrack;
+  if (isMusicTrackId(d.musicTrack) && d.musicTrack !== 'elevator') return d.musicTrack;
   return DEFAULT_AUDIO_SETTINGS.music;
 }
 
