@@ -1,6 +1,8 @@
 import { CHANNEL_IDS } from '../content/channels';
 import { rankDef, SEILSCHAFTEN, type AppraisalLevel } from '../content/ranks';
 import { keepsStaffOnPromotion, networkStartBudgetFactor } from './network';
+import { announce } from './headlines';
+import { reorganizeForRank } from './org';
 import { applyBudgetPolicy } from './politics';
 import { startNextYear } from './simulation';
 import { noUpgrades, pushNews, type GameState, type PromotionRecord } from './state';
@@ -96,11 +98,14 @@ export function promote(state: GameState): PromotionRecord | null {
   // Wiederbesetzungssperre (außer mit „Vetternwirtschaft“)
   const keep = keepsStaffOnPromotion(state);
   for (const unit of state.org.units) unit.staffed = keep;
+  // Ab Rang 3 wird das alte eigene Referat ein Referat unter der neuen Abteilung (GDD 8.6).
+  reorganizeForRank(state, keep);
 
   const def = rankDef(record.toRank);
   pushNews(
     state,
     `Personalie: Neue ${def.title} (${def.grade}) im BAMA – „Ich freue mich auf die Herausforderung“`,
   );
+  if (record.toRank === 3) announce(state, 'promotion-rank3');
   return record;
 }

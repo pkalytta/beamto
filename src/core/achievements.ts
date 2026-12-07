@@ -70,6 +70,8 @@ const PROGRESS: Readonly<Record<OrderId, (s: GameState) => number>> = {
   werkseinstellung: (s) => s.consulting.stats.resets,
   folgeauftrag: (s) => s.consulting.stats.maxGeneration,
   beraterrepublik: (s) => s.consulting.stats.maxConcurrent,
+  eckbuero: (s) => (s.rank >= 3 ? 1 : 0),
+  vollausbau: (s) => s.org.units.filter((u) => u.type === 'referat' && u.staffed).length,
 };
 
 export interface OrderProgress {

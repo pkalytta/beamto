@@ -1,10 +1,12 @@
 import type { ChannelCategory } from '../content/channels';
-import { ORG, ORG_UNIT_TYPES, OWN_UNIT, RESPONSIBILITIES } from '../content/org';
+import { ORG, ORG_UNIT_TYPES, OWN_UNIT, RESPONSIBILITIES, type OrgUnitType } from '../content/org';
 import { rankDef } from '../content/ranks';
 import { globalMultiplier, orderMultiplier, orgRate } from '../core/economy';
 import {
   canAttachUnit,
   canRestaff,
+  childrenOf,
+  hasReferate,
   heritageMultiplier,
   leadRate,
   orgAvailable,
@@ -12,10 +14,13 @@ import {
   responsibilityFactor,
   responsibilityLabel,
   restaffPrice,
+  slotsFor,
   staffedUnits,
+  unitFiles,
   unitPrice,
   unitRate,
   type OrgCheck,
+  type OrgUnit,
 } from '../core/org';
 import type { GameState } from '../core/state';
 import { filesFactor } from '../core/upgrades';
@@ -30,6 +35,9 @@ export const RESPONSIBILITY_OPTIONS = Object.keys(RESPONSIBILITIES) as ChannelCa
 
 export interface OrgUnitRow {
   readonly id: number;
+  readonly type: OrgUnitType;
+  /** Übergeordnete OE (null = eigener Knoten). */
+  readonly parent: number | null;
   readonly code: string;
   readonly lead: string;
   /** Türschild: Kürzel und Bezeichnung nach Zuständigkeit. */
@@ -54,13 +62,24 @@ export interface OrgUnitRow {
 }
 
 export interface OrgSlotRow {
-  /** Laufende Nummer des Platzes (1-basiert, über alle Plätze). */
+  /** Laufende Nummer des Platzes unter seinem Knoten (1-basiert). */
   readonly index: number;
   /** Preis, den das Sachgebiet an diesem Platz kosten wird. */
   readonly price: number;
   /** Nur der erste freie Platz lässt sich direkt besetzen; die übrigen kommen der Reihe nach. */
   readonly next: boolean;
   readonly check: OrgCheck;
+  /** Art der OE, die hier eingerichtet wird. */
+  readonly type: OrgUnitType;
+  /** Knoten, unter dem der Platz hängt (null = eigener Knoten). */
+  readonly parent: number | null;
+}
+
+/** Ab Rang 3: ein Referat mit seinen Sachgebieten und freien Plätzen. */
+export interface OrgBranch {
+  readonly unit: OrgUnitRow;
+  readonly children: readonly OrgUnitRow[];
+  readonly slots: readonly OrgSlotRow[];
 }
 
 export interface OrgPlanModel {
@@ -74,8 +93,16 @@ export interface OrgPlanModel {
   readonly leadRate: number;
   /** Anteil des Parkinson-Effekts am Leitungsaufwand (z. B. 0,45 bei drei besetzten Sachgebieten). */
   readonly parkinson: number;
+  /** Alle OEs in Reihenfolge des Organigramms. */
   readonly units: readonly OrgUnitRow[];
+  /** Freie Plätze der Linie am eigenen Knoten (Sachgebiete in Rang 2, Referate ab Rang 3). */
   readonly slots: readonly OrgSlotRow[];
+  /** Ab Rang 3: Referate mit Sachgebieten (leer in Rang 2). */
+  readonly branches: readonly OrgBranch[];
+  /** Ab Rang 3: Arbeitsgruppen am eigenen Knoten und ihre freien Plätze. */
+  readonly groups: readonly OrgUnitRow[];
+  readonly groupSlots: readonly OrgSlotRow[];
+  /** Alle Planstellen (Linie, Sachgebiete unter Referaten, Arbeitsgruppen). */
   readonly slotCount: number;
   readonly staffedCount: number;
   /** Gesamtverbrennung des Organigramms in €/s (Leitung und OEs). */
@@ -87,8 +114,9 @@ export interface OrgPlanModel {
   readonly heritageBonus: number;
 }
 
-/** Eigener Knoten im aktuellen Rang (bisher nur Rang 2 festgelegt, höhere Ränge vorerst ebenso). */
+/** Eigener Knoten im aktuellen Rang (Rang 2: Referat Z 4, ab Rang 3: Abteilung 2). */
 export function ownUnit(rank: number): { short: string; name: string } {
+  if (rank >= 3) return OWN_UNIT[3];
   return rank >= 2 ? OWN_UNIT[2] : { short: 'Z 4', name: 'Referat Z 4' };
 }
 
@@ -128,19 +156,24 @@ export function orgPlanModel(state: GameState): OrgPlanModel {
   const filesMult = filesMultiplier(state);
   const staffed = staffedUnits(state).length;
 
-  const units: OrgUnitRow[] = state.org.units.map((u) => {
+  const row = (u: OrgUnit): OrgUnitRow => {
     const category = u.responsibility;
     const sameCategory = category ? staffedWith(state, category) : 0;
     return {
       id: u.id,
+      type: u.type,
+      parent: u.parent ?? null,
       code: u.code,
       lead: u.lead,
-      doorSign: category
-        ? `${u.code} · ${RESPONSIBILITIES[category].unitName}`
-        : `${u.code} · Allgemeine Angelegenheiten`,
+      doorSign:
+        u.type === 'arbeitsgruppe'
+          ? `${u.code} · befristet bis Jahresende`
+          : category
+            ? `${u.code} · ${RESPONSIBILITIES[category].unitName}`
+            : `${u.code} · Allgemeine Angelegenheiten`,
       staffed: u.staffed,
-      rate: unitRate(u) * mult,
-      files: u.staffed ? ORG_UNIT_TYPES[u.type].files * filesMult : 0,
+      rate: unitRate(state, u) * mult,
+      files: unitFiles(state, u) * filesMult,
       responsibility: category,
       responsibilityLabel: responsibilityLabel(category),
       categoryFactor: category && u.staffed ? responsibilityFactor(state, category) : 1,
@@ -150,22 +183,52 @@ export function orgPlanModel(state: GameState): OrgPlanModel {
       restaffPrice: restaffPrice(state, u.id),
       restaffCheck: u.staffed ? 'not-available' : canRestaff(state, u.id),
     };
-  });
+  };
+  const units = state.org.units.map(row);
 
-  const slotCount = orgSlots(state);
-  const slots: OrgSlotRow[] = [];
-  const typeDef = ORG_UNIT_TYPES.sachgebiet;
-  const firstPrice = unitPrice(state);
-  const firstCheck = canAttachUnit(state);
-  for (let i = units.length; i < slotCount; i++) {
-    const offset = i - units.length;
-    slots.push({
-      index: i + 1,
-      price: Math.ceil(firstPrice * typeDef.priceGrowth ** offset),
-      next: offset === 0,
-      check: offset === 0 ? firstCheck : 'no-slot',
-    });
-  }
+  // Freie Plätze unter einem Knoten: nur der erste lässt sich direkt besetzen, die übrigen kosten der Reihe nach mehr.
+  const freeSlots = (type: OrgUnitType, parent: number | null, taken: number): OrgSlotRow[] => {
+    const total = slotsFor(state, type, parent);
+    const result: OrgSlotRow[] = [];
+    if (!available) return result;
+    const firstPrice = unitPrice(state, type, parent);
+    const firstCheck = canAttachUnit(state, type, parent);
+    for (let i = taken; i < total; i++) {
+      const offset = i - taken;
+      result.push({
+        index: i + 1,
+        price: Math.ceil(firstPrice * ORG_UNIT_TYPES[type].priceGrowth ** offset),
+        next: offset === 0,
+        check: offset === 0 ? firstCheck : 'no-slot',
+        type,
+        parent,
+      });
+    }
+    return result;
+  };
+
+  const rank3 = hasReferate(state);
+  const lineType: OrgUnitType = rank3 ? 'referat' : 'sachgebiet';
+  const line = state.org.units.filter((u) => u.type === lineType && (rank3 || u.parent == null));
+  const slots = available ? freeSlots(lineType, null, line.length) : [];
+  const branches: OrgBranch[] = rank3
+    ? line.map((r) => {
+        const children = childrenOf(state, r.id, 'sachgebiet');
+        return {
+          unit: row(r),
+          children: children.map(row),
+          slots: freeSlots('sachgebiet', r.id, children.length),
+        };
+      })
+    : [];
+  const groupUnits = rank3 ? childrenOf(state, null, 'arbeitsgruppe') : [];
+  const groups = groupUnits.map(row);
+  const groupSlots = rank3 ? freeSlots('arbeitsgruppe', null, groupUnits.length) : [];
+  const slotCount = rank3
+    ? orgSlots(state) +
+      line.reduce((sum, r) => sum + slotsFor(state, 'sachgebiet', r.id), 0) +
+      slotsFor(state, 'arbeitsgruppe', null)
+    : orgSlots(state);
 
   const heritageCount = state.org.units.filter((u) => u.rank < state.rank).length;
 
@@ -180,6 +243,9 @@ export function orgPlanModel(state: GameState): OrgPlanModel {
     parkinson: available ? ORG.parkinsonPerUnit * staffed : 0,
     units,
     slots,
+    branches,
+    groups,
+    groupSlots,
     slotCount,
     staffedCount: staffed,
     totalRate: orgRate(state),
@@ -201,6 +267,6 @@ export function orgCheckReason(check: OrgCheck): string | null {
     case 'no-slot':
       return 'Leitungsspanne ausgeschöpft.';
     case 'not-available':
-      return 'Erst ab Referatsleitung (Rang 2).';
+      return 'Erst ab Referatsleitung (Rang 2), Referate und Arbeitsgruppen ab Abteilungsleitung (Rang 3).';
   }
 }

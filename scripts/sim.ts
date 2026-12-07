@@ -140,6 +140,12 @@ const SHORT: Record<ChannelId, string> = {
   imagefilm: 'I',
   messestand: 'Me',
   dienstwagen: 'Dw',
+  rahmenvertrag: 'Rv',
+  jahresempfang: 'Je',
+  leitbild: 'Lb',
+  foerderprogramm: 'Fp',
+  modellregion: 'Mr',
+  interimsquartier: 'Iq',
 };
 
 function plain(text: string): string {

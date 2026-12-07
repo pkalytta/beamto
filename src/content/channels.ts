@@ -1,6 +1,7 @@
 /**
  * Ausgabenkanäle (die „Generatoren“). Rang 1: Referent:in, Titel 526 01 (GDD 4.1).
- * Rang 2: Referatsleitung, Titelgruppe 05 (GDD 4.2). Kanäle eines Rangs bleiben in höheren Rängen verfügbar.
+ * Rang 2: Referatsleitung, Titelgruppe 05 (GDD 4.2). Rang 3: Abteilungsleitung, Kapitel 1234 (GDD 4.2).
+ * Kanäle eines Rangs bleiben in höheren Rängen verfügbar.
  */
 
 export type ChannelCategory =
@@ -168,6 +169,72 @@ export const CHANNELS = [
     approvalFiles: 1_000,
     minRank: 2,
     flavor: 'Zwölf Limousinen für die Fahrt zur Kantine.',
+  },
+  // --- Rang 3: Abteilungsleitung -----------------------------------------------
+  {
+    id: 'rahmenvertrag',
+    name: 'Rahmenvertrag „Alles aus einer Hand“',
+    category: 'buero',
+    basePrice: 200_000,
+    ratePerUnit: 300,
+    visibility: 1,
+    minRank: 3,
+    flavor: 'Abnahmemenge garantiert, Abruf nie. Die Kartons stehen schon im Flur.',
+  },
+  {
+    id: 'jahresempfang',
+    name: 'Jahresempfang der Abteilung',
+    category: 'oeffentlichkeit',
+    basePrice: 900_000,
+    ratePerUnit: 1_100,
+    visibility: 3,
+    minRank: 3,
+    flavor: 'Häppchen für 400, Reden für 12. Der Sekt ist aus dem Rahmenvertrag.',
+  },
+  {
+    id: 'leitbild',
+    name: 'Strategieprozess „Leitbild 2040“',
+    category: 'personal',
+    basePrice: 4_000_000,
+    ratePerUnit: 4_400,
+    visibility: 1,
+    filesPerUnit: 1,
+    approvalFiles: 300,
+    minRank: 3,
+    flavor: 'Kick-off-Klausur mit Sitzsäcken. Ergebnis: ein Leitbild-Prozess für das Leitbild.',
+  },
+  {
+    id: 'foerderprogramm',
+    name: 'Förderprogramm mit Antragsportal',
+    category: 'it',
+    basePrice: 16_000_000,
+    ratePerUnit: 16_000,
+    visibility: 2,
+    approvalFiles: 800,
+    minRank: 3,
+    flavor: 'Portal läuft stabil. Anträge: 0. Die Bewilligungsquote liegt bei 100 %.',
+  },
+  {
+    id: 'modellregion',
+    name: 'Pilotprojekt „Modellregion“',
+    category: 'reisen',
+    basePrice: 60_000_000,
+    ratePerUnit: 57_000,
+    visibility: 2,
+    approvalFiles: 1_500,
+    minRank: 3,
+    flavor: 'Läuft seit elf Jahren als Pilot. Die Verstetigung wird pilotiert.',
+  },
+  {
+    id: 'interimsquartier',
+    name: 'Interimsquartier in Bürocontainern',
+    category: 'bau',
+    basePrice: 250_000_000,
+    ratePerUnit: 225_000,
+    visibility: 3,
+    approvalFiles: 3_000,
+    minRank: 3,
+    flavor: 'Für die Dauer der Sanierung. Die Sanierung beginnt nach dem Interim.',
   },
 ] as const satisfies readonly ChannelDef[];
 

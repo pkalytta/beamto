@@ -30,6 +30,9 @@ export const HEADLINE_TRIGGERS = [
   'milestone-quota',
   'purchase-first',
   'purchase-count',
+  // Rang 3: erste Einheit eines Abteilungs-Kanals, Beförderung zur Abteilungsleitung
+  'purchase-first-rank3',
+  'promotion-rank3',
   'accident-start',
   'accident-fix',
   'audit-start',
@@ -101,6 +104,8 @@ export const TRIGGER_PARAMS: Readonly<Record<HeadlineTrigger, readonly HeadlineP
   'milestone-quota': [],
   'purchase-first': ['kanal', 'betrag'],
   'purchase-count': ['kanal', 'anzahl'],
+  'purchase-first-rank3': ['kanal', 'betrag'],
+  'promotion-rank3': [],
   'accident-start': ['kanal'],
   'accident-fix': ['kanal'],
   'audit-start': ['kanal'],
@@ -375,6 +380,22 @@ export const HEADLINE_TEMPLATES: readonly HeadlineTemplate[] = [
     'Hausmeister Kowalski: „{anzahl} Stück {kanal}? Wo soll ich die denn hinstellen?“',
     'Stückzahl {anzahl} erreicht: {kanal} bekommt ein eigenes Referat',
     'Rechnungsprüfung fragt nach Bedarf für {anzahl}× {kanal}, BAMA antwortet mit Bedarfsanalyse',
+  ]),
+
+  // Rang 3: Abteilungsleitung
+  ...group('abteilung-erstkauf', 'purchase-first-rank3', ALL, [
+    'Abteilung 2 setzt Maßstäbe: {kanal} für {betrag}, Maßstäbe werden noch festgelegt',
+    'Strategische Weichenstellung: {kanal} startet, Weiche führt laut Plan „nach vorn“',
+    '{kanal}: Abteilungsleitung zeichnet im Sammelvermerk, Vermerk kürzer als die Überschrift',
+    'Großbeschaffung {kanal} ({betrag}) ohne Ausschreibung, „weil es ja schon einen Rahmen gibt“',
+    'Kapitel 1234 im Aufbruch: {kanal} eröffnet, Eröffnungsfeier für {betrag} folgt',
+    'Steuerungsgruppe begrüßt {kanal}, Steuerungsgruppe zur Steuerungsgruppe in Gründung',
+  ]),
+  ...group('abteilung-ernennung', 'promotion-rank3', ALL, [
+    'Neue Abteilungsleitung im BAMA übernimmt ganze Etage, erste Amtshandlung: Türschilder bestellen',
+    'Abteilung 2 „Steuerung und Strategie“ unter neuer Leitung, Strategie folgt nach Steuerung',
+    'Personalie: Referat Z 4 bekommt eine Abteilung über sich und nennt das Aufstieg',
+    'Etagenwechsel im BAMA: Neue Abteilungsleitung bezieht Eckbüro mit Vorzimmer und Vorzimmer-Vorzimmer',
   ]),
 
   // Effizienz-Unfälle

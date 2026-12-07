@@ -1,6 +1,7 @@
 /**
  * „Was wäre, wenn“: überschreibt Balancing-Konstanten nur im laufenden Prozess der Simulation.
- * src/ bleibt unverändert. Beispiel: `SCANDAL.gainPerSecond=0.006` oder `CHANNEL.papierkorb.basePrice=80`.
+ * src/ bleibt unverändert. Beispiel: `SCANDAL.gainPerSecond=0.006`, `CHANNEL.papierkorb.basePrice=80` oder
+ * `RANKS.2.startBudget=60000000` (Rang 3, Index ab 0).
  */
 import * as balance from '../../src/content/balance';
 import { CHANNEL_BY_ID, type ChannelId } from '../../src/content/channels';
@@ -9,6 +10,8 @@ import { BOT_LOBBY } from './bot';
 import { CONSULTING } from '../../src/content/consulting';
 import { BOT_CONSULTING } from './consultingBot';
 import * as politics from '../../src/content/politics';
+import { ORG, ORG_UNIT_TYPES } from '../../src/content/org';
+import { RANKS } from '../../src/content/ranks';
 
 type Table = Record<string, unknown>;
 
@@ -27,6 +30,10 @@ const TABLES: Record<string, Table> = {
   ELECTION: politics.ELECTION,
   YEAR_MODIFIERS: politics.YEAR_MODIFIERS,
   BUDGET_FREEZE: politics.BUDGET_FREEZE,
+  ORG,
+  ORG_UNIT_TYPES,
+  // Ränge nach Index (0 = Rang 1), z. B. RANKS.2.startBudget
+  RANKS: RANKS as unknown as Table,
 };
 
 /** Diese Werte sind schon in abgeleitete Konstanten eingeflossen und lassen sich nicht ändern. */

@@ -1,4 +1,4 @@
-import { CHANNEL_BY_ID, type ChannelId } from '../content/channels';
+import { CHANNEL_BY_ID, type ChannelDef, type ChannelId } from '../content/channels';
 import {
   HEADLINE_TEMPLATES,
   PLACES,
@@ -228,8 +228,13 @@ export function isRoundCount(count: number): boolean {
 /** Meldung nach dem Kauf einer Einheit (erste Einheit oder runde Stückzahl). */
 export function announcePurchase(state: GameState, id: ChannelId, price: number): void {
   const count = state.owned[id];
-  if (count === 1) announce(state, 'purchase-first', { kanal: id, betrag: price });
-  else if (isRoundCount(count)) announce(state, 'purchase-count', { kanal: id, anzahl: count });
+  if (count === 1) {
+    const rank3 = (CHANNEL_BY_ID[id] as ChannelDef).minRank === 3;
+    announce(state, rank3 ? 'purchase-first-rank3' : 'purchase-first', {
+      kanal: id,
+      betrag: price,
+    });
+  } else if (isRoundCount(count)) announce(state, 'purchase-count', { kanal: id, anzahl: count });
 }
 
 /** Meldet neu erreichte Abfluss-Meilensteine (bei mehreren auf einmal nur den höchsten). */

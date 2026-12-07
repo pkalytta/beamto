@@ -631,6 +631,158 @@ const ART: Readonly<Record<ArtKind, Art>> = {
       p.quad(0.42, 1.9, 0.58, 1.9, 4, 8, PAL.steel);
     },
   },
+
+  // --- Rang 3 ---------------------------------------------------------------
+  crate: {
+    // Rahmenvertrag „Alles aus einer Hand“: Kartons, die niemand bestellt hat
+    w: 1,
+    d: 1,
+    h: 32,
+    variants: 3,
+    paint(p, v) {
+      const carton: BoxColors = { top: 0xb8915a, left: 0x9a7444, right: 0x7a5a34 };
+      const tape = solid(0xc9b48a);
+      for (let i = 0; i <= v; i++) {
+        const o = i % 2 ? 0.05 : 0;
+        p.box(0.14 + o, 0.14, 0.72, 0.72, 9, carton, i * 9);
+        p.box(0.46 + o, 0.14, 0.08, 0.72, 0, tape, i * 9 + 9);
+      }
+      // Lieferschein und Pfeil „OBEN“
+      p.quad(0.22, 0.86, 0.5, 0.86, 2, 6, PAL.paper);
+      p.quad(0.86, 0.4, 0.86, 0.48, 3, 7, PAL.ink);
+    },
+  },
+  stehtisch: {
+    // Jahresempfang: Stehtisch mit Husse, Sekt und Serviette
+    w: 1,
+    d: 1,
+    h: 24,
+    variants: 3,
+    paint(p, v) {
+      p.box(0.4, 0.4, 0.2, 0.2, 1, solid(PAL.ironDark));
+      p.box(0.46, 0.46, 0.08, 0.08, 12, solid(PAL.ironDark), 1);
+      p.box(0.3, 0.3, 0.4, 0.4, 6, { top: PAL.paper, left: 0xe8e2d0, right: 0xc8c2b0 }, 10);
+      p.box(0.24, 0.24, 0.52, 0.52, 2, { top: PAL.paper, left: 0xdcd6c4, right: 0xbcb6a4 }, 16);
+      p.box(0.32, 0.36, 0.06, 0.06, 4, solid(0xf0d878), 18);
+      if (v > 0) p.box(0.56, 0.5, 0.06, 0.06, 4, solid(0xf0d878), 18);
+      if (v === 2) p.box(0.44, 0.6, 0.14, 0.1, 1, solid(PAL.stampRed), 18);
+      p.box(0.5, 0.3, 0.12, 0.1, 1, solid(PAL.paper), 18);
+    },
+  },
+  buffet: {
+    w: 3,
+    d: 1,
+    h: 26,
+    variants: 1,
+    paint(p) {
+      const cloth: BoxColors = { top: PAL.paper, left: 0xe8e2d0, right: 0xc8c2b0 };
+      p.box(0.1, 0.15, 2.8, 0.7, 12, cloth);
+      p.quad(0.1, 0.85, 2.9, 0.85, 1, 6, PAL.inkBlue);
+      for (const x of [0.3, 1.1]) {
+        p.box(x, 0.3, 0.55, 0.4, 1, solid(PAL.steel), 12);
+        p.box(x + 0.1, 0.38, 0.1, 0.1, 2, solid(PAL.stampRed), 13);
+        p.box(x + 0.3, 0.45, 0.1, 0.1, 2, solid(PAL.money), 13);
+        p.box(x + 0.2, 0.55, 0.1, 0.08, 2, solid(PAL.ember), 13);
+      }
+      // Sektpyramide
+      const sekt = solid(0xf0d878);
+      p.box(2.2, 0.3, 0.4, 0.4, 4, sekt, 12);
+      p.box(2.28, 0.38, 0.24, 0.24, 4, sekt, 16);
+      p.box(2.35, 0.45, 0.1, 0.1, 4, sekt, 20);
+    },
+  },
+  canvas: {
+    // Strategieprozess „Leitbild 2040“: Leinwand auf der Staffelei, viel Pfeil, wenig Inhalt
+    w: 1,
+    d: 1,
+    h: 38,
+    variants: 3,
+    paint(p, v) {
+      p.box(0.26, 0.42, 0.05, 0.05, 30, solid(PAL.wood));
+      p.box(0.69, 0.42, 0.05, 0.05, 30, solid(PAL.wood));
+      p.box(0.48, 0.24, 0.05, 0.05, 32, solid(PAL.woodDark));
+      p.box(0.2, 0.47, 0.6, 0.06, 2, solid(PAL.wood), 12);
+      p.quad(0.18, 0.47, 0.82, 0.47, 14, 36, PAL.paper);
+      const c = CARDS[v % CARDS.length]!;
+      p.quad(0.24, 0.47, 0.46, 0.47, 27, 33, c);
+      p.quad(0.52, 0.47, 0.76, 0.47, 31, 33, PAL.inkBlue);
+      p.quad(0.52, 0.47, 0.7, 0.47, 27, 29, PAL.inkBlue);
+      // Der Pfeil zeigt nach oben rechts. Wohin, ist Teil des Prozesses.
+      p.quad(0.24, 0.47, 0.7, 0.47, 19, 21, PAL.stampRed);
+      p.quad(0.66, 0.47, 0.74, 0.47, 18, 23, PAL.stampRed);
+      p.quad(0.24, 0.47, 0.56, 0.47, 15, 17, PAL.pcShadow);
+    },
+  },
+  terminal: {
+    // Förderprogramm: Antragsterminal, an dem nie jemand steht
+    w: 1,
+    d: 1,
+    h: 32,
+    variants: 2,
+    paint(p, v) {
+      p.box(0.24, 0.24, 0.52, 0.44, 2, solid(PAL.pcShadow));
+      p.box(0.32, 0.3, 0.36, 0.3, 18, { top: PAL.pcFace, left: 0xa8a8a8, right: 0x8a8a8a }, 2);
+      p.box(0.28, 0.26, 0.44, 0.4, 9, { top: 0x2a2e36, left: PAL.pcFace, right: 0xa8a8a8 }, 20);
+      p.quad(0.33, 0.66, 0.67, 0.66, 22, 28, v ? 0x1e3a6e : PAL.termGreen);
+      // „0 Anträge“ als Strich auf dem Bildschirm
+      p.quad(0.42, 0.66, 0.5, 0.66, 24, 26, v ? PAL.paper : 0x1e5a2a);
+      p.quad(0.4, 0.6, 0.6, 0.6, 12, 14, PAL.ironDark);
+    },
+  },
+  barrier: {
+    // Leitsystem für die Warteschlange, die nie kam
+    w: 4,
+    d: 1,
+    h: 18,
+    variants: 1,
+    paint(p) {
+      for (const x of [0.2, 1.4, 2.6, 3.8]) {
+        p.box(x - 0.08, 0.42, 0.16, 0.16, 1, solid(PAL.ironDark));
+        p.box(x - 0.03, 0.47, 0.06, 0.06, 14, solid(PAL.steel), 1);
+      }
+      p.quad(0.2, 0.5, 3.8, 0.5, 11, 14, PAL.inkBlue);
+      p.box(3.7, 0.4, 0.2, 0.04, 4, solid(PAL.paper), 13);
+    },
+  },
+  modell: {
+    // Pilotprojekt „Modellregion“: Architekturmodell unter Plexiglas
+    w: 1,
+    d: 1,
+    h: 28,
+    variants: 3,
+    paint(p, v) {
+      p.box(0.14, 0.14, 0.72, 0.72, 12, { top: PAL.paper, left: 0xe8e2d0, right: 0xc8c2b0 });
+      p.box(0.17, 0.17, 0.66, 0.66, 1, solid(0x5a8a4a), 12);
+      p.box(0.2, 0.46, 0.6, 0.08, 0, solid(PAL.ironDark), 13);
+      const rand = seeded(11 + v * 7);
+      for (let i = 0; i < 4; i++) {
+        const x = 0.2 + rand() * 0.46;
+        const y = i < 2 ? 0.2 + rand() * 0.18 : 0.58 + rand() * 0.16;
+        const h = 2 + Math.floor(rand() * 5);
+        p.box(x, y, 0.12, 0.1, h, solid(rand() < 0.5 ? PAL.paper : 0xd8b890), 13);
+      }
+      if (v === 1) p.box(0.7, 0.24, 0.04, 0.04, 12, solid(PAL.steel), 13);
+      if (v === 2) p.box(0.3, 0.62, 0.14, 0.14, 1, solid(0x6a9ad8), 13);
+    },
+  },
+  container: {
+    // Interimsquartier: Bürocontainer, „vorübergehend“ seit Jahren
+    w: 2,
+    d: 1,
+    h: 26,
+    variants: 3,
+    paint(p, v) {
+      const c = [0xd8d2c0, 0x6a8aa8, 0xc8a050][v % 3]!;
+      p.box(0.12, 0.14, 0.12, 0.12, 2, solid(PAL.ironDark));
+      p.box(1.76, 0.74, 0.12, 0.12, 2, solid(PAL.ironDark));
+      p.box(0.08, 0.1, 1.84, 0.8, 18, { ...solid(c), edge: shade(c, 1.3) }, 2);
+      p.quad(0.3, 0.9, 0.7, 0.9, 9, 15, 0x161b26);
+      p.quad(0.9, 0.9, 1.3, 0.9, 9, 15, 0x161b26);
+      p.quad(1.52, 0.9, 1.8, 0.9, 2, 16, shade(c, 0.7));
+      p.quad(1.92, 0.3, 1.92, 0.6, 9, 15, 0x161b26);
+      p.box(1.2, 0.3, 0.4, 0.3, 4, solid(PAL.steel), 20);
+    },
+  },
 };
 
 /** Ankerpunkt (Bodenpunkt der Kachel x, y) im Canvas eines Objekts. */
@@ -829,6 +981,16 @@ const FLOORS: Readonly<Record<RoomKind | 'flur' | 'platz', FloorStyle>> = {
   filmstudio: { a: 0x2e2f33, b: 0x2a2b2f, line: 0x1f2023 },
   messegelaende: { a: 0x3a3c40, b: 0x36383c, line: 0x2c2e32 },
   parkplatz: { a: 0x4a4c50, b: 0x46484c, line: 0x3a3c40 },
+  referatsleitung: { a: 0x4d5449, b: 0x474e43, line: 0x363c33 },
+  abteilungsleitung: { a: 0x5a3a36, b: 0x543632, line: 0x3e2624 },
+  vorzimmer: { a: 0x50544c, b: 0x4a4e46, line: 0x383b34 },
+  agraum: { a: 0x47504f, b: 0x414a49, line: 0x323938 },
+  kartonlager: { a: 0x4a4a48, b: 0x444442, line: 0x343432 },
+  foyer: { a: 0x5e5a52, b: 0x58544c, line: 0x403d37 },
+  strategieraum: { a: 0x4a4658, b: 0x444052, line: 0x34303f },
+  antragsportal: { a: 0x55595e, b: 0x4e5257, line: 0x34373b },
+  modellraum: { a: 0x4f4a40, b: 0x49443a, line: 0x38342c },
+  containerdorf: { a: 0x45433e, b: 0x413f3a, line: 0x34322e },
   leerstand: { a: 0x3c3e3c, b: 0x383a38, line: 0x2c2e2c },
   freiflaeche: { a: 0x34363a, b: 0x303236, line: 0x2a2c30 },
   flur: { a: 0x5a4632, b: 0x54412e, line: 0x3e3022 },
@@ -937,8 +1099,11 @@ export function bakeBuilding(
   const { plaza } = layout;
   for (const g of layout.grounds) drawTiles(ctx, p, g.x, g.y, g.w, g.d, FLOORS.platz);
   drawTiles(ctx, p, plaza.x, plaza.y, plaza.w, plaza.d, FLOORS.platz);
-  // Bordstein an der Hauskante
-  if (layout.grounds.length === 0) p.box(plaza.x - 0.25, plaza.y, 0.25, plaza.d, 2, kerb);
+  // Bordstein an der Hauskante (auch, wenn Projektflächen dazukommen, die den Vorplatz nicht einfassen)
+  const plazaInGround = layout.grounds.some(
+    (g) => g.x === plaza.x && g.y <= plaza.y && g.y + g.d >= plaza.y + plaza.d,
+  );
+  if (!plazaInGround) p.box(plaza.x - 0.25, plaza.y, 0.25, plaza.d, 2, kerb);
   for (const g of layout.grounds) p.box(g.x - 0.25, g.y, 0.25, g.d, 2, kerb);
 
   const all = [...layout.rooms, ...layout.vacant];
@@ -953,7 +1118,7 @@ export function bakeBuilding(
     drawTiles(ctx, p, room.x, room.y + ROOM_SIZE, ROOM_SIZE, 1, FLOORS.flur);
     if (room.kind === 'leerstand') drawVacantClutter(p, room);
   }
-  if (layout.corridor) drawRunner(p, layout.corridor);
+  for (const corridor of layout.corridors) drawRunner(p, corridor);
 
   // Wände von hinten nach vorne
   const ordered = all.filter((r) => !r.outdoor).sort((a, b) => a.gx + a.gy - (b.gx + b.gy));

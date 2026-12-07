@@ -4,9 +4,9 @@ Ein Beamten-Simulator als Idle-Game im Browser. Du fängst als Referent:in im fi
 **Bundesamt für Mittelabfluss** an, und dein Budget muss bis zum 31.12. weg.
 Isometrische Pixel-Grafik, bissige Politsatire, Behördendeutsch.
 
-**Stand:** Rang 1 (Referent:in) und Rang 2 (Referatsleitung) sind spielbar, mit Beförderung, Netzwerk-Baum und
-Organigramm (Meilensteine M0 bis M8, siehe [GDD, Abschnitt 13](docs/GDD.md#13-umfang-und-meilensteine)).
-Ränge 3 bis 6 folgen.
+**Stand:** Rang 1 (Referent:in), Rang 2 (Referatsleitung) und Rang 3 (Abteilungsleitung) sind spielbar, mit
+Beförderung, Netzwerk-Baum und Organigramm (Meilensteine M0 bis M9 und M11 Teil 1, siehe
+[GDD, Abschnitt 13](docs/GDD.md#13-umfang-und-meilensteine)). Ränge 4 bis 6 folgen.
 
 <img src="docs/screenshots/mobile-iphone13-kanaele.png" alt="Dienstzimmer und Ausgabenkanäle auf dem Smartphone" width="300">
 
@@ -17,10 +17,11 @@ Ränge 3 bis 6 folgen.
   Die **Bedarfsanmeldung** sorgt dafür, dass der Ansatz mit der Behörde wächst. Ist die Kasse leer, herrscht
   Haushaltssperre.
 - **Geldscheine verbrennen** per Stempel oder Klick auf den Ofen.
-- **14 Ausgabenkanäle:** 8 in Rang 1 vom Papierkorb-Feuer bis zu ungenutzten Software-Lizenzen, 6 weitere in Rang 2
-  von der externen Moderation bis zum Dienstwagen-Pool. Jeder Kauf zählt schon als Abfluss.
-  Die Sachbearbeitung erzeugt **Vorgänge**; jeder Kauf braucht einen **Vergabevermerk** (Vorgänge je 150 €), große
-  Kanäle zusätzlich eine einmalige **Genehmigung**.
+- **20 Ausgabenkanäle:** 8 in Rang 1 vom Papierkorb-Feuer bis zu ungenutzten Software-Lizenzen, 6 weitere in Rang 2
+  von der externen Moderation bis zum Dienstwagen-Pool, 6 in Rang 3 vom Rahmenvertrag bis zum Interimsquartier im
+  Containerdorf. Jeder Kauf zählt schon als Abfluss.
+  Die Sachbearbeitung erzeugt **Vorgänge**; jeder Kauf braucht einen **Vergabevermerk** (Vorgänge je 150 €, in Rang 3
+  dank Zeichnungsbefugnis je 1.500 €), große Kanäle zusätzlich eine einmalige **Genehmigung**.
 - **Dezemberfieber:** Im Dezember verbrennen alle Kanäle doppelt so schnell.
 - **Gegenkräfte:** Skandal-Meter mit Presse-Stufen und **Untersuchungsausschuss** (samt Erinnerungslücke),
   Gegenmaßnahmen (Gutachten, Arbeitskreis), **Rechnungshof-Prüfungen** als amtliches Schreiben mit Frist,
@@ -32,7 +33,9 @@ Ränge 3 bis 6 folgen.
   **Seilschaften**. Die schaltet man im **Netzwerk-Baum** frei (Parteibuch, Stammtisch, Golfclub, Drehtür …), und jede
   bringt passiv +2 % auf alle Raten.
 - **Organigramm „ORGA-PLAN 2.0“** ab Rang 2: Sachgebiete einrichten, Zuständigkeiten vergeben
-  (Doppelzuständigkeit inklusive), Parkinson-Effekt beim Leitungsaufwand. Nach jeder Beförderung bleibt die Struktur,
+  (Doppelzuständigkeit inklusive), Parkinson-Effekt beim Leitungsaufwand. Ab Rang 3 Referate mit eigenen
+  Sachgebieten (das alte Referat Z 4 wird eines davon) und befristete Arbeitsgruppen, die sich zum Jahreswechsel
+  auflösen. Nach jeder Beförderung bleibt die Struktur,
   aber die Stellen sind unbesetzt („Stelle ausschreiben“).
 - **Wahljahre & Haushaltsereignisse:** Alle vier Jahre Wahlabend mit Hochrechnung; eine von sechs erfundenen Parteien
   (oder die Große Koalition) übernimmt die Hausleitung und bringt per Koalitionsvertrag Vor- und Nachteile. Zum
@@ -50,12 +53,13 @@ Ränge 3 bis 6 folgen.
   Kündigungsfrist verpasst. Jeder Vertrag füllt das **Diensthandy**; bei 100 % folgt die **Berateraffäre** mit
   Untersuchungsausschuss „Diensthandy“. Dagegen helfen Handy-Reset und der nachträgliche Vergabevermerk. In der Szene
   zieht ein gläserner Projektraum mit Flipchart „SYNERGIEN“ in den Leerstand.
-- **Iso-Szene wächst mit:** In Rang 2 zoomt die Kamera heraus auf den ganzen Flur mit Büros je Sachgebiet; ein Klick
+- **Iso-Szene wächst mit:** In Rang 2 zoomt die Kamera heraus auf den ganzen Flur mit Büros je Sachgebiet, in Rang 3
+  auf die ganze Etage mit einem Flur je Referat, Abteilungsleitung mit Vorzimmer, Foyer und Containerdorf; ein Klick
   auf ein Objekt in der Szene markiert den passenden Kanal und spielt seinen Effekt ab.
 - **Lebendiges Amt:** Geldscheine fliegen in Öfen und Papierkörbe, und jedes Objekt verbraucht Geld auf seine Art:
   Stempel und Vorgänge am Schreibtisch, Flugtickets an der Reisestelle, Broschüren direkt ins Altpapier, Dienstwagen
   auf Ehrenrunde. Kleine Figuren tippen, moderieren, filmen und ducken sich, wenn die Presse vor der Tür steht.
-- **Verdienstorden** (27 Erfolge, jeder bringt +1 % Verbrennung) und die **Personalakte** mit Statistik und Beurteilungen.
+- **Verdienstorden** (29 Erfolge, jeder bringt +1 % Verbrennung) und die **Personalakte** mit Statistik und Beurteilungen.
 - **Einarbeitungs-Mappe** als kurzes Tutorial für die ersten Schritte.
 - **Dienstanweisung:** Hilfe mit Kapiteln zu allen Systemen und Glossar der Haushaltsbegriffe (Zahlen direkt aus dem
   Spielkern), Kontext-„?“ an Kennzahlen, „Warum ist mein Ansatz so?“ mit der echten Rechnung am Jahresabschluss und

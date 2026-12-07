@@ -51,6 +51,11 @@ const SPOTS: Partial<Record<RoomKind, readonly Spot[]>> = {
   ],
   // vor der Kaffeemaschine
   teekueche: [{ role: 'coffee', x: 3.5, y: 2.5 }],
+  // Rang 3: Grußwort neben dem Buffet, Moderation vor dem Leitbild, Servicekraft am leeren Portal
+  foyer: [{ role: 'speaker', x: 5.5, y: 1.6 }],
+  strategieraum: [{ role: 'moderatorin', x: 0.5, y: 3.6 }],
+  antragsportal: [{ role: 'clerk', x: 6.5, y: 5.5 }],
+  agraum: [{ role: 'coffee', x: 1.5, y: 6.5 }],
 };
 
 /** Standplätze aller Figuren für einen Bebauungsplan, in Raumreihenfolge. */

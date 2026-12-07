@@ -94,9 +94,15 @@ describe('Beförderung', () => {
     expect(s.promotions).toHaveLength(1);
   });
 
-  it('endet vorerst bei Rang 2', () => {
+  it('befördert von Rang 2 zur Abteilungsleitung und endet vorerst bei Rang 3', () => {
     const s = rank2State();
     s.rankSpent = rankDef(2).appraisal[1];
+    closeYear(s);
+    expect(canPromote(s)).toBe('ok');
+    promote(s);
+    expect(s.rank).toBe(3);
+    expect(s.budget).toBeGreaterThan(rankDef(2).startBudget);
+    s.rankSpent = rankDef(3).appraisal[1];
     closeYear(s);
     expect(canPromote(s)).toBe('max-rank');
   });

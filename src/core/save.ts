@@ -2,12 +2,12 @@ import { ORDER_IDS, type OrderId } from '../content/achievements';
 import { BALANCE, YEAR_SECONDS } from '../content/balance';
 import { CHANNEL_IDS, type ChannelCategory, type ChannelId } from '../content/channels';
 import { NETWORK_IDS, type NetworkNodeId } from '../content/network';
-import { RESPONSIBILITIES } from '../content/org';
+import { ORG_UNIT_TYPES, RESPONSIBILITIES, type OrgUnitType } from '../content/org';
 import { MAX_RANK } from '../content/ranks';
 import { TUTORIAL_STEP_COUNT } from '../content/tutorial';
 import { UPGRADE_IDS, type UpgradeId } from '../content/upgrades';
 import { scandalLevel } from './economy';
-import { createOrgState, type OrgState, type OrgUnit } from './org';
+import { createOrgState, reorganizeForRank, type OrgState, type OrgUnit } from './org';
 import { sanitizeLobby } from './lobbyState';
 import { sanitizeConsulting } from './consultingState';
 import { sanitizePolitics } from './politics';
@@ -419,13 +419,16 @@ function sanitizeState(raw: RawState): GameState {
     seilschaften: count(raw.seilschaften, base.seilschaften),
     seilschaftenEarned: count(raw.seilschaftenEarned, base.seilschaftenEarned),
     network: networkRecord(raw.network),
-    org: orgState(raw.org),
+    org: base.org,
     promotions: promotions(raw.promotions),
     lobby: sanitizeLobby(raw.lobby, base.lobby),
     politics: sanitizePolitics(raw.politics, base.politics),
     projects: sanitizeProjects(raw.projects),
     consulting: sanitizeConsulting(raw.consulting, base.consulting, BALANCE.firstYear),
   };
+  state.org = orgState(raw.org, state.rank);
+  // Ab Rang 3 hängen Sachgebiete unter Referaten (repariert auch Stände ohne Referat Z 4).
+  reorganizeForRank(state, false);
   state.headlines = sanitizeHeadlines(raw.headlines, state, base.headlines);
   if (state.headlines.filler.length === 0) refreshFiller(state);
   return state;
@@ -440,31 +443,51 @@ function networkRecord(value: unknown): Partial<Record<NetworkNodeId, boolean>> 
 
 const CATEGORIES = new Set<string>(Object.keys(RESPONSIBILITIES));
 
-function orgState(value: unknown): OrgState {
+const ORG_TYPES = new Set<string>(Object.keys(ORG_UNIT_TYPES));
+
+function orgState(value: unknown, rank: number): OrgState {
   const base = createOrgState();
   if (!isRecord(value) || !Array.isArray(value.units)) return base;
   const units: OrgUnit[] = [];
   const seen = new Set<number>();
   for (const u of value.units) {
-    if (!isRecord(u) || u.type !== 'sachgebiet') continue;
+    if (!isRecord(u) || typeof u.type !== 'string' || !ORG_TYPES.has(u.type)) continue;
     const id = Math.floor(amount(u.id, NaN));
     if (!Number.isFinite(id) || id < 1 || seen.has(id)) continue;
     seen.add(id);
+    const type = u.type as OrgUnitType;
+    const parent = Math.floor(amount(u.parent, NaN));
     units.push({
       id,
-      type: 'sachgebiet',
+      type,
       code: typeof u.code === 'string' ? u.code.slice(0, 40) : `SG ${id}`,
       lead: typeof u.lead === 'string' ? u.lead.slice(0, 60) : 'N. N.',
       responsibility:
-        typeof u.responsibility === 'string' && CATEGORIES.has(u.responsibility)
+        type !== 'arbeitsgruppe' &&
+        typeof u.responsibility === 'string' &&
+        CATEGORIES.has(u.responsibility)
           ? (u.responsibility as ChannelCategory)
           : null,
       staffed: u.staffed === true,
       rank: clamp(Math.floor(amount(u.rank, 2)), 1, MAX_RANK),
+      parent: Number.isFinite(parent) ? parent : null,
     });
   }
+  // Nur Sachgebiete hängen unter einem Referat; verwaiste Verweise zeigen auf den eigenen Knoten.
+  const referate = new Set(units.filter((u) => u.type === 'referat').map((u) => u.id));
+  for (const u of units) {
+    if (u.type !== 'sachgebiet' || (u.parent != null && !referate.has(u.parent))) u.parent = null;
+  }
   const maxId = units.reduce((m, u) => Math.max(m, u.id), 0);
-  return { units, nextId: Math.max(Math.floor(amount(value.nextId, 1)), maxId + 1) };
+  const org = { units, nextId: Math.max(Math.floor(amount(value.nextId, 1)), maxId + 1) };
+  return rank >= ORG_UNIT_TYPES.referat.minRank ? org : withoutRank3Units(org);
+}
+
+/** Unter Rang 3 gibt es keine Referate und Arbeitsgruppen (z. B. manipulierter Spielstand). */
+function withoutRank3Units(org: OrgState): OrgState {
+  const units = org.units.filter((u) => u.type === 'sachgebiet');
+  for (const u of units) u.parent = null;
+  return { ...org, units };
 }
 
 function promotions(value: unknown): PromotionRecord[] {

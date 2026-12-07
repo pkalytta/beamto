@@ -256,6 +256,21 @@ Pilotprojekte, die nie in den Regelbetrieb gehen.
 Die Beraterverträge sind als eigene Mechanik umgesetzt (siehe 14, „Beratungsfirmen und Berater:innen“): Ab Rang 2
 gibt es den Rahmenvertrag mit dem Starterangebot von *Dr. Folie & Partner*, ab Rang 3 alle fünf Häuser.
 
+**Umsetzung in M11 (Stand 07.12.2026, Werte in `src/content/channels.ts`):** Sechs Kanäle der Abteilung, Preise
+etwa ×4 je Stufe, alle mit Sichtbarkeit und fast alle mit einmaliger Genehmigung:
+
+| Kanal | Kategorie | Preis | Rate | Sichtbarkeit | Genehmigung |
+|---|---|---|---|---|---|
+| Rahmenvertrag (Abrufe, die niemand bestellt hat) | Büro | 200.000 € | 300 €/s | niedrig | – |
+| Jahresempfang mit Buffet | Öffentlichkeit | 900.000 € | 1.100 €/s | hoch | – |
+| Leitbildprozess (+1 Vorgang/s je Einheit) | Personal | 4 Mio. € | 4.400 €/s | niedrig | 300 Vorgänge |
+| Förderprogramm mit Antragsportal ohne Anträge | IT | 16 Mio. € | 16.000 €/s | mittel | 800 Vorgänge |
+| Modellregion (Pilot, nie Regelbetrieb) | Reisen | 60 Mio. € | 57.000 €/s | mittel | 1.500 Vorgänge |
+| Interimsquartier im Containerdorf | Bau | 250 Mio. € | 225.000 €/s | hoch | 3.000 Vorgänge |
+
+Die Rang-3-IT-Projekte (Fachverfahren „AKTE-X“, E-Akte Bund) und die Philharmonie sind ab Rang 3 frei. Beraterverträge sind eine eigene
+Mechanik (Beratungsfirmen, M11 Teil 2) und keine Kanäle.
+
 **Rang 4: Vizepräsidium**
 Rechenzentrum, Cloud-Migration (danach zurück aufs Fax), Außenstelle in einer strukturschwachen Region,
 Kantinen-Neubau an beiden Dienstsitzen, behördenweite Digitalisierungsoffensive.
@@ -552,8 +567,12 @@ Externe:r weiter und verkauft dem BAMA Gutachten (ein neuer Spielmodus, nur als 
 - Startansatz: Rang 1 40.000 €, Rang 2 750.000 €.
 - Zurückgesetzt werden Kanäle, Genehmigungen, Anträge, Skandal und laufende Ereignisse. Es bleiben Verdienstorden,
   Personalakte, Netzwerk-Baum und das Organigramm (unbesetzt, siehe 8.6).
-- Spielbar sind vorerst Rang 1 und 2. In Rang 2 zeigt die Beurteilung schon den Weg zu Rang 3, die Beförderung
-  bleibt aber gesperrt („Stellenplan noch nicht genehmigt“).
+- Spielbar sind vorerst Rang 1 bis 3 (M11). In Rang 3 zeigt die Beurteilung schon den Weg zu Rang 4, die
+  Beförderung bleibt aber gesperrt („Stellenplan noch nicht genehmigt“).
+- **Rang 3 (M11):** Startansatz 300 Mio. €, Schwellen 3 Mrd. € / 12 Mrd. €. Dazu kommt die
+  **Zeichnungsbefugnis**: Ein Vorgang deckt in Rang 3 das Zehnfache ab (Vergabevermerk = Preis / (150 € × 10)).
+  Sonst würden die Vermerke für Kanäle um 100 Mio. € jede Vorgangsproduktion sprengen. Die Ernennungsurkunde hat je
+  Rang einen eigenen Ernennungstext (`appointment` in `ranks.ts`).
 
 ### 7.1 Netzwerk-Baum (Seilschaften ausgeben)
 
@@ -686,6 +705,26 @@ Werte in `src/content/org.ts`:
 - Jede OE aus einem früheren Rang gibt +1 % auf alle Raten („Erbhof“).
 - Noch nicht umgesetzt: Mitzeichnung, Umorganisation, Umbenennung, Kompetenzstreit, weitere OE-Typen (ab Rang 3).
 
+### 8.6b Umsetzung in M11 (Rang 3)
+
+Werte in `src/content/org.ts`, Logik in `src/core/org.ts`:
+
+- Eigener Knoten: **Abteilung 2 „Steuerung und Strategie“** mit 400 €/s Leitungsaufwand (Parkinson wie in Rang 2).
+- **Referat Z 4 wird umgewandelt:** Bei der Beförderung wird das alte eigene Referat ein Referat unter der
+  Abteilung. Seine Sachgebiete hängen weiter daran (`parent`), unbesetzt wie alle anderen. Alte Spielstände ohne
+  `parent` werden beim Laden genauso umgehängt (`reorganizeForRank`).
+- **Referate:** 4 Plätze unter der Abteilung (Z 4 eingerechnet). Ein neues Referat kostet 12 Mio. €, jedes weitere
+  ×3. Es verbrennt 600 €/s und erzeugt 1 Vorgang/s, plus 15 % je besetztem Sachgebiet darunter. Jedes Referat hat
+  eine Leitung mit Fantasienamen und eine Zuständigkeit.
+- **Sachgebiete unter Referaten:** 4 je Referat. Je später das Referat eingerichtet wurde, desto größer seine
+  Sachgebiete: Preis und Rate ×4 je Stufe (Z 4 = Stufe 0). Unter einem besetzten Referat zeichnen Sachgebiete
+  mit: +50 % Vorgänge (eine erste Form der **Mitzeichnung**).
+- **Arbeitsgruppen:** 3 Plätze direkt an der Abteilung, ab 400.000 € (×2), 500 €/s und 2 Vorgänge/s, ohne
+  Zuständigkeit. Zum Jahreswechsel lösen sie sich auf (Tickermeldung „Abschlussbericht vorgelegt“). Damit ist die
+  befristete Projektgruppe aus 8.2 umgesetzt.
+- Die Referate werden im ORGA-PLAN als Spalten mit ihren Sachgebieten gezeigt, die Arbeitsgruppen gestrichelt
+  darunter. Auf dem Smartphone stehen die Spalten untereinander.
+
 ### 8.7 Beispiel-Organigramm (Rang 4, Vizepräsidium)
 
 ```
@@ -769,6 +808,8 @@ Die Schwellen sind auf das jetzige Balancing (Rang 1, Startansatz 40.000 €, si
 | Ehrennadel | Werkseinstellung | Diensthandy zum ersten Mal zurückgesetzt (M11) |
 | Verdienstmedaille | Folgeauftrag in dritter Generation | ein Beratervertrag dreimal von selbst verlängert (M11) |
 | Verdienstkreuz am Bande | Beraterrepublik | fünf Beratungshäuser gleichzeitig unter Vertrag (M11) |
+| Ehrennadel | Eckbüro mit Vorzimmer | zur Abteilungsleitung befördert (M11) |
+| Verdienstmedaille | Vollausbau der Linie | vier besetzte Referate unter der eigenen Abteilung (M11) |
 
 - Jeder Orden hat einen Zähler (Fortschritt wird in der Personalakte angezeigt); ab der Schwelle wird verliehen,
   verliehen bleibt verliehen. `GameState.orders` hält Id → Jahr der Verleihung.
@@ -837,6 +878,15 @@ Die Mappe hat die Reiter Lebenslauf, Vermerke, Orden, Rekorde und Beurteilungen 
     Moderationsraum (Flipcharts mit Moderationskoffer, Stuhlkreis), Workshopraum (Pinnwände voller Post-its),
     Broschürenlager (Paletten, Altpapiercontainer), Filmstudio (Kamera, Drohnen, Greenscreen), im Freien
     die Behörden-Expo (Messestände mit Glücksrad) und die Fahrbereitschaft (Limousinen), dazu der Vorplatz.
+  - **Ab Rang 3 (ganze Etage, M11):** Das Raster wächst auf 7 × 8 Räume. Unter dem Referatsflur liegen drei weitere
+    Flure, je Referat einer: vorne die Referatsleitung, dahinter vier Büros für die Sachgebiete. Dazu kommen die
+    Abteilungsleitung mit Eckbüro und Vorzimmer, ein Raum für die Arbeitsgruppen (Moderationswände) und die Räume der
+    Rang-3-Kanäle: Kartonlager (Rahmenvertrag), Foyer mit Stehtischen und Buffet (Jahresempfang), Strategieraum mit
+    Leitbild-Leinwänden, Antragsportal mit Terminals ohne Anträge, Modellraum (Modellregion) und im Freien das
+    Containerdorf (Interimsquartier). Parkplatz und Expo rücken dafür nach rechts. Jedes neue Objekt hat eine
+    Grundschleife (Cursor, Perlage, Positionslicht, Lüfter) und ein Geld-Ereignis (Schein in den Karton, Leitbild-Karte
+    fällt zu Boden, Schein ins Terminal). Am Bau fährt der Kranhaken auf und ab, die Mischmaschine rüttelt und staubt,
+    im Keller flackern die Röhrenmonitore der Altsysteme.
 - **Zustände sind sichtbar:**
   - Effizienz-Unfall: Die Objekte des betroffenen Kanals werden grau, Öfen und Papierkörbe erlöschen.
   - Dezemberfieber und Mittelabfluss-Rausch: größere Flammen, doppelt so viel Rauch.
@@ -849,7 +899,7 @@ Die Mappe hat die Reiter Lebenslauf, Vermerke, Orden, Rekorde und Beurteilungen 
   zu „Kanäle“, außer beim Verbrennen am Ofen). Die Auswahl erlischt nach vier Sekunden oder beim Klick woanders. Schreibtische der Sachgebiete
   öffnen das Organigramm. Später: Detailinfo des Kanals.
 - **Kamera:** Ziehen verschiebt, Mausrad oder Pinch zoomt in ganzzahligen Stufen (×1 bis ×6; nur sehr große Gebäude
-  zusätzlich ×½). Die Kamera passt sich automatisch an das Gebäude an, solange man sie nicht selbst bewegt hat;
+  zusätzlich ×½ und ×¼, die ganze Etage in Rang 3). Die Kamera passt sich automatisch an das Gebäude an, solange man sie nicht selbst bewegt hat;
   ein Doppelklick auf eine freie Stelle passt sie wieder ein. `pixelArt` und `roundPixels` sind aktiv.
 - **Mit jedem Rang zoomt die Kamera eine Ebene heraus** (siehe Tabelle in Abschnitt 7). Das ist das stärkste
   visuelle Belohnungsmoment. Ab Rang 2 folgen Parkplatz mit Dienstwagen, Kantine und Kräne am Neubau.
@@ -925,7 +975,7 @@ Bildschirmfotos: `docs/screenshots/mobile-*.png` (iPhone 13 und Pixel 7).
 | **M8 Beförderung + Organigramm** ✅ | Prestige, Netzwerk-Baum, Rang 2 mit Sachgebieten, Organigramm-Screen, Kamera-Zoom, Wiederbesetzung |
 | **M9 Erweiterungen** ✅ | Lobby, Großprojekte, Haushaltsereignisse und Wahljahre, dynamische Eilmeldungen, lebendige Iso-Szene |
 | **M10 Scoreboard** | Eigener Server mit Fun-Bestenliste |
-| **M11 Rang 3 + Beratung** | Abteilungsleitung mit Referaten und eigener Etage, Beratungsfirmen als eigene Mechanik |
+| **M11 Rang 3 + Beratung** | Teil 1 ✅: Abteilungsleitung mit Referaten, Arbeitsgruppen, sechs Kanälen und eigener Etage. Teil 2: Beratungsfirmen als eigene Mechanik |
 | danach | Ränge 3–6 mit jeweils neuen OE-Typen, Pixel-Art-Pass, mobiles Feintuning |
 
 **MVP = M0 bis M5 mit Rang 1.**

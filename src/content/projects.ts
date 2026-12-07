@@ -212,7 +212,7 @@ export const DELAYS: readonly DelayDef[] = [
 
 export type DelayId = DelayDef['id'];
 
-/** Projektkatalog. Rang 3+ ist schon als Daten da, aber gesperrt („Stellenplan noch nicht genehmigt“). */
+/** Projektkatalog. Rang 4+ ist schon als Daten da, aber gesperrt („Stellenplan noch nicht genehmigt“). */
 export const PROJECTS = [
   // --- IT, Rang 1 -------------------------------------------------------------
   {

@@ -52,6 +52,7 @@ import type { NetworkNodeId } from './content/network';
 import { promote } from './core/career';
 import { unlockNode, type UnlockCheck } from './core/network';
 import { attachUnit, restaffUnit, setResponsibility, type OrgCheck } from './core/org';
+import type { OrgUnitType } from './content/org';
 import type { PromotionRecord } from './core/state';
 import type { UpgradeId } from './content/upgrades';
 import { DEFAULT_HELP_CHAPTER, type HelpChapterId, type HintId } from './content/help';
@@ -222,9 +223,16 @@ export class GameController {
     return this.act(() => unlockNode(this.state, id));
   }
 
-  /** Sachgebiet anhängen, optional mit Zuständigkeit. */
-  attachUnit(responsibility: ChannelCategory | null = null): OrgCheck {
-    return this.act(() => attachUnit(this.state, responsibility));
+  /**
+   * OE anhängen, optional mit Zuständigkeit. Standard: Sachgebiet unter dem ersten Knoten mit freiem Platz;
+   * ab Rang 3 auch Referate und Arbeitsgruppen (`parent` = übergeordnetes Referat eines Sachgebiets).
+   */
+  attachUnit(
+    responsibility: ChannelCategory | null = null,
+    type: OrgUnitType = 'sachgebiet',
+    parent?: number | null,
+  ): OrgCheck {
+    return this.act(() => attachUnit(this.state, responsibility, type, parent));
   }
 
   /** „Stelle ausschreiben“: unbesetzte OE wiederbesetzen. */
@@ -421,7 +429,8 @@ export class GameController {
   private checkHints(): void {
     const s = this.state;
     if (!this.hintSettings.value.enabled) return;
-    if (s.rank >= 2 && !s.yearEnd) this.showHint('rang2');
+    if (s.rank === 2 && !s.yearEnd) this.showHint('rang2');
+    if (s.rank >= 3 && !s.yearEnd) this.showHint('rang3');
     if (s.audit && !s.yearEnd) this.showHint('rechnungshof');
     if (s.inquiry) this.showHint('ausschuss');
     if (s.lobby.offer && !s.yearEnd) this.showHint('lobby');

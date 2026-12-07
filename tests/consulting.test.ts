@@ -199,7 +199,8 @@ describe('Beratung: Raten', () => {
     s.network.drehtuer = true;
     expect(engagementBaseRate(s, e)).toBeCloseTo(base * 1.5);
     s.network.drehtuer = false;
-    attachUnit(s, 'beratung');
+    // Ab Rang 3 hängen Zuständigkeiten an Referaten unter der Abteilung.
+    expect(attachUnit(s, 'beratung', 'referat')).toBe('ok');
     expect(engagementBaseRate(s, e)).toBeCloseTo(base * 1.25);
 
     const g = rank3();

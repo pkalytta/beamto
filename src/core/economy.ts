@@ -8,6 +8,7 @@ import {
   YEAR_SECONDS,
 } from '../content/balance';
 import { CHANNEL_BY_ID, CHANNEL_IDS, type ChannelDef, type ChannelId } from '../content/channels';
+import { rankDef } from '../content/ranks';
 import { isDecember } from './calendar';
 import { networkCategoryPrice, networkCategoryRate, seilschaftMultiplier } from './network';
 import { heritageMultiplier, orgBaseRate, orgFilesRate, responsibilityFactor } from './org';
@@ -45,9 +46,12 @@ export function nextPrice(state: GameState, id: ChannelId): number {
   );
 }
 
-/** Vorgänge für den Kauf der nächsten Einheit (Vergabevermerk, ggf. durch Upgrades gesenkt). */
+/**
+ * Vorgänge für den Kauf der nächsten Einheit (Vergabevermerk, ggf. durch Upgrades gesenkt). Ab Rang 3 deckt ein
+ * Vermerk mehr Euro ab (Zeichnungsbefugnis der Abteilungsleitung).
+ */
 export function nextPurchaseFiles(state: GameState, id: ChannelId): number {
-  return purchaseFiles(nextPrice(state, id), awardFilesFactor(state));
+  return purchaseFiles(nextPrice(state, id), awardFilesFactor(state) / rankDef(state.rank).signing);
 }
 
 /** Euro je Klick auf „Geldschein verbrennen“. */

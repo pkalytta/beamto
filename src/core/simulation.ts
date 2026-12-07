@@ -18,7 +18,8 @@ import { announcePurchase, announceYearEnd, refreshFiller, tickHeadlines } from 
 import { isGraubuch, resetYearStats, trackDecember, yearRecord } from './history';
 import { refund, spend } from './ledger';
 import { addScandal, scandalForClick, updateScandal } from './scandal';
-import { addNote, type GameState, type YearEndReport } from './state';
+import { addNote, pushNews, type GameState, type YearEndReport } from './state';
+import { dissolveWorkingGroups } from './org';
 import { networkCarryOver } from './network';
 import { channelBlocked, updateLobby } from './lobby';
 import { closeYearPolitics, startYearPolitics, tickPolitics } from './politics';
@@ -134,6 +135,14 @@ export function startNextYear(state: GameState): void {
   state.peakScandalThisYear = state.scandal;
   state.usesThisYear = { report: 0, workingGroup: 0, specialFunds: 0 };
   state.yearEnd = null;
+  // Arbeitsgruppen (ab Rang 3) sind bis zum 31.12. befristet.
+  const groups = dissolveWorkingGroups(state);
+  if (groups.length > 0) {
+    pushNews(
+      state,
+      `${groups.length === 1 ? groups[0] : `${groups.length} Arbeitsgruppen`} legt Abschlussbericht vor – Empfehlung: eine Arbeitsgruppe zur Umsetzung`,
+    );
+  }
   refreshFiller(state);
   resetYearStats(state);
   startYearPolitics(state);

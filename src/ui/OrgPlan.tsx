@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { audio as defaultAudio, type AudioController } from '../audio/AudioController';
 import type { ChannelCategory } from '../content/channels';
-import { ORG, RESPONSIBILITIES } from '../content/org';
+import { ORG, ORG_UNIT_TYPES, RESPONSIBILITIES, type OrgUnitType } from '../content/org';
 import { rankDef } from '../content/ranks';
 import { formatChange, formatMoney, formatPercent, formatRate } from '../core/format';
 import type { GameController } from '../game';
@@ -12,6 +12,7 @@ import {
   orgPlanModel,
   RESPONSIBILITY_OPTIONS,
   responsibilityPreview,
+  type OrgBranch,
   type OrgPlanModel,
   type OrgSlotRow,
   type OrgUnitRow,
@@ -21,6 +22,7 @@ import {
  * „ORGA-PLAN 2.0“ (GDD 8.5): das Organigramm als AmtOS-Programm. Oben grau die Hierarchie, die einem nicht gehört,
  * darunter hervorgehoben der eigene Bereich und seine Sachgebiete. Desktop: Baum mit Linien;
  * mobil (unter 1024 px): Vollbild-Blatt, die Sachgebiete als eingerückte Liste.
+ * Ab Rang 3: Referate als Spalten mit ihren Sachgebieten darunter, Arbeitsgruppen als eigene, gestrichelte Zeile.
  */
 
 /** Graue, fremde Hierarchie über dem eigenen Bereich (Fantasienamen). */
@@ -81,6 +83,7 @@ function OrgPlanWindow({ game, audio }: { game: GameController; audio: AudioCont
 
   const m = orgPlanModel(game.state);
   const selectedUnit = m.units.find((u) => u.id === selected) ?? null;
+  const toggle = (id: number): void => setSelected(id === selected ? null : id);
 
   return (
     <div
@@ -126,23 +129,41 @@ function OrgPlanWindow({ game, audio }: { game: GameController; audio: AudioCont
           {m.available ? (
             <>
               <OwnNode m={m} />
-              <Children
-                items={[
-                  ...m.units.map((u): [string, ComponentChildren] => [
-                    `u${u.id}`,
-                    <UnitBox
-                      unit={u}
-                      game={game}
-                      selected={u.id === selected}
-                      onSelect={() => setSelected(u.id === selected ? null : u.id)}
-                    />,
-                  ]),
-                  ...m.slots.map((slot): [string, ComponentChildren] => [
-                    `s${slot.index}`,
-                    <SlotBox slot={slot} game={game} />,
-                  ]),
-                ]}
-              />
+              {m.branches.length > 0 ? (
+                <>
+                  <Children
+                    items={[
+                      ...m.branches.map((b): [string, ComponentChildren] => [
+                        `b${b.unit.id}`,
+                        <Branch branch={b} game={game} selected={selected} onSelect={toggle} />,
+                      ]),
+                      ...nextSlots(m.slots).map((slot): [string, ComponentChildren] => [
+                        `s${slot.index}`,
+                        <SlotBox slot={slot} game={game} rest={m.slots.length - 1} />,
+                      ]),
+                    ]}
+                  />
+                  <Groups m={m} game={game} selected={selected} onSelect={toggle} />
+                </>
+              ) : (
+                <Children
+                  items={[
+                    ...m.units.map((u): [string, ComponentChildren] => [
+                      `u${u.id}`,
+                      <UnitBox
+                        unit={u}
+                        game={game}
+                        selected={u.id === selected}
+                        onSelect={() => toggle(u.id)}
+                      />,
+                    ]),
+                    ...m.slots.map((slot): [string, ComponentChildren] => [
+                      `s${slot.index}`,
+                      <SlotBox slot={slot} game={game} />,
+                    ]),
+                  ]}
+                />
+              )}
             </>
           ) : (
             <OnlyYou />
@@ -155,7 +176,7 @@ function OrgPlanWindow({ game, audio }: { game: GameController; audio: AudioCont
             {selectedUnit
               ? `Türschild: ${selectedUnit.doorSign} · ${selectedUnit.lead}`
               : m.available
-                ? 'Bereit. Sachgebiet antippen, um das Türschild zu lesen.'
+                ? 'Bereit. OE antippen, um das Türschild zu lesen.'
                 : 'Bereit. Keine Untergebenen gefunden.'}
           </p>
           <p class="bevel-inset shrink-0 px-2 max-lg:hidden">
@@ -187,7 +208,8 @@ function GreyNode({ unit, lead, note }: { unit: string; lead: string; note: stri
 }
 
 function Hierarchy({ rank }: { rank: number }) {
-  const nodes = rank >= 2 ? UPPER : [...UPPER, RANK1_REFERAT];
+  // Ab Rang 3 ist die Abteilung der eigene Bereich: grau bleibt nur, was darüber liegt.
+  const nodes = rank >= 3 ? UPPER.slice(0, 2) : rank >= 2 ? UPPER : [...UPPER, RANK1_REFERAT];
   return (
     <div aria-label="Übergeordnete Hierarchie (nicht eigener Bereich)">
       <p class="mb-1 text-base leading-4 text-pc-shadow lg:text-center">
@@ -247,14 +269,15 @@ function OwnNode({ m }: { m: OrgPlanModel }) {
             Parkinson-Effekt: {formatChange(1 + m.parkinson)} Leitungsaufwand
           </summary>
           <p class="mt-1 border-l-2 border-paper-line pl-2">
-            Jedes besetzte Sachgebiet erhöht den Leitungsaufwand um{' '}
-            {formatPercent(ORG.parkinsonPerUnit, 0)}: mehr Jour fixe, mehr Vorzimmer, mehr
-            Abstimmungsrunden über die Abstimmungsrunden. Die Arbeit dehnt sich aus, bis das Budget
-            alle ist.
+            Jede besetzte OE erhöht den Leitungsaufwand um {formatPercent(ORG.parkinsonPerUnit, 0)}:
+            mehr Jour fixe, mehr Vorzimmer, mehr Abstimmungsrunden über die Abstimmungsrunden. Die
+            Arbeit dehnt sich aus, bis das Budget alle ist.
           </p>
         </details>
         <p class="text-base leading-4 text-pc-dark italic">
-          Türschild: „Bitte nicht klopfen – Grundsatzfrage in Klärung“
+          {m.rank >= 3
+            ? 'Vorzimmer: „Termine nur über das Vorzimmer des Vorzimmers“'
+            : 'Türschild: „Bitte nicht klopfen – Grundsatzfrage in Klärung“'}
         </p>
       </div>
     </div>
@@ -359,28 +382,42 @@ function UnitBox({
   game,
   selected,
   onSelect,
+  compact = false,
 }: {
   unit: OrgUnitRow;
   game: GameController;
   selected: boolean;
   onSelect: () => void;
+  /** Kleiner Kasten (ab Rang 3): Erklärtexte nur, wenn ausgewählt. */
+  compact?: boolean;
 }) {
   const restaffReason = orgCheckReason(unit.restaffCheck);
+  const group = unit.type === 'arbeitsgruppe';
+  const detail = !compact || selected;
   return (
     <article
       class={`relative h-full border-2 border-ink text-ink shadow-hard ${
-        unit.staffed ? 'bg-paper' : 'bg-paper-line'
-      } ${selected ? 'outline-2 outline-offset-2 outline-ink-blue' : ''}`}
-      aria-label={`Sachgebiet ${unit.code}`}
+        group ? 'border-dashed' : ''
+      } ${unit.staffed ? 'bg-paper' : 'bg-paper-line'} ${
+        selected ? 'outline-2 outline-offset-2 outline-ink-blue' : ''
+      }`}
+      aria-label={`${ORG_UNIT_TYPES[unit.type].name} ${unit.code}`}
       onClick={onSelect}
     >
-      <header class="flex items-baseline justify-between gap-2 border-b-2 border-ink bg-folder-beige px-2 py-0.5">
-        <span class="text-xl leading-5">{unit.code}</span>
+      <header
+        class={`flex items-baseline justify-between gap-2 border-b-2 border-ink px-2 py-0.5 ${
+          unit.type === 'referat' ? 'bg-ember' : 'bg-folder-beige'
+        }`}
+      >
+        <span class={`truncate ${compact ? 'text-lg' : 'text-xl'} leading-5`}>{unit.code}</span>
         {unit.inherited && (
-          <span class="text-base leading-4 text-ink-blue">erhalten aus Rang {unit.fromRank}</span>
+          <span class="shrink-0 text-base leading-4 text-ink-blue">
+            {compact ? `aus Rang ${unit.fromRank}` : `erhalten aus Rang ${unit.fromRank}`}
+          </span>
         )}
+        {group && <span class="shrink-0 text-base leading-4 text-stamp-red">bis 31.12.</span>}
       </header>
-      <div class="flex flex-col gap-1 p-2">
+      <div class={`flex flex-col gap-1 ${compact ? 'px-2 py-1' : 'p-2'}`}>
         <p class="truncate" title={unit.lead}>
           Leitung: {unit.lead}
         </p>
@@ -389,32 +426,45 @@ function UnitBox({
             {formatRate(unit.rate)}
           </span>
         </Value>
-        <Value label="Sachbearbeitung">{formatRate(unit.files, 'Vorgänge/s')}</Value>
+        <Value label={group ? 'Abstimmung' : 'Sachbearbeitung'}>
+          {formatRate(unit.files, 'Vorgänge/s')}
+        </Value>
 
-        <ResponsibilitySelect
-          game={game}
-          label="Zuständigkeit"
-          value={unit.responsibility}
-          unitId={unit.id}
-          onChange={(c) => game.setResponsibility(unit.id, c)}
-        />
-        <p class="text-base leading-5">
-          {!unit.responsibility ? (
-            <span class="text-pc-dark">Kein Bonus, dafür auch keine Verantwortung.</span>
-          ) : !unit.staffed ? (
-            <span class="text-pc-dark">Bonus ruht bis zur Wiederbesetzung.</span>
-          ) : (
-            <>
-              {unit.responsibilityLabel}: {formatChange(unit.categoryFactor)}
-              {unit.duplicate && (
-                <span class="ml-1 inline-block -rotate-2 border-2 border-double border-stamp-red px-1 text-stamp-red">
-                  Doppelzuständigkeit
-                </span>
-              )}
-            </>
-          )}
-        </p>
-        {unit.inherited && (
+        {group ? (
+          detail && (
+            <p class="text-base leading-5 text-pc-dark">
+              Für alles und nichts zuständig. Legt zum Jahreswechsel den Abschlussbericht vor und
+              löst sich auf.
+            </p>
+          )
+        ) : (
+          <ResponsibilitySelect
+            game={game}
+            label="Zuständigkeit"
+            value={unit.responsibility}
+            unitId={unit.id}
+            onChange={(c) => game.setResponsibility(unit.id, c)}
+          />
+        )}
+        {!group && (detail || unit.duplicate) && (
+          <p class="text-base leading-5">
+            {!unit.responsibility ? (
+              <span class="text-pc-dark">Kein Bonus, dafür auch keine Verantwortung.</span>
+            ) : !unit.staffed ? (
+              <span class="text-pc-dark">Bonus ruht bis zur Wiederbesetzung.</span>
+            ) : (
+              <>
+                {unit.responsibilityLabel}: {formatChange(unit.categoryFactor)}
+                {unit.duplicate && (
+                  <span class="ml-1 inline-block -rotate-2 border-2 border-double border-stamp-red px-1 text-stamp-red">
+                    Doppelzuständigkeit
+                  </span>
+                )}
+              </>
+            )}
+          </p>
+        )}
+        {unit.inherited && detail && (
           <p class="text-base leading-5 text-ink-blue">
             Erbhof: {formatChange(1 + ORG.heritagePerUnit)} auf alle Raten, auch unbesetzt.
           </p>
@@ -447,9 +497,32 @@ function UnitBox({
   );
 }
 
-function SlotBox({ slot, game }: { slot: OrgSlotRow; game: GameController }) {
+const SLOT_LABEL: Record<OrgUnitType, { add: string; button: string }> = {
+  sachgebiet: { add: '+ Sachgebiet einrichten', button: 'Einrichten' },
+  referat: { add: '+ Referat einrichten', button: 'Einrichten' },
+  arbeitsgruppe: { add: '+ Arbeitsgruppe einsetzen', button: 'Einsetzen' },
+};
+
+/** Nur der jeweils nächste freie Platz bekommt einen eigenen Kasten (spart Platz ab Rang 3). */
+function nextSlots(slots: readonly OrgSlotRow[]): OrgSlotRow[] {
+  return slots.filter((slot) => slot.next);
+}
+
+function SlotBox({
+  slot,
+  game,
+  rest = 0,
+  compact = false,
+}: {
+  slot: OrgSlotRow;
+  game: GameController;
+  /** Weitere freie Plätze hinter diesem (nur als Hinweis). */
+  rest?: number;
+  compact?: boolean;
+}) {
   const [resp, setResp] = useState<ChannelCategory | null>(null);
   const reason = orgCheckReason(slot.check);
+  const label = SLOT_LABEL[slot.type];
 
   if (!slot.next) {
     return (
@@ -465,33 +538,145 @@ function SlotBox({ slot, game }: { slot: OrgSlotRow; game: GameController }) {
   }
 
   return (
-    <div class="flex h-full flex-col gap-2 border-2 border-dashed border-ink-blue bg-paper/40 p-2 text-ink">
-      <p class="font-display text-base text-ink-blue">+ Sachgebiet einrichten</p>
+    <div
+      class={`flex h-full flex-col border-2 border-dashed border-ink-blue bg-paper/40 text-ink ${
+        compact ? 'gap-1 px-2 py-1' : 'gap-2 p-2'
+      }`}
+    >
+      <p class="font-display text-base text-ink-blue">{label.add}</p>
       <Value label="Planstelle">
         <span>{formatMoney(slot.price)}</span>
       </Value>
-      <ResponsibilitySelect
-        game={game}
-        label="Zuständigkeit ab Tag 1"
-        value={resp}
-        onChange={setResp}
-      />
+      {slot.type !== 'arbeitsgruppe' && (
+        <ResponsibilitySelect
+          game={game}
+          label="Zuständigkeit ab Tag 1"
+          value={resp}
+          onChange={setResp}
+        />
+      )}
       <button
         type="button"
         class="stamp stamp-green self-start -rotate-1"
         disabled={slot.check !== 'ok'}
         onClick={() => {
-          if (game.attachUnit(resp) === 'ok') setResp(null);
+          if (game.attachUnit(resp, slot.type, slot.parent) === 'ok') setResp(null);
         }}
       >
-        <span class="block">Einrichten</span>
+        <span class="block">{label.button}</span>
       </button>
       {reason ? (
         <p class="text-base leading-5 text-stamp-red">{reason}</p>
       ) : (
         <p class="text-base leading-5 text-pc-dark">Kauf zählt als Mittelabfluss.</p>
       )}
+      {rest > 0 && (
+        <p class="text-base leading-5 text-pc-shadow">
+          danach noch {rest} {rest === 1 ? 'Planstelle' : 'Planstellen'}, jeweils teurer
+        </p>
+      )}
     </div>
+  );
+}
+
+// --- Rang 3: Referate und Arbeitsgruppen ------------------------------------
+
+/** Ein Referat mit seinen Sachgebieten: Desktop als Spalte, Sachgebiete darunter an einer Linie links. */
+function Branch({
+  branch,
+  game,
+  selected,
+  onSelect,
+}: {
+  branch: OrgBranch;
+  game: GameController;
+  selected: number | null;
+  onSelect: (id: number) => void;
+}) {
+  const next = nextSlots(branch.slots);
+  return (
+    <div class="flex flex-col">
+      <UnitBox
+        unit={branch.unit}
+        game={game}
+        selected={branch.unit.id === selected}
+        onSelect={() => onSelect(branch.unit.id)}
+        compact
+      />
+      <ul
+        class="ml-4 flex flex-col gap-2 border-l-2 border-pc-dark pt-2 pl-3"
+        aria-label={`Sachgebiete unter ${branch.unit.code}`}
+      >
+        {branch.children.map((u) => (
+          <li key={u.id} class="relative">
+            <div class={`absolute top-4 -left-3 h-0.5 w-3 ${LINE}`} aria-hidden="true" />
+            <UnitBox
+              unit={u}
+              game={game}
+              selected={u.id === selected}
+              onSelect={() => onSelect(u.id)}
+              compact
+            />
+          </li>
+        ))}
+        {next.map((slot) => (
+          <li key={`s${slot.index}`} class="relative">
+            <div class={`absolute top-4 -left-3 h-0.5 w-3 ${LINE}`} aria-hidden="true" />
+            <SlotBox slot={slot} game={game} rest={branch.slots.length - 1} compact />
+          </li>
+        ))}
+        {branch.slots.length === 0 && (
+          <li class="text-base leading-5 text-pc-shadow">Leitungsspanne ausgeschöpft.</li>
+        )}
+      </ul>
+    </div>
+  );
+}
+
+/** Arbeitsgruppen: befristet, direkt an der Abteilungsleitung, als gestrichelte Zeile unter dem Baum. */
+function Groups({
+  m,
+  game,
+  selected,
+  onSelect,
+}: {
+  m: OrgPlanModel;
+  game: GameController;
+  selected: number | null;
+  onSelect: (id: number) => void;
+}) {
+  const next = nextSlots(m.groupSlots);
+  return (
+    <section
+      class="mt-4 border-t-2 border-dashed border-pc-shadow pt-2"
+      aria-label="Arbeitsgruppen (befristet)"
+    >
+      <p class="mb-2 text-base leading-5 text-pc-dark">
+        Arbeitsgruppen · befristet bis zum Jahreswechsel · {m.groups.length}/
+        {m.groups.length + m.groupSlots.length} eingesetzt
+      </p>
+      <div class="grid gap-3 lg:grid-cols-4">
+        {m.groups.map((u) => (
+          <UnitBox
+            key={u.id}
+            unit={u}
+            game={game}
+            selected={u.id === selected}
+            onSelect={() => onSelect(u.id)}
+            compact
+          />
+        ))}
+        {next.map((slot) => (
+          <SlotBox
+            key={`g${slot.index}`}
+            slot={slot}
+            game={game}
+            rest={m.groupSlots.length - 1}
+            compact
+          />
+        ))}
+      </div>
+    </section>
   );
 }
 

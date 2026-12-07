@@ -18,6 +18,9 @@ import {
  * Projekte in der Szene (GDD 4.3, 4.3a): Racks mit blinkenden LEDs und Schild je IT-Projekt („PILOT“ im
  * Pilotbetrieb), der Keller mit gestapelten Altsystemen und ab Rang 2 Baustellen mit Bauzaun, Kran und
  * wachsendem Rohbau. Eigene Klasse, damit OfficeScene nur ein paar Haken braucht.
+ *
+ * Bewegung: Der Kranhaken fährt auf und ab, die Mischmaschine rüttelt und staubt, im Keller flackern die
+ * Bildschirme der Altsysteme. Nur, was im Bild ist (wie in ambient.ts), und nicht bei „Bewegung reduzieren“.
  */
 
 const PAD = 2;
@@ -62,6 +65,11 @@ const TEX = {
   fenceBack: { w: ROOM_PITCH, d: ROOM_PITCH, h: 12 },
   fenceFront: { w: ROOM_PITCH, d: ROOM_PITCH, h: 12 },
   crane: { w: 7, d: 1, h: 96 },
+  hook: { w: 1, d: 1, h: 6 },
+  rope: { w: 1, d: 1, h: 2 },
+  mixer: { w: 1, d: 1, h: 16 },
+  legacy0dim: { w: 1, d: 1, h: 12 },
+  legacy1dim: { w: 1, d: 1, h: 12 },
   rohbau0: { w: 5, d: 5, h: 64 },
   rohbau1: { w: 5, d: 5, h: 64 },
   rohbau2: { w: 5, d: 5, h: 64 },
@@ -140,8 +148,33 @@ const PAINT: Readonly<Record<TexId, (p: Painter) => void>> = {
     p.box(0.1, 0.3, 6.8, 0.4, 3, YELLOW, 84);
     p.box(0.1, 0.3, 0.9, 0.4, 6, solid(0x5a5650), 80);
     p.box(0.3, 0.3, 0.5, 0.4, 5, solid(0x2a4a6a), 87);
-    p.quad(5.5, 0.5, 5.55, 0.5, 40, 84, 0x3a3a3a);
-    p.box(5.35, 0.35, 0.3, 0.3, 3, solid(0x3a3a3a), 37);
+    // Laufkatze; Seil und Haken sind eigene Bilder und fahren auf und ab
+    p.box(5.4, 0.35, 0.2, 0.3, 2, solid(0x3a3a3a), 82);
+  },
+  hook(p) {
+    // um die Kachelecke zentriert: Der Ursprung sitzt am Seilende
+    p.box(-0.15, -0.15, 0.3, 0.3, 3, solid(0x3a3a3a), 0);
+    p.box(-0.05, -0.05, 0.1, 0.1, 3, YELLOW, 3);
+  },
+  rope(p) {
+    // Ein Stück Seil an der Kachelecke, wird senkrecht gestreckt
+    p.quad(0, 0, 0.05, 0, 0, 2, 0x3a3a3a);
+  },
+  mixer(p) {
+    // Betonmischer auf Rädern, Trommel schräg
+    p.box(0.2, 0.25, 0.6, 0.5, 3, solid(0x3a3a3a), 0);
+    p.box(0.25, 0.3, 0.5, 0.4, 9, { ...solid(0xd84a2a), edge: 0xf06a4a }, 3);
+    p.box(0.35, 0.38, 0.3, 0.24, 3, solid(0x5a5650), 12);
+    p.quad(0.25, 0.7, 0.75, 0.7, 6, 7, PAL.paper);
+  },
+  legacy0dim(p) {
+    PAINT.legacy0(p);
+    p.quad(0.7, 0.8, 0.75, 0.8, 3, 4, 0x1e3a24);
+  },
+  legacy1dim(p) {
+    PAINT.legacy1(p);
+    p.quad(0.2, 0.9, 0.8, 0.9, 3, 8, 0x0e140f);
+    p.quad(0.25, 0.9, 0.35, 0.9, 6, 7, PAL.termGreen);
   },
   rohbau0: (p) => paintRohbau(p, 0),
   rohbau1: (p) => paintRohbau(p, 1),
@@ -177,6 +210,36 @@ interface Spot {
   readonly y: number;
 }
 
+/** Länge des Kranseils in Pixeln: zwischen ganz oben und knapp über dem Rohbau. */
+const ROPE_MIN = 10;
+const ROPE_MAX = 44;
+/** Jib-Höhe der Laufkatze (wie in der Kran-Kunst). */
+const JIB_Z = 82;
+/** Ein Hub (auf und ab) dauert so lange (ms). */
+const HOOK_CYCLE = 7000;
+const CULL_MARGIN = 64;
+
+interface Crane {
+  readonly at: Spot;
+  readonly rope: Phaser.GameObjects.Image;
+  readonly hook: Phaser.GameObjects.Image;
+  readonly phase: number;
+  length: number;
+}
+
+interface Mixer {
+  readonly img: Phaser.GameObjects.Image;
+  readonly home: { x: number; y: number };
+  next: number;
+}
+
+interface Screen {
+  readonly img: Phaser.GameObjects.Image;
+  readonly on: string;
+  readonly off: string;
+  readonly home: { x: number; y: number };
+}
+
 function label(scene: Phaser.Scene, text: string, color: number, background: number): PixelLabel {
   return new PixelLabel(scene, 0, 0, text, { color, background })
     .setOrigin(0.5, 1)
@@ -192,8 +255,17 @@ export class ProjectSite {
   private labelScale = 0;
   /** Racks der IT-Projekte (Kachelecke, Störung), für die Scheine im Lüftungsschlitz (ambient.ts). */
   racks: readonly { readonly x: number; readonly y: number; readonly halted: boolean }[] = [];
+  private cranes: Crane[] = [];
+  private mixers: Mixer[] = [];
+  private screens: Screen[] = [];
+  private clock = 0;
+  private flickerIn = 0;
+  private dust: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
 
-  constructor(private readonly scene: Phaser.Scene) {}
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly reduced = false,
+  ) {}
 
   /** Texturen anlegen (einmal in create()). */
   create(): void {
@@ -222,24 +294,93 @@ export class ProjectSite {
     return withProjectGrounds(layout, this.site);
   }
 
-  /** Jedes Bild: Objekte bei Strukturänderungen neu aufbauen, sonst nur Schilder und Tönung. */
-  update(state: GameState): void {
+  /** Jedes Bild: Objekte bei Strukturänderungen neu aufbauen, sonst nur Schilder, Tönung und Bewegung. */
+  update(state: GameState, delta = 0): void {
     if (!this.base || !this.site) return;
     const summary = siteSummary(state);
     const rk = renderKey(summary);
     if (rk !== this.renderKey) {
       this.renderKey = rk;
-      // Flächen ändern sich nur über attach(); hier nur die Plätze von Racks, Stapel und Baustellen.
       this.site = projectSiteLayout(this.base, summary);
       this.rebuild(this.site, summary);
     }
     this.syncTexts(this.site, summary);
     this.syncLabelScale();
+    if (!this.reduced && delta > 0) this.animate(delta, summary);
+  }
+
+  /** Kranhaken, Mischmaschine und Keller-Bildschirme; was außerhalb der Kamera liegt, ruht. */
+  private animate(delta: number, summary: SiteSummary): void {
+    this.clock += delta;
+    const view = this.scene.cameras.main.worldView;
+    const visible = (x: number, y: number): boolean =>
+      x > view.x - CULL_MARGIN &&
+      x < view.right + CULL_MARGIN &&
+      y > view.y - CULL_MARGIN * 2 &&
+      y < view.bottom + CULL_MARGIN;
+
+    this.cranes.forEach((c, i) => {
+      if (summary.bau[i]?.halted || !visible(c.hook.x, c.hook.y)) return;
+      const t = ((this.clock / HOOK_CYCLE + c.phase) % 1) * Math.PI * 2;
+      const length = Math.round(ROPE_MIN + ((ROPE_MAX - ROPE_MIN) * (1 - Math.cos(t))) / 2);
+      if (length === c.length) return;
+      c.length = length;
+      this.placeHook(c);
+    });
+
+    this.mixers.forEach((m, i) => {
+      if (summary.bau[i]?.halted || !visible(m.home.x, m.home.y)) {
+        m.img.setPosition(m.home.x, m.home.y);
+        return;
+      }
+      // Rütteln im Takt der Trommel
+      const shake = Math.floor(this.clock / 120) % 2;
+      m.img.setPosition(m.home.x + shake, m.home.y);
+      m.next -= delta;
+      if (m.next > 0) return;
+      m.next = 900 + Math.random() * 900;
+      this.emitDust(m.home.x + 2, m.home.y - 10);
+    });
+
+    this.flickerIn -= delta;
+    if (this.flickerIn > 0 || this.screens.length === 0) return;
+    this.flickerIn = 140;
+    // Ein paar Bildschirme im Keller flackern: Röhrenmonitore aus dem letzten Jahrtausend
+    for (const sc of this.screens) {
+      if (!visible(sc.home.x, sc.home.y)) continue;
+      const on = sc.img.texture.key === sc.on;
+      if (on ? Math.random() < 0.08 : Math.random() < 0.5) sc.img.setTexture(on ? sc.off : sc.on);
+    }
+  }
+
+  private placeHook(c: Crane): void {
+    const top = isoToScreen(c.at.x, c.at.y, JIB_Z);
+    c.rope.setPosition(top.x, top.y).setScale(1, c.length / 2);
+    c.hook.setPosition(top.x, top.y + c.length);
+  }
+
+  private emitDust(x: number, y: number): void {
+    if (!this.scene.textures.exists('amb-puff')) return;
+    this.dust ??= this.scene.add
+      .particles(0, 0, 'amb-puff', {
+        emitting: false,
+        frame: 'dust',
+        lifespan: { min: 350, max: 650 },
+        speedX: { min: -12, max: 12 },
+        speedY: { min: -10, max: -3 },
+        alpha: { start: 0.9, end: 0 },
+        maxParticles: 60,
+      })
+      .setDepth(LABEL_DEPTH - 1);
+    this.dust.emitParticleAt(Math.round(x), Math.round(y), 3);
   }
 
   private clear(): void {
     for (const o of this.objects) o.destroy();
     this.objects = [];
+    this.cranes = [];
+    this.mixers = [];
+    this.screens = [];
     for (const t of this.texts.values()) t.destroy();
     this.texts.clear();
     this.labelScale = 0;
@@ -299,6 +440,16 @@ export class ProjectSite {
           spot.z,
         );
         if (l?.orphaned || l?.halted) img.setTint(l.halted ? 0xff7a6a : 0x9a9a9a);
+        else if (variant !== 'legacy2' && i % 2 === 0) {
+          const on = key(variant);
+          const pos = isoToScreen(spot.x, spot.y, spot.z);
+          this.screens.push({
+            img,
+            on,
+            off: key(variant === 'legacy0' ? 'legacy0dim' : 'legacy1dim'),
+            home: { x: pos.x, y: pos.y },
+          });
+        }
       });
       const plate = label(scene, '', 0xf3ebd8, 0x2b2420);
       const at = isoToScreen(k.x + k.w + 0.3, k.y + k.d / 2, 4);
@@ -316,7 +467,31 @@ export class ProjectSite {
       const body = this.image(rohbau, { x: r.x + 2, y: r.y + 2 }, isoDepth(r.x + 4.5, r.y + 4.5));
       if (b.halted) body.setTint(0x9a9a9a);
       // Kran an der linken Ecke: Turm neben dem Rohbau, Ausleger darüber.
-      this.image('crane', { x: r.x + 0.2, y: r.y + 7.2 }, isoDepth(r.x + 1, r.y + 8));
+      const craneAt = { x: r.x + 0.2, y: r.y + 7.2 };
+      this.image('crane', craneAt, isoDepth(r.x + 1, r.y + 8));
+      // Seil und Haken unter der Laufkatze (Kunst-Koordinaten 5.5 / 0.5 im Kran)
+      const hookAt = { x: craneAt.x + 5.5, y: craneAt.y + 0.5 };
+      const depth = isoDepth(r.x + 6, r.y + 8);
+      const rope = this.scene.add
+        .image(0, 0, key('rope'))
+        .setOrigin(
+          size(TEX.rope).ax / size(TEX.rope).width,
+          (size(TEX.rope).ay - 2) / size(TEX.rope).height,
+        )
+        .setDepth(depth);
+      const hookSize = size(TEX.hook);
+      const hook = this.scene.add
+        .image(0, 0, key('hook'))
+        .setOrigin(hookSize.ax / hookSize.width, (hookSize.ay - 6) / hookSize.height)
+        .setDepth(depth + 0.1);
+      this.objects.push(rope, hook);
+      const crane: Crane = { at: hookAt, rope, hook, phase: (b.uid % 7) / 7, length: 30 };
+      this.placeHook(crane);
+      this.cranes.push(crane);
+      const mixerAt = { x: r.x + 7.4, y: r.y + 1.2 };
+      const mixer = this.image('mixer', mixerAt, isoDepth(mixerAt.x + 0.5, mixerAt.y + 0.5));
+      if (b.halted) mixer.setTint(0x9a9a9a);
+      this.mixers.push({ img: mixer, home: { x: mixer.x, y: mixer.y }, next: Math.random() * 900 });
       this.image('fenceFront', r, isoDepth(r.x + r.w, r.y + r.d, 1));
       const plate = label(scene, '', 0x2b2420, 0xffcf3f);
       // Schild vorne mittig unter dem Bauzaun.
