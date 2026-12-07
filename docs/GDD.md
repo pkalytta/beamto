@@ -1042,13 +1042,32 @@ Bildschirmfotos: `docs/screenshots/mobile-*.png` (iPhone 13 und Pixel 7).
     Beförderungsstau, Stellenbesetzungssperre (passt zur Wiederbesetzungssperre in 8.6), Altersabgänge, Zulagen.
     Personal in der Szene sichtbar je Laufbahn (Kleidung, Schreibtischgröße, Pflanze ab A13).
   - Abgleich mit Organigramm (Sachgebiete haben Personal-Plätze) und dem Wunsch nach Namen für alle Figuren.
-- [ ] **Hintergrund-Isometrie:** Die Szene hört am Gebäude- bzw. Vorplatzrand auf. Drumherum eine Umgebung im selben
+- [x] **Hintergrund-Isometrie:** Die Szene hört am Gebäude- bzw. Vorplatzrand auf. Drumherum eine Umgebung im selben
   Pixel-Stil: Bäume und Hecken, Zaun mit Pförtnerhäuschen, Straße mit Bushaltestelle und parkenden Autos, Fahrradständer,
   Laternen, Nachbargebäude (andere erfundene Bundesämter), Fahnenmasten ohne Hoheitszeichen.
   - Wächst mit dem Rang (Rang 1 Innenhof-Ecke, ab Rang 2 Straße, ab Rang 3 Nachbarblock …) und füllt den sichtbaren
     Bereich bei jeder Zoomstufe, damit kein leerer dunkler Rand bleibt.
   - Statisch vorgerendert (wie das Gebäude), nur wenige Animationen (vorbeifahrendes Auto, Blätter, Tauben).
   - Jahreszeiten über den Kalender: Laub im Herbst, Schnee und Lichterkette im Dezember.
+  - **Umgesetzt (M12, Teil 2):** Reine Planung ohne Phaser in `src/scene/surroundingsLayout.ts` (Straßenraster aus
+    Blöcken zu 32 Kacheln, Liegenschaft je Rang, Füllmuster, Jahreszeit aus dem Spielkalender, Zeichenreihenfolge),
+    Malen und Backen in `src/scene/textures-surroundings.ts`, Phaser-Teil in `src/scene/surroundings.ts`, Tests in
+    `tests/surroundings.test.ts`; in `src/scene/OfficeScene.ts` nur Aufruf in `create`, `update` und bei den Schildern.
+  - **Rang 1:** Innenhof eines Altbau-Karrees (vier Flügel mit Durchfahrt, Schornsteinen und Fenstern), Baumscheiben
+    im Raster der späteren Räume, Hof-Parkplatz, Fahrradständer, Bänke, Laternen. **Rang 2:** Vorplatz mit Pflaster,
+    Zaun um die Liegenschaft, Pforte mit Pförtnerhäuschen und Schranke, Hecken, Baumreihen, drei Fahnenmasten mit
+    erfundenen Bannern (Flamme auf Tinte, Papier oder Schiefer, keine Hoheitszeichen), Straße mit Bushaltestelle
+    „Amtsweg“, Laternen und parkenden Autos. **Rang 3:** fünf Fahnenmasten und Schilder der Nachbarämter
+    (Bundesamt für Vorläufigkeit, für Zuständigkeitsklärung, für Formularwesen, für Fristverlängerung und für
+    Umlaufverfahren, Bundesstelle für Wiedervorlage). Dahinter füllt ein nahtlos kachelndes Stadtmuster (Bürohäuser mit
+    Fahnenmasten, Park mit Teich, Parkplatz mit Klinkerbau, Altbau-Karree) jede Zoomstufe und jedes Seitenverhältnis.
+  - **Jahreszeiten:** Frühlingsblüte, Sommergrün, Herbstlaub (fallende Blätter), kahle Bäume im Winter, im Dezember
+    Schnee, Lichterketten am Zaun, Weihnachtsbaum und Schneemann. Animiert sind nur ein vorbeifahrendes Auto, Tauben
+    und Laub bzw. Schnee; mit `prefers-reduced-motion` entfällt das.
+  - **Leistung:** Füllmuster und Liegenschaft sind vorgebackene Texturen, ein Blitter legt die sichtbaren Kacheln.
+    Unter Zoom 1 kommen verkleinerte Texturen zum Einsatz (ein Texel je Bildschirmpixel), Zellen unter dem Gebäude
+    entfallen, die Texturen einer Zoomstufe entstehen erst bei Bedarf. Neu gemalt wird nur bei Rang-, Gebäude- oder
+    Jahreszeitwechsel.
 - [ ] **Lustigere Abteilungsnamen:** Die Organisationseinheiten heißen bisher meist nüchtern nach Kürzel („Ref. 21“,
   „SG Z 4.1“, „Z 4“, „AL 2“, „K 31“) oder nach Zuständigkeit („Büro & Beschaffung“). Gewünscht sind sprechende
   Satire-Namen im Ton echter Geschäftsverteilungspläne:

@@ -17,6 +17,7 @@ import { ConsultingSite } from './consultingSite';
 import { PAL } from './pixels';
 import { labelScaleFor, PixelLabel } from './pixelLabel';
 import { ProjectSite } from './projectSite';
+import { Surroundings } from './surroundings';
 import {
   artFrames,
   artHeight,
@@ -119,6 +120,8 @@ export class OfficeScene extends Phaser.Scene {
   private readonly site = new ProjectSite(this, this.reducedMotion);
   /** Beratung: gläserner Projektraum im ersten Leerstand (GDD 14). */
   private readonly consulting = new ConsultingSite(this, this.reducedMotion);
+  /** Umgebung: Innenhof, Straße, Nachbarblock, Jahreszeiten (surroundings.ts). */
+  private readonly surroundings = new Surroundings(this, this.reducedMotion);
 
   // Kamera
   private userCamera = false;
@@ -131,8 +134,11 @@ export class OfficeScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.cameras.main.setBackgroundColor('#23262B').setRoundPixels(true);
+    // Kein Kamera-Hintergrund: Die Umgebung deckt das Bild, die Grundfarbe kommt vom Löschen des Canvas.
+    // Spart eine volle Füllschicht pro Bild (spürbar bei Software-Rendering).
+    this.cameras.main.setRoundPixels(true);
     createTextures(this);
+    this.surroundings.create();
     this.site.create();
     this.consulting.create();
 
@@ -176,6 +182,7 @@ export class OfficeScene extends Phaser.Scene {
     this.site.update(this.game_.state, delta);
     this.consulting.update(this.game_.state, this.layoutData);
     this.ambient.update(delta, this.visuals, this.game_.state.owned, this.site.racks);
+    this.surroundings.update(this.layoutData, this.game_.state.elapsedInYear, delta);
   }
 
   /* ------------------------------------------------------------ Layout */
@@ -308,6 +315,7 @@ export class OfficeScene extends Phaser.Scene {
       ...this.noticeLabels.values(),
       ...(this.plazaSign ? [this.plazaSign] : []),
       ...(this.plazaPlate ? [this.plazaPlate] : []),
+      ...this.surroundings.labels(),
     ];
   }
 
