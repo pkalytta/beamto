@@ -21,7 +21,14 @@ import {
   type GrantEffect,
   type SpecialFundsResult,
 } from './core/events';
-import { applyOffline, combineReports, isDienstschluss, type OfflineReport } from './core/offline';
+import {
+  applyOffline,
+  combineReports,
+  isDienstschluss,
+  skipToYearEnd,
+  type OfflineReport,
+  type SkipReport,
+} from './core/offline';
 import { randomSeed } from './core/rng';
 import {
   exportSave,
@@ -267,6 +274,11 @@ export class GameController {
 
   claimGrant(): GrantEffect | null {
     return this.act(() => claimGrant(this.state));
+  }
+
+  /** Kasse leer: Dienstschluss bis zum 31.12. (oder bis wieder Geld da ist). */
+  skipToYearEnd(): SkipReport | null {
+    return this.act(() => skipToYearEnd(this.state));
   }
 
   requestSpecialFunds(): SpecialFundsResult {

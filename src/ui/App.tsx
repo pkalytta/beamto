@@ -22,6 +22,8 @@ import { OrgPlan } from './OrgPlan';
 import { Personalakte, PersonalakteContent } from './Personalakte';
 import { SettingsDialog } from './SettingsDialog';
 import { SpecialFundsButton } from './SpecialFundsButton';
+import { SkipYearButton } from './SkipYearButton';
+import { canSkipToYearEnd } from '../core/offline';
 import { SummaryPanel } from './SummaryPanel';
 import { Ticker } from './Ticker';
 import { TopBar } from './TopBar';
@@ -118,8 +120,11 @@ function ScenePanel({ game }: { game: GameController }) {
       <LobbyOfferCard game={game} />
       <div class="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center lg:bottom-6">
         <div class="pointer-events-auto">
-          {specialFundsAvailable(game.state) ? (
-            <SpecialFundsButton game={game} large />
+          {canSkipToYearEnd(game.state) ? (
+            <div class="flex flex-wrap items-end justify-center gap-3">
+              {specialFundsAvailable(game.state) && <SpecialFundsButton game={game} large />}
+              <SkipYearButton game={game} large />
+            </div>
           ) : (
             <button
               type="button"

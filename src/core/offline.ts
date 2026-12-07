@@ -1,4 +1,5 @@
-import { BALANCE, OFFLINE } from '../content/balance';
+import { BALANCE, OFFLINE, SPECIAL_FUNDS, YEAR_SECONDS } from '../content/balance';
+import { announce } from './headlines';
 import { random } from './rng';
 import { advance } from './simulation';
 import type { GameState } from './state';
@@ -118,4 +119,41 @@ export function combineReports(a: OfflineReport, b: OfflineReport): OfflineRepor
     yearEnded: a.yearEnded || b.yearEnded,
     unreachable: Math.max(a.unreachable, b.unreachable),
   };
+}
+
+// --- Vorzeitiger Dienstschluss ---------------------------------------------
+
+/** Ist die Kasse so leer, dass man statt Sondermitteln auch Dienstschluss bis zum 31.12. machen kann? */
+export function canSkipToYearEnd(state: GameState): boolean {
+  return !state.yearEnd && skipThresholdReached(state);
+}
+
+function skipThresholdReached(state: GameState): boolean {
+  return state.cash <= state.budget * SPECIAL_FUNDS.availableBelowShare;
+}
+
+export interface SkipReport {
+  /** Übersprungene Spielzeit in Sekunden. */
+  readonly gameSeconds: number;
+  /** True, wenn der 31.12. erreicht wurde (sonst kam unterwegs wieder Geld in die Kasse). */
+  readonly yearEnded: boolean;
+}
+
+/**
+ * Kasse leer: Die Zeit läuft wie beim Dienstschluss (ohne Zufallsereignisse und Presse, Fristen des Rechnungshofs
+ * ruhen) bis zum 31.12. weiter, aber ungedrosselt. Kommt unterwegs wieder Geld in die Kasse (Nachtragshaushalt,
+ * Schlussrechnung storniert …), endet der Dienstschluss vorher. Liefert null, wenn das gerade nicht geht.
+ */
+export function skipToYearEnd(state: GameState): SkipReport | null {
+  if (!canSkipToYearEnd(state)) return null;
+  const before = state.playTime;
+  while (!state.yearEnd && skipThresholdReached(state)) {
+    const step = Math.min(OFFLINE.stepSeconds, untilNextMonth(state));
+    freezeAuditDeadlines(state, step);
+    advance(state, step, { offline: true });
+  }
+  const gameSeconds = state.playTime - before;
+  const days = Math.max(1, Math.round((gameSeconds / YEAR_SECONDS) * 365));
+  announce(state, 'skip-to-year-end', { anzahl: days });
+  return { gameSeconds, yearEnded: state.yearEnd !== null };
 }

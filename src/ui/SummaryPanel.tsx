@@ -10,6 +10,8 @@ import { PoliticsCard } from './PoliticsCard';
 import { PressPanel } from './PressPanel';
 import { ProjectCard } from './ProjectPortal';
 import { SpecialFundsButton } from './SpecialFundsButton';
+import { SkipYearButton } from './SkipYearButton';
+import { canSkipToYearEnd } from '../core/offline';
 import { UpgradePanel } from './UpgradePanel';
 
 /** Rechte Spalte: Haushaltsüberwachung, Presse/Skandal, Anträge & Upgrades. */
@@ -53,12 +55,13 @@ export function SummaryPanel({ game }: { game: GameController }) {
             </div>
           ))}
         </dl>
-        {specialFundsAvailable(s) && (
+        {canSkipToYearEnd(s) && (
           <div class="mt-3 flex flex-col items-center gap-2">
             <p class="-rotate-2 border-[3px] border-double border-stamp-red px-2 py-1 text-center font-display text-base text-stamp-red uppercase">
               Haushaltssperre – Kasse leer
             </p>
-            <SpecialFundsButton game={game} />
+            {specialFundsAvailable(s) && <SpecialFundsButton game={game} />}
+            <SkipYearButton game={game} />
           </div>
         )}
       </article>

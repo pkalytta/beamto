@@ -3,7 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { BALANCE, OFFLINE, YEAR_SECONDS } from '../src/content/balance';
 import { burnRate, filesRate } from '../src/core/economy';
 import { startAudit } from '../src/core/events';
-import { applyOffline, combineReports, isDienstschluss } from '../src/core/offline';
+import {
+  applyOffline,
+  canSkipToYearEnd,
+  combineReports,
+  isDienstschluss,
+  skipToYearEnd,
+} from '../src/core/offline';
 import { createInitialState } from '../src/core/state';
 import { quietState } from './helpers';
 
@@ -157,5 +163,26 @@ describe('Dienstschluss', () => {
     expect(c.seconds).toBe(200);
     expect(c.yearEnded).toBe(true);
     expect(c.files).toBeCloseTo(a.files + b.files, 9);
+  });
+});
+
+describe('Vorzeitiger Dienstschluss bei leerer Kasse', () => {
+  it('geht nur bei leerer Kasse und springt dann zum 31.12.', () => {
+    const s = quietState(5);
+    s.owned.sachbearbeitung = 2;
+    s.elapsedInYear = YEAR_SECONDS / 2;
+    expect(canSkipToYearEnd(s)).toBe(false);
+    expect(skipToYearEnd(s)).toBeNull();
+
+    s.cash = 0;
+    const filesBefore = s.files;
+    expect(canSkipToYearEnd(s)).toBe(true);
+    const r = skipToYearEnd(s);
+    expect(r?.yearEnded).toBe(true);
+    expect(r?.gameSeconds).toBeCloseTo(YEAR_SECONDS / 2, 6);
+    expect(s.yearEnd).not.toBeNull();
+    // Ungedrosselt: Die Sachbearbeitung erzeugt weiter Vorgänge.
+    expect(s.files).toBeGreaterThan(filesBefore);
+    expect(canSkipToYearEnd(s)).toBe(false);
   });
 });

@@ -542,6 +542,14 @@ export const HELP_CHAPTERS: readonly HelpChapter[] = [
         ],
         note: 'Haushaltsrechtlich: überplanmäßige Ausgabe. Umgangssprachlich: Nachschlag.',
       },
+      {
+        title: 'Dienstschluss bis 31.12.',
+        text: [
+          'Neben den Sondermitteln erscheint bei leerer Kasse der Stempel „Dienstschluss bis 31.12.“ (auch während einer Haushaltssperre, wenn Sondermittel gesperrt sind). Nach einer Rückfrage läuft der Rest des Jahres auf einen Schlag durch.',
+          'Wie beim Dienstschluss nach Feierabend gibt es dabei keine Zufallsereignisse und keine Presse, Fristen des Rechnungshofs ruhen. Anders als dort läuft die Zeit ungedrosselt, die Sachbearbeitung erzeugt also weiter Vorgänge.',
+          'Kommt unterwegs wieder Geld in die Kasse, endet der Dienstschluss vorher. Kosten: keine. Nur der Haushaltsrest bleibt, wie er ist.',
+        ],
+      },
     ],
   },
   {
