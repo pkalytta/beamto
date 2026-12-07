@@ -39,6 +39,14 @@ import {
 } from './core/scandal';
 import { createInitialState, pushNews, type GameState } from './core/state';
 import { buyUpgrade, type UpgradeResult } from './core/upgrades';
+import {
+  acceptOffer,
+  acknowledgeAffair,
+  declineOffer,
+  fileRegisterEntry,
+  holdComplianceTraining,
+  type LobbyResult,
+} from './core/lobby';
 import type { ChannelCategory } from './content/channels';
 import type { NetworkNodeId } from './content/network';
 import { promote } from './core/career';
@@ -249,6 +257,29 @@ export class GameController {
     return this.act(() => claimMemoryGap(this.state));
   }
 
+  // --- Lobby (GDD 6.4) ------------------------------------------------------------
+
+  acceptLobbyOffer(): LobbyResult {
+    return this.act(() => acceptOffer(this.state));
+  }
+
+  declineLobbyOffer(): LobbyResult {
+    return this.act(() => declineOffer(this.state));
+  }
+
+  fileLobbyRegister(): LobbyResult {
+    return this.act(() => fileRegisterEntry(this.state));
+  }
+
+  holdComplianceTraining(): LobbyResult {
+    return this.act(() => holdComplianceTraining(this.state));
+  }
+
+  /** Umlauf zur Lobbyaffäre abzeichnen. */
+  acknowledgeLobbyAffair(): boolean {
+    return this.act(() => acknowledgeAffair(this.state));
+  }
+
   // --- Einarbeitung, Personalakte, Verdienstorden (M7) -----------------------
 
   /** Einarbeitungs-Schritt „Mittelabflussquote“ abzeichnen. */
@@ -354,6 +385,7 @@ export class GameController {
     if (s.rank >= 2 && !s.yearEnd) this.showHint('rang2');
     if (s.audit && !s.yearEnd) this.showHint('rechnungshof');
     if (s.inquiry) this.showHint('ausschuss');
+    if (s.lobby.offer && !s.yearEnd) this.showHint('lobby');
     if (this.orgPlanOpen.value) this.showHint('organigramm');
     if (this.networkOpen.value) this.showHint('netzwerk');
   }

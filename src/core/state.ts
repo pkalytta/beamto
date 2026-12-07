@@ -5,6 +5,7 @@ import type { NetworkNodeId } from '../content/network';
 import { UPGRADE_IDS, type UpgradeId } from '../content/upgrades';
 import { createHeadlineState, refreshFiller, type HeadlineState } from './headlines';
 import { createOrgState, type OrgState } from './org';
+import { createLobbyState, type LobbyState } from './lobbyState';
 
 export { pushNews } from './headlines';
 
@@ -48,9 +49,11 @@ export interface FileNote {
   readonly year: number;
   /** Monat 0 (Januar) bis 11 (Dezember). */
   readonly month: number;
-  readonly kind: 'graubuch' | 'inquiry';
+  readonly kind: 'graubuch' | 'inquiry' | 'lobby';
   /** Nur beim U-Ausschuss: Erinnerungslücke geltend gemacht. */
   readonly memoryGap: boolean;
+  /** Nur bei der Lobbyaffäre: gesperrter Kanal. */
+  readonly channel?: ChannelId;
 }
 
 /** Zähler für Verdienstorden und Personalakte. */
@@ -204,6 +207,8 @@ export interface GameState {
   org: OrgState;
   /** Personalakte: Beurteilungen und Beförderungen, älteste zuerst. */
   promotions: PromotionRecord[];
+  /** Lobby (GDD 6.4): Lobby-Meter, Angebote, Vergünstigungen, Vergabesperre (src/core/lobby.ts). */
+  lobby: LobbyState;
 }
 
 function recordOf<T>(value: T): Record<ChannelId, T> {
@@ -260,6 +265,7 @@ export function createInitialState(seed = 1): GameState {
     network: {},
     org: createOrgState(),
     promotions: [],
+    lobby: createLobbyState(seed),
   };
   refreshFiller(state);
   return state;

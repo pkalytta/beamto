@@ -62,6 +62,8 @@ const PROGRESS: Readonly<Record<OrderId, (s: GameState) => number>> = {
   lueckenlos: (s) => bestStreak(s.history),
   jubilaeum: (s) => s.history.length,
   stammgast: (s) => s.stats.inquiries,
+  offenesohr: (s) => s.lobby.accepted,
+  landschaftspflege: (s) => s.lobby.affairs,
 };
 
 export interface OrderProgress {

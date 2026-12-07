@@ -495,3 +495,34 @@ besetzte OEs.
   etwas über dem letzten Rang-1-Ansatz des aktiven Bots.
 - Schwellen Rang 2 (15 Mio. € / 60 Mio. €): active erreicht „übertrifft“ im 4. Jahr, „herausragend“ im 6. bis 7. Jahr.
   Bis Rang 3 spielbar ist, ist das nur Anzeige.
+
+## 11. Lobby (07.12.2026)
+
+Konstanten in `src/content/lobby.ts` (`LOBBY`), Bot-Regel in `scripts/sim/bot.ts` (`BOT_LOBBY`). Angebote gibt es ab
+dem zweiten Haushaltsjahr, im Schnitt alle 90 s, mit 60 s Pause danach. Ein Angebot liegt 40 s am Empfang. Das Meter
+sinkt um 0,02 %/s, also um etwa 14 % je Jahr. Bei 100 % kommt die Lobbyaffäre: Skandal +50 %, alle Boni weg, Meter auf
+25 %, und der größte begünstigte Kanal (Bestand × Grundrate) ist ein Jahr gesperrt.
+
+Bot-Regel: idle ignoriert Angebote. greedy und active nehmen an, solange das Meter danach unter 60 % bleibt
+(`BOT_LOBBY.limit`). Sonst schickt active ein Absage-Schreiben und zahlt ab 45 % (`BOT_LOBBY.alarm`) erst den
+Registereintrag, dann die Schulung. Neue Spalte „Lobby“ = angenommene Angebote (Median) / Lobbyaffären (Summe).
+
+`npm run sim -- --seeds 5 --years 14 --summary` (Median, vorher → nachher):
+
+| Strategie | Angebote je Jahr | Affären | Beförderung | Ansatz im Jahr vor der Beförderung | Rang 2 |
+|---|---|---|---|---|---|
+| idle | 0 | 0 | unverändert nach 2036 | unverändert | unverändert |
+| greedy | 1 bis 4 | 0 | nach 2033 statt 2034 | 540.360 € → 720.530 € (2033) | 2040: 18,2 → 20,7 Mio. €, Quote 84 → 82 % |
+| active | 3 bis 5 | 0 | gleich, nach 2031 | 560.276 € → 594.166 € (2031) | 2034: 4,4 → 9,4 Mio. €; Wand ab 2036 wie vorher |
+
+- **Erste Fassung war zu stark:** Angebote schon in Jahr 1 und Papier ×1,5 hoben greedy in Jahr 1 von 29 auf 48 %.
+  Deshalb starten Angebote erst ab Jahr 2, Papier bringt nur ×1,25, und das Meter sinkt langsamer (0,02 %/s,
+  rund 14 % je Jahr). Damit kann man nicht dauerhaft alles mitnehmen.
+- **Rücksichtslos lohnt sich nicht:** Mit `--set BOT_LOBBY.limit=2` nimmt greedy jedes Angebot an. Das ergibt etwa
+  30 Affären über 5 Seeds, Skandal-Spitzen von 50 bis 68 % und mehr Rügen. Am Ende steht kaum mehr als vorsichtiges
+  Spiel (2040: 24 Mio. € bei 69 % Quote gegen 20,7 Mio. € bei 82 %). active ohne Gegenmaßnahmen
+  (`--set BOT_LOBBY.limit=2 --set BOT_LOBBY.alarm=2`) kommt auf etwa 31 Affären bei ähnlichem Ergebnis.
+- **Fazit:** Die Lobby ist ein spürbarer, aber kein dominanter Vorteil. Wer sie ignoriert (idle), verliert nichts. Wer
+  maßvoll annimmt, wird etwas früher befördert. Wer alles annimmt, tauscht den Vorteil gegen Skandal und Sperren.
+- **Offen:** Die Sperre trifft Spieler:innen mit großem Überschuss kaum, weil andere Kanäle den Abfluss tragen. Lobby-
+  Boni zählen in die Kanal-Grundrate und damit in die Bedarfsanmeldung (Ansatz des Folgejahres).

@@ -12,6 +12,7 @@ import { isDecember } from './calendar';
 import { networkCategoryPrice, networkCategoryRate, seilschaftMultiplier } from './network';
 import { heritageMultiplier, orgBaseRate, orgFilesRate, responsibilityFactor } from './org';
 import type { GameState } from './state';
+import { lobbyFilesFactor, lobbyPriceFactor, lobbyRateFactor } from './lobbyState';
 import {
   awardFilesFactor,
   channelRateFactor,
@@ -31,7 +32,9 @@ export function nextPrice(state: GameState, id: ChannelId): number {
   return channelPrice(
     def,
     state.owned[id],
-    priceFactor(state, id) * networkCategoryPrice(state, def.category),
+    priceFactor(state, id) *
+      networkCategoryPrice(state, def.category) *
+      lobbyPriceFactor(state, id),
   );
 }
 
@@ -90,6 +93,7 @@ function baseChannelRate(state: GameState, id: ChannelId): number {
     channelRateFactor(state, id) *
     networkCategoryRate(state, def.category) *
     responsibilityFactor(state, def.category) *
+    lobbyRateFactor(state, id) *
     globalMultiplier(state)
   );
 }
@@ -156,7 +160,8 @@ export function filesRate(state: GameState): number {
   return (
     (BALANCE.baseFilesPerSecond + fromChannels + orgFilesRate(state)) *
     filesFactor(state) *
-    orderMultiplier(state)
+    orderMultiplier(state) *
+    lobbyFilesFactor(state)
   );
 }
 

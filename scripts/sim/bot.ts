@@ -48,6 +48,15 @@ import {
 } from '../../src/core/simulation';
 import type { GameState } from '../../src/core/state';
 import { buyUpgrade } from '../../src/core/upgrades';
+import { LOBBY, LOBBY_OFFER_BY_ID } from '../../src/content/lobby';
+import {
+  acceptOffer,
+  declineOffer,
+  fileRegisterEntry,
+  holdComplianceTraining,
+  registerCost,
+  trainingCost,
+} from '../../src/core/lobby';
 
 export type StrategyName = 'idle' | 'greedy' | 'active';
 
@@ -116,6 +125,9 @@ export interface BotActions {
   workingGroups: number;
   memoryGaps: number;
   upgrades: number;
+  /** Lobby (GDD 6.4): angenommene Angebote und Gegenmaßnahmen (Register, Schulung). */
+  lobbyAccepted: number;
+  lobbyMeasures: number;
 }
 
 /**
@@ -169,6 +181,8 @@ export function createBot(
       workingGroups: 0,
       memoryGaps: 0,
       upgrades: 0,
+      lobbyAccepted: 0,
+      lobbyMeasures: 0,
     },
   };
 }
@@ -200,6 +214,7 @@ export function botTick(bot: Bot, state: GameState, dt: number): void {
 
   if (state.playTime + 1e-9 >= bot.nextDecisionAt) {
     bot.nextDecisionAt = state.playTime + config.decisionSeconds;
+    if (bot.strategy !== 'idle') handleLobby(bot, state);
     if (config.approve) approveNext(bot, state);
     if (config.upgrades) buyUpgrades(bot, state);
     buyAll(bot, state);
@@ -362,6 +377,37 @@ export function auditAnswer(state: GameState): 'shred' | 'counter-report' | 'pos
   if (state.files >= AUDIT.shredFiles && state.scandal + AUDIT.shredScandal < 0.9) return 'shred';
   if (state.files >= AUDIT.postponeFiles) return 'postpone';
   return 'ignore';
+}
+
+// --- Lobby (GDD 6.4) ------------------------------------------------------------
+
+/**
+ * Lobby-Regel der Bots, per `--set BOT_LOBBY.limit=…` änderbar: greedy und active nehmen Angebote an, solange das
+ * Lobby-Meter danach unter `limit` bleibt; ab `alarm` greift der aktive Bot zu Gegenmaßnahmen.
+ */
+export const BOT_LOBBY = { limit: 0.6, alarm: 0.45 };
+
+/**
+ * Einfache Regel (idle ignoriert die Lobby): annehmen, wenn das Meter danach unter `BOT_LOBBY.limit` bleibt,
+ * sonst verfallen lassen (greedy) bzw. absagen (active). Der aktive Bot senkt das Meter ab `BOT_LOBBY.alarm`
+ * mit Lobbyregister (Vorgänge) oder Compliance-Schulung (Geld, zählt als Abfluss).
+ */
+function handleLobby(bot: Bot, state: GameState): void {
+  const offer = state.lobby.offer;
+  if (offer) {
+    const gain = LOBBY_OFFER_BY_ID[offer.id].lobby;
+    if (state.lobby.meter + gain < BOT_LOBBY.limit) {
+      if (acceptOffer(state) === 'ok') bot.actions.lobbyAccepted += 1;
+    } else if (bot.config.reactive && state.files >= LOBBY.declineFiles + AUDIT_FILE_RESERVE) {
+      declineOffer(state);
+    }
+  }
+  if (!bot.config.reactive || state.lobby.meter < BOT_LOBBY.alarm) return;
+  if (state.files >= registerCost(state) + AUDIT_FILE_RESERVE) {
+    if (fileRegisterEntry(state) === 'ok') bot.actions.lobbyMeasures += 1;
+  } else if (state.cash >= trainingCost(state) && holdComplianceTraining(state) === 'ok') {
+    bot.actions.lobbyMeasures += 1;
+  }
 }
 
 // --- Laufbahn und Organigramm (M8) -------------------------------------------

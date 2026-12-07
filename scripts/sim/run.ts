@@ -64,6 +64,8 @@ export interface YearRow {
   readonly promoted: boolean;
   /** Besetzte Organisationseinheiten am Jahresende. */
   readonly orgUnits: number;
+  /** Lobbyaffären in diesem Jahr (GDD 6.4). */
+  readonly lobbyAffairs: number;
 }
 
 export interface CampaignOptions {
@@ -93,6 +95,8 @@ const ZERO_ACTIONS: BotActions = {
   workingGroups: 0,
   memoryGaps: 0,
   upgrades: 0,
+  lobbyAccepted: 0,
+  lobbyMeasures: 0,
 };
 
 function diffActions(now: BotActions, before: BotActions): BotActions {
@@ -113,6 +117,7 @@ export function runCampaign(options: CampaignOptions): YearRow[] {
   for (let index = 1; index <= years; index++) {
     const startBudget = state.budget;
     const actionsBefore = { ...bot.actions };
+    const affairsBefore = state.lobby.affairs;
     let fullAt: number | null = null;
     let lockedSeconds = 0;
     let spentBeforeDecember: number | null = null;
@@ -190,6 +195,7 @@ export function runCampaign(options: CampaignOptions): YearRow[] {
       appraisal: appraisal(state),
       promoted: botWantsPromotion(bot, state),
       orgUnits: state.org.units.filter((u) => u.staffed).length,
+      lobbyAffairs: state.lobby.affairs - affairsBefore,
     });
     if (botWantsPromotion(bot, state)) {
       promote(state);

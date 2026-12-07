@@ -27,6 +27,7 @@ import type { GameController } from '../game';
 import { canPromote } from '../core/career';
 import { appraisalView, rankLabel, seilschaftBonus } from './careerView';
 import { HelpTip } from './HelpTip';
+import { lobbyNoteText } from './Lobby';
 import { OrderMedal, RibbonBar } from './medals';
 import { BlockBar } from './TopBar';
 
@@ -410,7 +411,9 @@ function Vermerke({ state }: { state: GameState }) {
   return (
     <div>
       <h3 class="mb-1 font-display text-base uppercase">Vermerke</h3>
-      <p class="mb-3 text-sm">Graubuch-Erwähnungen und Untersuchungsausschüsse, neueste zuerst.</p>
+      <p class="mb-3 text-sm">
+        Graubuch-Erwähnungen, Untersuchungsausschüsse und Lobbyaffären, neueste zuerst.
+      </p>
       <ul class="space-y-2">
         {state.inquiry && (
           <Note
@@ -425,6 +428,10 @@ function Vermerke({ state }: { state: GameState }) {
             <Note stamp="Graubuch" when={`${n.year}`}>
               Erwähnung im Graubuch der Steuerverschwendung (Skandal-Höchststand{' '}
               <span class="font-pc text-xl leading-4">{formatPercent(peak(n.year), 0)}</span>).
+            </Note>
+          ) : n.kind === 'lobby' ? (
+            <Note stamp="Lobbyaffäre" when={`${MONTH_NAMES[n.month]} ${n.year}`}>
+              {lobbyNoteText(n)}
             </Note>
           ) : (
             <Note stamp="U-Ausschuss" when={`${MONTH_NAMES[n.month]} ${n.year}`}>
