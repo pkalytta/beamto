@@ -1089,6 +1089,11 @@ Nachtragshaushalt, Jubiläumsbeschaffung.
     Beförderungsstau, Stellenbesetzungssperre (passt zur Wiederbesetzungssperre in 8.6), Altersabgänge, Zulagen.
     Personal in der Szene sichtbar je Laufbahn (Kleidung, Schreibtischgröße, Pflanze ab A13).
   - Abgleich mit Organigramm (Sachgebiete haben Personal-Plätze) und dem Wunsch nach Namen für alle Figuren.
+  - **Entschieden (07.12.2026):** Der Stellenplan kommt **ins Organigramm**: Sachgebiete und Referate bekommen
+    Planstellen (A6, A9, A13 …, ab Rang 3 B-Stellen), die man besetzt; ab Rang 2 ersetzt das den Kanal
+    „Bürosachbearbeitung (A6)“, Rang 1 bleibt wie heute. Der **einfache Dienst** ist eine **weiche Bremse**, keine
+    Sperre: ohne Hausmeisterei laufen Öfen langsamer, ohne Botendienst dauern Genehmigungen länger. Umsetzung nach
+    dem Entwurf zu Rang 4 (Stellenplan und Rang 4 hängen zusammen).
 - [x] **Hintergrund-Isometrie:** Die Szene hört am Gebäude- bzw. Vorplatzrand auf. Drumherum eine Umgebung im selben
   Pixel-Stil: Bäume und Hecken, Zaun mit Pförtnerhäuschen, Straße mit Bushaltestelle und parkenden Autos, Fahrradständer,
   Laternen, Nachbargebäude (andere erfundene Bundesämter), Fahnenmasten ohne Hoheitszeichen.
