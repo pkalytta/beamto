@@ -4,8 +4,9 @@ Ein Beamten-Simulator als Idle-Game im Browser. Du fängst als Referent:in im fi
 **Bundesamt für Mittelabfluss** an, und dein Budget muss bis zum 31.12. weg.
 Isometrische Pixel-Grafik, bissige Politsatire, Behördendeutsch.
 
-**Stand:** Rang 1 (Referent:in) ist komplett spielbar (Meilensteine M0 bis M7, siehe
-[GDD, Abschnitt 13](docs/GDD.md#13-umfang-und-meilensteine)). In Arbeit ist M8: Beförderung und Organigramm.
+**Stand:** Rang 1 (Referent:in) und Rang 2 (Referatsleitung) sind spielbar, mit Beförderung, Netzwerk-Baum und
+Organigramm (Meilensteine M0 bis M8, siehe [GDD, Abschnitt 13](docs/GDD.md#13-umfang-und-meilensteine)).
+Ränge 3 bis 6 folgen.
 
 <img src="docs/screenshots/mobile-iphone13-kanaele.png" alt="Dienstzimmer und Ausgabenkanäle auf dem Smartphone" width="300">
 
@@ -16,7 +17,8 @@ Isometrische Pixel-Grafik, bissige Politsatire, Behördendeutsch.
   Die **Bedarfsanmeldung** sorgt dafür, dass der Ansatz mit der Behörde wächst. Ist die Kasse leer, herrscht
   Haushaltssperre.
 - **Geldscheine verbrennen** per Stempel oder Klick auf den Ofen.
-- **8 Ausgabenkanäle** vom Papierkorb-Feuer bis zu ungenutzten Software-Lizenzen. Jeder Kauf zählt schon als Abfluss.
+- **14 Ausgabenkanäle:** 8 in Rang 1 vom Papierkorb-Feuer bis zu ungenutzten Software-Lizenzen, 6 weitere in Rang 2
+  von der externen Moderation bis zum Dienstwagen-Pool. Jeder Kauf zählt schon als Abfluss.
   Die Sachbearbeitung erzeugt **Vorgänge**; jeder Kauf braucht einen **Vergabevermerk** (Vorgänge je 150 €), große
   Kanäle zusätzlich eine einmalige **Genehmigung**.
 - **Dezemberfieber:** Im Dezember verbrennen alle Kanäle doppelt so schnell.
@@ -24,8 +26,17 @@ Isometrische Pixel-Grafik, bissige Politsatire, Behördendeutsch.
   Gegenmaßnahmen (Gutachten, Arbeitskreis), **Rechnungshof-Prüfungen** als amtliches Schreiben mit Frist,
   **Effizienz-Unfälle**, bei denen ein Kanal versehentlich spart, und der **Fördermittelbescheid** mit Abfluss-Rausch,
   Zusatzmitteln oder Vorgängen. **Sondermittel** gibt es, wenn die Kasse fast leer ist (gegen Vorgänge und etwas Skandal).
-- **Anträge & Upgrades:** 18 dauerhafte Verbesserungen für Rang 1.
-- **Verdienstorden** (19 Erfolge, jeder bringt +1 % Verbrennung) und die **Personalakte** mit Statistik.
+- **Anträge & Upgrades:** 18 Verbesserungen, die bis zur nächsten Beförderung gelten (danach neu beantragen).
+- **Beförderung („Wegloben“):** Die dienstliche Beurteilung richtet sich nach dem Abfluss im Rang. Zum Jahreswechsel
+  gibt es die **Ernennungsurkunde**: Kanäle, Anträge und Budget übernimmt die Nachfolge, dafür gibt es
+  **Seilschaften**. Die schaltet man im **Netzwerk-Baum** frei (Parteibuch, Stammtisch, Golfclub, Drehtür …), und jede
+  bringt passiv +2 % auf alle Raten.
+- **Organigramm „ORGA-PLAN 2.0“** ab Rang 2: Sachgebiete einrichten, Zuständigkeiten vergeben
+  (Doppelzuständigkeit inklusive), Parkinson-Effekt beim Leitungsaufwand. Nach jeder Beförderung bleibt die Struktur,
+  aber die Stellen sind unbesetzt („Stelle ausschreiben“).
+- **Iso-Szene wächst mit:** In Rang 2 zoomt die Kamera heraus auf den ganzen Flur mit Büros je Sachgebiet; ein Klick
+  auf ein Objekt in der Szene markiert den passenden Kanal.
+- **Verdienstorden** (19 Erfolge, jeder bringt +1 % Verbrennung) und die **Personalakte** mit Statistik und Beurteilungen.
 - **Einarbeitungs-Mappe** als kurzes Tutorial für die ersten Schritte.
 - **Eilmeldungen-Ticker** mit über 180 Vorlagen, die auf das Spielgeschehen reagieren.
 - **Dienstschluss:** Offline läuft das Amt mit 25 % weiter (bis zu 8 h), Bericht bei der Rückkehr.

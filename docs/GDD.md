@@ -836,8 +836,8 @@ Bildschirmfotos: `docs/screenshots/mobile-*.png` (iPhone 13 und Pixel 7).
 | **M4 Gegenkräfte** ✅ | Skandal, Ticker, Rechnungshof, Effizienz-Unfälle, Fördermittelbescheid |
 | **M5 Persistenz** ✅ | Speichern und Laden, Export und Import, Dienstschluss-Offline |
 | **M6 UI aus Stitch** | Designs von Stitch ins Spiel übernehmen |
-| **M7 Rang 1 komplett** | Upgrades, Balancing, Einarbeitungs-Mappe, Verdienstorden, Personalakte, Sound und Musik |
-| **M8 Beförderung + Organigramm** | Prestige, Netzwerk-Baum, Rang 2 mit Sachgebieten, Organigramm-Screen, Kamera-Zoom, Wiederbesetzung |
+| **M7 Rang 1 komplett** ✅ | Upgrades, Balancing, Einarbeitungs-Mappe, Verdienstorden, Personalakte, Sound und Musik |
+| **M8 Beförderung + Organigramm** ✅ | Prestige, Netzwerk-Baum, Rang 2 mit Sachgebieten, Organigramm-Screen, Kamera-Zoom, Wiederbesetzung |
 | **M9 Erweiterungen** | Lobby, Großprojekte, Haushaltsereignisse und Wahljahre, dynamische Eilmeldungen |
 | **M10 Scoreboard** | Eigener Server mit Fun-Bestenliste |
 | danach | Ränge 3–6 mit jeweils neuen OE-Typen, Pixel-Art-Pass, mobiles Feintuning |
