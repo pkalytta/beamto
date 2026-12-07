@@ -1,5 +1,13 @@
 import { BALANCE, YEAR_SECONDS } from '../content/balance';
 import { CHANNEL_IDS, type ChannelId } from '../content/channels';
+import { scandalLevel } from './economy';
+import {
+  HEADLINE_MEMORY,
+  reachedMilestones,
+  refreshFiller,
+  SPENT_MILESTONES,
+  type HeadlineState,
+} from './headlines';
 import { createInitialState, type GameState, type YearEndReport } from './state';
 
 /*
@@ -171,6 +179,41 @@ function yearEndReport(value: unknown): YearEndReport | null {
   };
 }
 
+function strings(value: unknown): string[] | null {
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : null;
+}
+
+/**
+ * Nachrichtenredaktion. Fehlt sie (Spielstand von vor den Eilmeldungen), gelten bereits erreichte
+ * Meilensteine als gemeldet und die aktuelle Skandal-Stufe als bekannt, damit beim Laden
+ * keine Flut alter Meldungen kommt. Die Füllmeldungen werden dann neu gewürfelt.
+ */
+function sanitizeHeadlines(value: unknown, state: GameState, base: HeadlineState): HeadlineState {
+  if (!isRecord(value)) {
+    return {
+      ...base,
+      milestones: reachedMilestones(state.lifetimeSpent),
+      level: scandalLevel(state),
+      filler: [],
+    };
+  }
+  const level = count(value.level, base.level);
+  const milestones = Array.isArray(value.milestones)
+    ? value.milestones.filter((m): m is number =>
+        (SPENT_MILESTONES as readonly unknown[]).includes(m),
+      )
+    : reachedMilestones(state.lifetimeSpent);
+  return {
+    rng: typeof value.rng === 'number' ? value.rng | 0 : base.rng,
+    recent: (strings(value.recent) ?? base.recent).slice(0, HEADLINE_MEMORY),
+    milestones,
+    quotaYear: count(value.quotaYear, base.quotaYear),
+    level: level === 1 || level === 2 || level === 3 ? level : 0,
+    levelNewsAt: moment(value.levelNewsAt),
+    filler: strings(value.filler) ?? [],
+  };
+}
+
 /** Baut aus rohen Daten einen gültigen Spielstand. Fehlendes kommt aus dem Initialzustand. */
 function sanitizeState(raw: RawState): GameState {
   const base = createInitialState(typeof raw.rng === 'number' ? raw.rng | 0 : 1);
@@ -208,7 +251,7 @@ function sanitizeState(raw: RawState): GameState {
   const uses = isRecord(raw.usesThisYear) ? raw.usesThisYear : {};
   const budget = amount(raw.budget, base.budget);
 
-  return {
+  const state: GameState = {
     version: SAVE_VERSION,
     rng: base.rng,
     playTime: amount(raw.playTime, base.playTime),
@@ -243,11 +286,13 @@ function sanitizeState(raw: RawState): GameState {
       workingGroup: count(uses.workingGroup, base.usesThisYear.workingGroup),
       specialFunds: count(uses.specialFunds, base.usesThisYear.specialFunds),
     },
-    news: Array.isArray(raw.news)
-      ? raw.news.filter((n): n is string => typeof n === 'string')
-      : base.news,
+    news: strings(raw.news) ?? base.news,
+    headlines: base.headlines,
     yearEnd: yearEndReport(raw.yearEnd),
   };
+  state.headlines = sanitizeHeadlines(raw.headlines, state, base.headlines);
+  if (state.headlines.filler.length === 0) refreshFiller(state);
+  return state;
 }
 
 /**

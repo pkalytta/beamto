@@ -1,11 +1,12 @@
 import { ACCIDENT, AUDIT, BALANCE, GRANT, SPECIAL_FUNDS } from '../content/balance';
 import { CHANNEL_BY_ID, CHANNEL_IDS, type ChannelId } from '../content/channels';
-import { ACCIDENTS, REPRIMANDS } from '../content/texts';
+import { ACCIDENTS } from '../content/texts';
 import { filesRate } from './economy';
+import { announce } from './headlines';
 import { grantFunds, spend } from './ledger';
 import { chance, pick, random } from './rng';
 import { addScandal } from './scandal';
-import { pushNews, type GameState } from './state';
+import type { GameState } from './state';
 
 /*
  * Zufallsereignisse (GDD 5 und 6): Rechnungshof-Prüfung, Effizienz-Unfälle, Fördermittelbescheid.
@@ -33,7 +34,7 @@ export function tickEvents(state: GameState, dt: number): void {
 /** Erledigt abgelaufene Ereignisse (Fristen, Unfälle, Bescheide), ohne neue zu würfeln. */
 export function expireEvents(state: GameState): void {
   if (state.audit && state.playTime >= state.audit.deadline) {
-    reprimand(state);
+    reprimand(state, state.audit.target);
     state.audit = null;
     state.auditCooldownUntil = Math.max(
       state.auditCooldownUntil,
@@ -42,7 +43,6 @@ export function expireEvents(state: GameState): void {
   }
   if (state.accident && state.playTime >= state.accident.until) {
     fixAccident(state);
-    pushNews(state, 'Effizienz-Problem gelöst: Verantwortlicher Praktikant wurde versetzt');
   }
   if (state.grant && state.playTime >= state.grant.expiresAt) {
     state.grant = null;
@@ -104,7 +104,7 @@ export function clearEvents(state: GameState): void {
 
 export function startAudit(state: GameState, target: ChannelId): void {
   state.audit = { target, deadline: state.playTime + AUDIT.deadlineSeconds };
-  pushNews(state, `Rechnungshof prüft Position „${CHANNEL_BY_ID[target].name}“`);
+  announce(state, 'audit-start', { kanal: target });
 }
 
 export function counterReportCost(state: GameState): number {
@@ -113,10 +113,10 @@ export function counterReportCost(state: GameState): number {
   );
 }
 
-function reprimand(state: GameState): void {
+function reprimand(state: GameState, target: ChannelId): void {
   state.reprimandsThisYear += 1;
   addScandal(state, AUDIT.reprimandScandal);
-  pushNews(state, pick(state, REPRIMANDS));
+  announce(state, 'audit-reprimand', { kanal: target, n: state.reprimandsThisYear });
 }
 
 export type AuditAnswer = 'shred' | 'counter-report' | 'postpone' | 'ignore';
@@ -133,25 +133,25 @@ export function answerAudit(state: GameState, answer: AuditAnswer): AuditResult 
       state.files -= AUDIT.shredFiles;
       if (random(state) < AUDIT.shredRisk) {
         addScandal(state, AUDIT.shredScandal);
-        pushNews(state, 'Reißwolf-Affäre: Mitarbeiter plaudert aus dem Nähkästchen');
         result = 'ok-but-leaked';
       }
+      announce(state, result === 'ok' ? 'audit-shred' : 'audit-leak', { kanal: audit.target });
       break;
     case 'counter-report': {
       const cost = counterReportCost(state);
       if (state.cash < cost) return 'too-expensive';
       spend(state, cost);
-      pushNews(state, 'Gegengutachten entlastet Bundesamt vollumfänglich');
+      announce(state, 'audit-counter', { kanal: audit.target, betrag: cost });
       break;
     }
     case 'postpone':
       if (state.files < AUDIT.postponeFiles) return 'too-expensive';
       state.files -= AUDIT.postponeFiles;
       state.postponedAudit = { target: audit.target, at: state.playTime + AUDIT.postponeSeconds };
-      pushNews(state, 'Zuständigkeit für Prüfung ungeklärt');
+      announce(state, 'audit-postpone', { kanal: audit.target });
       break;
     case 'ignore':
-      reprimand(state);
+      reprimand(state, audit.target);
       result = 'reprimand';
       break;
   }
@@ -172,6 +172,7 @@ export function startAccident(state: GameState, target: ChannelId): void {
     variant: Math.floor(random(state) * variants.length),
     until: state.playTime + ACCIDENT.autoFixSeconds,
   };
+  announce(state, 'accident-start', { kanal: target });
 }
 
 export function accidentText(state: GameState): { text: string; fix: string } | null {
@@ -184,11 +185,13 @@ export function accidentText(state: GameState): { text: string; fix: string } | 
 /** Behebt den Unfall: Der Kanal verschwendet wieder wie gewohnt. */
 export function fixAccident(state: GameState): boolean {
   if (!state.accident) return false;
+  const target = state.accident.target;
   state.accident = null;
   state.accidentCooldownUntil = Math.max(
     state.accidentCooldownUntil,
     state.playTime + ACCIDENT.cooldownSeconds,
   );
+  announce(state, 'accident-fix', { kanal: target });
   return true;
 }
 
@@ -208,16 +211,18 @@ export function claimGrant(state: GameState): GrantEffect | null {
   const roll = random(state);
   if (roll < 0.45) {
     state.rushUntil = state.playTime + GRANT.rushSeconds;
-    pushNews(state, `Mittelabfluss-Rausch! Alle Kanäle ×${GRANT.rushMultiplier}`);
+    announce(state, 'grant-rush');
     return 'rush';
   }
   if (roll < 0.8) {
+    const before = state.budget;
     grantFunds(state, state.budget * GRANT.budgetShare);
-    pushNews(state, 'Fördermittel nachbewilligt – und müssen bis Silvester weg');
+    announce(state, 'grant-funds', { betrag: state.budget - before });
     return 'funds';
   }
-  state.files += Math.max(GRANT.filesMin, filesRate(state) * GRANT.filesSeconds);
-  pushNews(state, 'Vorgänge-Regen: Förderantrag erzeugt Folgevorgänge');
+  const files = Math.max(GRANT.filesMin, filesRate(state) * GRANT.filesSeconds);
+  state.files += files;
+  announce(state, 'grant-files', { anzahl: Math.floor(files) });
   return 'files';
 }
 
@@ -247,8 +252,9 @@ export function requestSpecialFunds(state: GameState): SpecialFundsResult {
   if (state.files < cost) return 'too-expensive';
   state.files -= cost;
   state.usesThisYear.specialFunds += 1;
-  grantFunds(state, specialFundsAmount(state));
+  const amount = specialFundsAmount(state);
+  grantFunds(state, amount);
   addScandal(state, SPECIAL_FUNDS.scandal);
-  pushNews(state, 'Bundesamt beantragt Sondermittel – Haushaltsausschuss nickt ab');
+  announce(state, 'special-funds', { betrag: amount, n: state.usesThisYear.specialFunds });
   return 'ok';
 }
