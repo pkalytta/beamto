@@ -21,12 +21,12 @@ export function YearEndModal({ game }: { game: GameController }) {
 
   return (
     <div
-      class="fixed inset-0 z-10 flex items-center justify-center bg-black/60 p-4"
+      class="fixed inset-0 z-10 flex items-center justify-center bg-black/60 p-4 max-lg:p-0"
       role="dialog"
       aria-modal="true"
       aria-labelledby="year-end-title"
     >
-      <article class="paper relative w-full max-w-lg p-6">
+      <article class="paper sheet relative w-full max-w-lg p-6">
         <p class="text-sm text-ink-blue">Az.: HH-{r.year}/ABSCHLUSS</p>
         <h2 id="year-end-title" class="font-display text-[24px] leading-7">
           Haushaltsabschlussbericht <span class="font-pc text-[32px]">{r.year}</span>

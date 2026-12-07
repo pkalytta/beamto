@@ -629,6 +629,22 @@ Auf dem Smartphone bleibt die **Iso-Szene oben fest** (mit Verbrennen-Knopf), da
 amtliche Schreiben (Rechnungshof, Jahresabschluss, Dienstschluss) erscheinen als Vollbild. Störungsmeldungen und
 Fördermittelbescheide bleiben kleine Einblendungen über der Szene.
 
+**Umsetzung (unter 1024 px Breite, darüber gilt das Desktop-Layout unverändert):**
+
+- **Kopfzeile kompakt:** Datum, Kassenbestand, Quote als Klötzchenbalken und ⚙. Antippen klappt Haushaltsjahr,
+  Resttage, Vorgänge, Verbrennung und Mittelabfluss auf.
+- **Szene** fest oben mit 40 % der Bildschirmhöhe, darin der Stempel „Geldschein verbrennen“ (bzw. „Sondermittel beantragen“).
+- **Reiterinhalt** scrollt zwischen Szene und Reiterleiste:
+  Kanäle = Ausgabenkanäle · Haushalt = Haushaltsüberwachung, Sondermittel und Anträge & Upgrades ·
+  Presse = Nachrichtenticker und Skandal-Meter · Akte = Personalakte (vorerst Platzhalter).
+- **Hinweispunkte** auf den Reitern: Presse, sobald die Skandal-Stufe über die zuletzt gesehene steigt;
+  Haushalt, solange Sondermittel beantragt werden können.
+- Störungsmeldung und Fördermittelbescheid liegen über der Szene, ohne den Verbrennen-Stempel zu verdecken.
+- Amtliche Schreiben und die Dienstvorschrift füllen den ganzen Bildschirm und scrollen selbst.
+- Ränder respektieren die Safe Areas (Notch, Home-Balken).
+
+Bildschirmfotos: `docs/screenshots/mobile-*.png` (iPhone 13 und Pixel 7).
+
 ---
 
 ## 13. Umfang und Meilensteine

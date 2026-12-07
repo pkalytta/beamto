@@ -110,6 +110,18 @@ Schatten nur als harter Versatz (4 px, keine Unschärfe). Alle Maße sind Vielfa
 10. **Nachrichtenticker**: Zeitungsband unten, Laufschrift in VT323
 11. **Amtliches Schreiben (Modal)**: Briefkopf mit Fantasie-Wappen, Aktenzeichen, Countdown, Antworten als Stempel
 12. **Toast „Fördermittelbescheid“**: kleiner gelber Bescheid mit Büroklammer
+13. **Mobile Reiterleiste**: Aktenreiter am unteren Rand auf Mappengrün, der aktive Reiter in Papier mit Tintenrand,
+    darüber ein Pixel-Icon (12 × 12 Pixel, doppelt skaliert auf 24 px). Hinweis auf Neues als eckiger roter Punkt (12 px).
+
+### 2.5 Regeln für Mobil (unter 1024 px)
+
+- Tap-Flächen mindestens **44 × 44 px** (Stempel und Bevel-Buttons bekommen mobil automatisch diese Mindestgröße).
+- Die Iso-Szene bleibt oben sichtbar (40 % der Höhe), nur der Reiterinhalt scrollt. Keine waagerechte Scrollleiste.
+- Amtliche Schreiben und Dialoge erscheinen als **Vollbild-Blatt** (Klasse `.sheet`) ohne Rand und Schatten.
+- Einblendungen über der Szene dürfen den Verbrennen-Stempel nicht verdecken: mobil kürzere Texte, kein Icon.
+- Safe Areas (`env(safe-area-inset-*)`) an Kopfzeile, Reiterleiste und Vollbild-Blättern einhalten.
+- Zu welchem Reiter ein Element gehört, steht im Attribut `data-tab`. Auf dem Desktop haben diese Wrapper
+  `display: contents` und ändern das Layout nicht.
 
 ---
 

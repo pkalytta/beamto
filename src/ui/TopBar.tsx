@@ -90,7 +90,7 @@ export function TopBar({
 }
 
 /** Klötzchen-Fortschrittsbalken im AmtOS-Stil. */
-function BlockBar({ share, blocks = 10 }: { share: number; blocks?: number }) {
+export function BlockBar({ share, blocks = 10 }: { share: number; blocks?: number }) {
   const filled = Math.min(blocks, Math.floor(share * blocks));
   return (
     <div

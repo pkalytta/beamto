@@ -62,12 +62,12 @@ export function AuditModal({ game }: { game: GameController }) {
 
   return (
     <div
-      class="fixed inset-0 z-20 flex items-center justify-center bg-black/60 p-4"
+      class="fixed inset-0 z-20 flex items-center justify-center bg-black/60 p-4 max-lg:p-0"
       role="dialog"
       aria-modal="true"
       aria-labelledby="audit-title"
     >
-      <article class="paper relative w-full max-w-xl p-6">
+      <article class="paper sheet relative w-full max-w-xl p-6">
         {/* Büroklammer */}
         <div class="absolute -top-3 left-8 h-8 w-4 border-2 border-pc-shadow" aria-hidden="true" />
         <div class="mb-4 flex items-start justify-between gap-4">

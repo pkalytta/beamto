@@ -29,12 +29,12 @@ export function WelcomeBackModal({ game }: { game: GameController }) {
 
   return (
     <div
-      class="fixed inset-0 z-20 flex items-center justify-center bg-black/60 p-4"
+      class="fixed inset-0 z-20 flex items-center justify-center bg-black/60 p-4 max-lg:p-0"
       role="dialog"
       aria-modal="true"
       aria-labelledby="welcome-back-title"
     >
-      <article class="paper relative w-full max-w-lg p-6">
+      <article class="paper sheet relative w-full max-w-lg p-6">
         <p class="text-sm text-ink-blue">Az.: DS-{year}/HOMEOFFICE</p>
         <h2 id="welcome-back-title" class="font-display text-[24px] leading-7">
           Dienstschluss-Bericht

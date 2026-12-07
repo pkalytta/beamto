@@ -142,6 +142,40 @@
   }
 }
 
+/*
+ * Mobile Ansicht unterhalb von lg (GDD 12.2): Die Reiterleiste setzt data-active-tab auf <main>,
+ * jedes Element mit data-tab gehört zu genau einem Reiter und ist nur dort sichtbar.
+ * Bewusst außerhalb der Layer, damit die Regel Utilities wie `flex` schlägt.
+ */
+@media (width < 64rem) {
+  [data-active-tab='kanaele'] [data-tab]:not([data-tab='kanaele']),
+  [data-active-tab='haushalt'] [data-tab]:not([data-tab='haushalt']),
+  [data-active-tab='presse'] [data-tab]:not([data-tab='presse']),
+  [data-active-tab='akte'] [data-tab]:not([data-tab='akte']) {
+    display: none;
+  }
+
+  /* Amtliche Schreiben und Dialoge (.sheet) füllen mobil den ganzen Bildschirm und scrollen selbst. */
+  .sheet {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    overflow-y: auto;
+    border-width: 0;
+    box-shadow: none;
+    padding: calc(env(safe-area-inset-top) + 24px) calc(env(safe-area-inset-right) + 16px)
+      calc(env(safe-area-inset-bottom) + 16px) calc(env(safe-area-inset-left) + 16px);
+  }
+
+  /* Tap-Flächen mindestens 44 px. */
+  .stamp,
+  button.bevel {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
 @keyframes ticker {
   from {
     transform: translateX(0);

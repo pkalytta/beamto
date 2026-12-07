@@ -5,6 +5,9 @@ import { specialFundsAvailable } from '../core/events';
 import { AuditModal } from './AuditModal';
 import { ChannelPanel } from './ChannelPanel';
 import { AccidentToast, GrantFlyer, RushBanner } from './EventToasts';
+import { MobileTabBar, mobileTab, PersonnelFilePlaceholder } from './MobileNav';
+import { MobileTopBar } from './MobileTopBar';
+import { PressPanel } from './PressPanel';
 import { SettingsDialog } from './SettingsDialog';
 import { SpecialFundsButton } from './SpecialFundsButton';
 import { SummaryPanel } from './SummaryPanel';
@@ -18,16 +21,44 @@ export function App({ game }: { game: GameController }) {
   void game.version.value;
   const [settingsOpen, setSettingsOpen] = useState(false);
 
+  const openSettings = () => setSettingsOpen(true);
+
+  // Desktop (ab lg): Kopfzeile, drei Spalten, Ticker. Mobil (GDD 12.2): kompakte Kopfzeile, Szene fest oben,
+  // darunter der Inhalt des aktiven Reiters und unten die Reiterleiste. Welcher Inhalt zu welchem Reiter
+  // gehört, steht in data-tab; die Wrapper sind ab lg „display: contents“ und verändern das Raster nicht.
   return (
-    <div class="flex min-h-full flex-col lg:h-full">
-      <TopBar game={game} onOpenSettings={() => setSettingsOpen(true)} />
-      <main class="grid flex-1 grid-cols-1 gap-4 p-4 lg:min-h-0 lg:grid-cols-[360px_1fr_300px] lg:items-stretch">
+    <div class="flex h-dvh flex-col max-lg:pr-[env(safe-area-inset-right)] max-lg:pl-[env(safe-area-inset-left)] lg:h-full lg:min-h-full">
+      <MobileTopBar game={game} onOpenSettings={openSettings} />
+      <div class="hidden lg:contents">
+        <TopBar game={game} onOpenSettings={openSettings} />
+      </div>
+      <main
+        data-active-tab={mobileTab.value}
+        class="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[360px_1fr_300px] lg:items-stretch lg:gap-4 lg:p-4"
+      >
         <ScenePanel game={game} />
-        <ChannelPanel game={game} />
-        <SummaryPanel game={game} />
+        <div class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain p-3 lg:contents">
+          <div data-tab="kanaele" class="lg:contents">
+            <ChannelPanel game={game} />
+          </div>
+          <div data-tab="haushalt" class="lg:contents">
+            <SummaryPanel game={game} />
+          </div>
+          {/* Nur mobil: Presse als eigener Reiter mit Ticker; auf dem Desktop steckt PressPanel in SummaryPanel. */}
+          <div data-tab="presse" class="flex flex-col gap-3 lg:hidden">
+            <Ticker game={game} />
+            <PressPanel game={game} />
+          </div>
+          <div data-tab="akte" class="lg:hidden">
+            <PersonnelFilePlaceholder />
+          </div>
+        </div>
       </main>
-      <Ticker game={game} />
-      <div class="fixed right-4 bottom-16 z-10">
+      <div class="hidden lg:contents">
+        <Ticker game={game} />
+      </div>
+      <MobileTabBar game={game} />
+      <div class="fixed inset-x-2 top-[calc(env(safe-area-inset-top)+60px)] z-10 flex justify-center lg:inset-x-auto lg:top-auto lg:right-4 lg:bottom-16 lg:block">
         <AccidentToast game={game} />
       </div>
       <AuditModal game={game} />
@@ -50,24 +81,27 @@ function ScenePanel({ game }: { game: GameController }) {
   return (
     <section
       aria-label="Isometrische Spielszene"
-      class="relative order-first flex min-h-[420px] flex-col lg:min-h-0 border-2 border-pc-dark bg-night shadow-hard lg:order-none lg:col-start-2 lg:row-start-1"
+      class="relative order-first flex h-[40dvh] min-w-0 shrink-0 flex-col overflow-hidden border-y-2 border-pc-dark bg-night lg:h-auto lg:min-h-0 lg:shrink lg:overflow-visible lg:border-2 lg:shadow-hard lg:order-none lg:col-start-2 lg:row-start-1"
     >
-      <div ref={host} class="min-h-[320px] flex-1 overflow-hidden" />
+      <div ref={host} class="min-h-0 flex-1 overflow-hidden lg:min-h-[320px]" />
       <RushBanner game={game} />
       <GrantFlyer game={game} />
-      <div class="pointer-events-none absolute inset-x-0 bottom-6 flex justify-center">
+      <div class="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center lg:bottom-6">
         <div class="pointer-events-auto">
           {specialFundsAvailable(game.state) ? (
             <SpecialFundsButton game={game} large />
           ) : (
             <button
               type="button"
-              class="stamp stamp-red -rotate-1 px-8 py-3 shadow-hard"
+              class="stamp stamp-red -rotate-1 px-4 py-2 shadow-hard lg:px-8 lg:py-3"
               onClick={() => game.clickBurn()}
             >
               <span class="block text-[24px] leading-7">Geldschein verbrennen</span>
-              <span class="block font-body text-sm normal-case tracking-normal">
+              <span class="block font-body text-sm normal-case tracking-normal max-lg:hidden">
                 −10 € Sofortabfluss · oder auf einen Ofen klicken
+              </span>
+              <span class="block font-body text-sm normal-case tracking-normal lg:hidden">
+                −10 € Sofortabfluss · oder Ofen antippen
               </span>
             </button>
           )}
