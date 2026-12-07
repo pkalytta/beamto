@@ -44,6 +44,13 @@ export interface AppraisalView {
   readonly short: string;
   /** Fortschritt bis zur nächsten Stufe (0 bis 1). */
   readonly progress: number;
+  /**
+   * Durchgehender Fortschritt von 0 bis „herausragend“ (0 bis 1). Springt bei „übertrifft“ nicht zurück, damit der
+   * Balken in der Personalakte und der Kopfzeile immer weiter steigt.
+   */
+  readonly overall: number;
+  /** Lage der Schwelle „übertrifft“ auf dem durchgehenden Balken (0 bis 1). */
+  readonly goodMark: number;
   /** Abfluss im aktuellen Rang. */
   readonly rankSpent: number;
   /** Nächste Stufe und was bis dahin fehlt; null bei „herausragend“. */
@@ -65,6 +72,8 @@ export function appraisalView(state: GameState): AppraisalView {
     label: APPRAISAL_LABELS[level],
     short: APPRAISAL_SHORT[level],
     progress: appraisalProgress(state),
+    overall: Math.min(Math.max(state.rankSpent / outstanding, 0), 1),
+    goodMark: good / outstanding,
     rankSpent: state.rankSpent,
     next: nextStep
       ? {

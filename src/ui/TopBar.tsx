@@ -181,7 +181,7 @@ export function TopBar({
   );
 }
 
-/** Beurteilung in der Kopfzeile: Mini-Balken bis zur nächsten Stufe. Öffnet die Beurteilungen der Personalakte. */
+/** Beurteilung in der Kopfzeile: Mini-Balken von 0 bis „herausragend“. Öffnet die Beurteilungen der Personalakte. */
 function AppraisalChip({ game }: { game: GameController }) {
   const v = appraisalView(game.state);
   const title = `Dienstliche Beurteilung: „${v.label}“. Abfluss im Rang ${formatMoney(v.rankSpent)}${
@@ -198,7 +198,7 @@ function AppraisalChip({ game }: { game: GameController }) {
       title={title}
       aria-label={title}
     >
-      <MiniBar share={v.level >= 2 ? 1 : v.progress} level={v.level} />
+      <MiniBar share={v.overall} level={v.level} />
       <span>{v.short}</span>
     </button>
   );
@@ -222,7 +222,7 @@ function SeilschaftenChip({ game }: { game: GameController }) {
   );
 }
 
-/** Fünf Klötzchen für den Fortschritt zur nächsten Beurteilungsstufe, gefärbt nach Stufe. */
+/** Fünf Klötzchen für den Fortschritt bis „herausragend“, gefärbt nach erreichter Stufe. */
 function MiniBar({ share, level }: { share: number; level: number }) {
   const blocks = 5;
   const filled = Math.min(blocks, Math.floor(share * blocks));

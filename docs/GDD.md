@@ -1030,7 +1030,7 @@ Bildschirmfotos: `docs/screenshots/mobile-*.png` (iPhone 13 und Pixel 7).
     ‚Das haben wir schon immer so gemacht.‘“).
   - Bestehende Namen vereinheitlichen: Ensemble (1.3), Referatsleitungen (`ORG_LEADS` in `src/content/org.ts`),
     Minister:innen der Parteien, Sprecher:innen in `src/content/headlines.ts`.
-- [ ] **Verschiedene Stellen (Besoldungsgruppen A3, A6, A9, A13 …):** Personal nicht nur als ein Kanal
+- [ ] **Verschiedene Stellen (Besoldungsgruppen A3, A6, A9, A13 … und B):** Personal nicht nur als ein Kanal
   „Bürosachbearbeitung (A6)“, sondern als Stellenplan mit Laufbahnen:
   - **Einfacher Dienst (A3–A5):** Botendienst, Poststelle, Hausmeisterei: billig, wenig Abfluss, aber Voraussetzung
     für anderes (ohne Botendienst kein Umlauf, ohne Hausmeister keine Öfen?).
@@ -1038,6 +1038,12 @@ Bildschirmfotos: `docs/screenshots/mobile-*.png` (iPhone 13 und Pixel 7).
   - **Gehobener Dienst (A9–A13g):** Sachbearbeitung mit Zeichnungsbefugnis, schaltet Genehmigungen schneller frei.
   - **Höherer Dienst (A13–A16):** Referent:innen, eigene Konzepte, hoher Abfluss pro Kopf.
   - **Tarifbeschäftigte (E-Gruppen):** schneller eingestellt, aber befristet („Kettenbefristung“ als Gag).
+  - **B-Besoldung (B1–B11):** feste Gehälter ohne Erfahrungsstufen für Leitungsfunktionen. Die Spielfigur ist ab
+    Rang 3 schon in B (B3, B6, B8, B11 in `src/content/ranks.ts`); im Stellenplan fehlen die B-Stellen noch:
+    Abteilungsleitungen und Unterabteilungsleitungen unter der eigenen Leitung, Stabsstellen, Beauftragte (für
+    Digitales, für Nachhaltigkeit, für Beauftragte). Gags: „Stellenhebung nach B3 durch Umbenennung des Referats in
+    Stabsstelle“, Zulagen-Wildwuchs, und die „politische Beamtin“, die jederzeit in den einstweiligen Ruhestand
+    versetzt werden kann (Wahljahre, 6.5) und dabei weiter Geld kostet.
   - Mechanik-Ideen: Stellenplan je Rang mit Planstellen und Stellenhebungen („Hebung von A11 nach A12 zum Jahresende“),
     Beförderungsstau, Stellenbesetzungssperre (passt zur Wiederbesetzungssperre in 8.6), Altersabgänge, Zulagen.
     Personal in der Szene sichtbar je Laufbahn (Kleidung, Schreibtischgröße, Pflanze ab A13).

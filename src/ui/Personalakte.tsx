@@ -25,14 +25,19 @@ import {
 import type { GameState, YearRecord } from '../core/state';
 import type { GameController } from '../game';
 import { canPromote } from '../core/career';
-import { appraisalView, rankLabel, seilschaftBonus } from './careerView';
+import {
+  APPRAISAL_SHORT,
+  appraisalView,
+  rankLabel,
+  seilschaftBonus,
+  type AppraisalView,
+} from './careerView';
 import { HelpTip } from './HelpTip';
 import { isHandyInquiry } from '../core/consulting';
 import { consultingNoteText } from './ConsultingPortal';
 import { lobbyNoteText } from './Lobby';
 import { OrderMedal, RibbonBar } from './medals';
 import { PoliticsChronicle } from './PoliticsCard';
-import { BlockBar } from './TopBar';
 import { projectRecords } from './projectPortalModel';
 
 export type AkteTab = 'lebenslauf' | 'beurteilungen' | 'vermerke' | 'orden' | 'rekorde';
@@ -283,6 +288,40 @@ function Lebenslauf({ state }: { state: GameState }) {
 
 // --- Beurteilungen ---------------------------------------------------------
 
+/**
+ * Durchgehender Beurteilungsbalken von 0 bis „herausragend“ mit Strich bei „übertrifft“. Füllt sich stufenlos,
+ * damit auch kleine Fortschritte sichtbar sind (die Strecke zwischen den Stufen ist groß).
+ */
+function AppraisalBar({ view: v }: { view: AppraisalView }) {
+  const fill = v.level >= 2 ? 'bg-ember' : v.level >= 1 ? 'bg-term-green' : 'bg-money';
+  const pct = (x: number): string => `${(x * 100).toFixed(2)}%`;
+  return (
+    <div class="mt-1">
+      <div
+        class="relative h-5 border border-pc-dark bg-pc-dark"
+        role="progressbar"
+        aria-valuenow={Math.round(v.overall * 100)}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-label="Fortschritt der Beurteilung bis „herausragend“"
+      >
+        <div class={`absolute inset-y-0 left-0 ${fill}`} style={{ width: pct(v.overall) }} />
+        <div
+          class="absolute -inset-y-1 w-1 bg-ink"
+          style={{ left: `calc(${pct(v.goodMark)} - 2px)` }}
+          aria-hidden="true"
+        />
+      </div>
+      <div class="relative mt-1 h-4 text-sm leading-4" aria-hidden="true">
+        <span class="absolute -translate-x-1/2" style={{ left: pct(v.goodMark) }}>
+          {APPRAISAL_SHORT[1]}
+        </span>
+        <span class="absolute right-0">{APPRAISAL_SHORT[2]}</span>
+      </div>
+    </div>
+  );
+}
+
 function Beurteilungen({ game }: { game: GameController }) {
   const state = game.state;
   const v = appraisalView(state);
@@ -315,7 +354,7 @@ function Beurteilungen({ game }: { game: GameController }) {
           </p>
         </div>
         <p class="my-1 -rotate-1 font-display text-[24px] leading-7 text-ink-blue">„{v.label}“</p>
-        <BlockBar share={v.progress} label="Fortschritt zur nächsten Beurteilungsstufe" />
+        <AppraisalBar view={v} />
         <p class="mt-1 text-sm">
           {v.next ? (
             <>

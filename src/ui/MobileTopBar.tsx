@@ -105,10 +105,7 @@ export function MobileTopBar({
           </span>
           <span class="col-span-2">
             Beurteilung: <span class="text-ink-blue">{v.short}</span>
-            <BlockBar
-              share={v.level >= 2 ? 1 : v.progress}
-              label="Fortschritt zur nächsten Beurteilungsstufe"
-            />
+            <BlockBar share={v.overall} label="Fortschritt zur nächsten Beurteilungsstufe" />
           </span>
           <div class="col-span-2 my-1 flex gap-2">
             <button
