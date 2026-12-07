@@ -23,6 +23,7 @@ import { networkCarryOver } from './network';
 import { channelBlocked, updateLobby } from './lobby';
 import { closeYearPolitics, startYearPolitics, tickPolitics } from './politics';
 import { politicsWaivesApproval, purchaseBlocked } from './politicsEffects';
+import { tickProjects } from './projects';
 
 /*
  * Alle Funktionen hier und in events.ts/scandal.ts verändern den übergebenen Zustand direkt.
@@ -53,6 +54,7 @@ export function advance(state: GameState, seconds: number, options: AdvanceOptio
   if (offline) expireEvents(state);
   else tickEvents(state, dt);
   updateLobby(state, dt, { offline });
+  tickProjects(state, dt, offline);
 
   const before = state.playTime;
   state.elapsedInYear += dt;

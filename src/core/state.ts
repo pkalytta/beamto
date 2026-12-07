@@ -7,6 +7,7 @@ import { createHeadlineState, refreshFiller, type HeadlineState } from './headli
 import { createOrgState, type OrgState } from './org';
 import { createLobbyState, type LobbyState } from './lobbyState';
 import { createPoliticsState, type PoliticsState } from './politicsEffects';
+import { createProjectsState, type ProjectsState } from './projectState';
 
 export { pushNews } from './headlines';
 
@@ -212,6 +213,8 @@ export interface GameState {
   lobby: LobbyState;
   /** Hausleitung, Wahlen und Haushaltsrundschreiben (GDD 2.3). */
   politics: PoliticsState;
+  /** Projekte (GDD 4.3, 4.3a): laufende IT- und Bauprojekte, Altsysteme, IT-Vorfälle. */
+  projects: ProjectsState;
 }
 
 function recordOf<T>(value: T): Record<ChannelId, T> {
@@ -270,6 +273,7 @@ export function createInitialState(seed = 1): GameState {
     promotions: [],
     lobby: createLobbyState(seed),
     politics: createPoliticsState(seed),
+    projects: createProjectsState(),
   };
   refreshFiller(state);
   return state;

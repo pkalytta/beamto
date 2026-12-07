@@ -22,6 +22,7 @@ import {
 import { CHANNELS, type ChannelDef, type Visibility } from './channels';
 import { LOBBY_HELP_CHAPTER, LOBBY_HINT } from './lobbyHelp';
 import { NETWORK_NODES } from './network';
+import { BAU_PROJECT_CHAPTER, IT_PROJECT_CHAPTER, PROJECT_HINT_TEXT } from './projectHelp';
 import { ORG, ORG_UNIT_TYPES, OWN_UNIT, RESPONSIBILITIES } from './org';
 import { APPRAISAL_LABELS, RANKS, SEILSCHAFTEN } from './ranks';
 import { UPGRADE_PREVIEW, UPGRADES, type UpgradeDef } from './upgrades';
@@ -66,6 +67,8 @@ export type HelpChapterId =
   | 'befoerderung'
   | 'netzwerk'
   | 'organigramm'
+  | 'itprojekte'
+  | 'bauprojekte'
   | 'glossar'
   | 'lobby';
 
@@ -705,9 +708,11 @@ export const HELP_CHAPTERS: readonly HelpChapter[] = [
           ]
         : [{ label: 'Organigramm', value: `ab Rang ${SACHGEBIET.minRank}` }],
   },
+  IT_PROJECT_CHAPTER,
+  BAU_PROJECT_CHAPTER,
   {
     id: 'glossar',
-    number: '17',
+    number: '19',
     title: 'Glossar der Haushaltsbegriffe',
     intro:
       'Haushaltsdeutsch ist eine eigene Sprache. Sie hat keine Zukunftsform, nur Folgejahre. Hier die wichtigsten Vokabeln, sachlich richtig und mit Randvermerk.',
@@ -841,7 +846,14 @@ export function isHelpChapterId(value: unknown): value is HelpChapterId {
 // --- Erstkontakt-Hinweise (Umlaufzettel) ------------------------------------------
 
 export type HintId =
-  'organigramm' | 'netzwerk' | 'rang2' | 'rechnungshof' | 'ausschuss' | 'lobby' | 'wahl';
+  | 'organigramm'
+  | 'netzwerk'
+  | 'rang2'
+  | 'rechnungshof'
+  | 'ausschuss'
+  | 'lobby'
+  | 'wahl'
+  | 'projekte';
 
 export interface HintDef {
   readonly id: HintId;
@@ -886,6 +898,12 @@ export const HINTS: Readonly<Record<HintId, HintDef>> = {
   },
   lobby: LOBBY_HINT,
   wahl: WAHL_HINT,
+  projekte: {
+    id: 'projekte',
+    title: 'PROJEKT-PORTAL',
+    text: PROJECT_HINT_TEXT,
+    chapter: 'itprojekte',
+  },
 };
 
 export const HINT_IDS: readonly HintId[] = Object.keys(HINTS) as HintId[];

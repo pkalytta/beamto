@@ -11,6 +11,7 @@ import { CHANNEL_BY_ID, CHANNEL_IDS, type ChannelDef, type ChannelId } from '../
 import { isDecember } from './calendar';
 import { networkCategoryPrice, networkCategoryRate, seilschaftMultiplier } from './network';
 import { heritageMultiplier, orgBaseRate, orgFilesRate, responsibilityFactor } from './org';
+import { projectsBaseRate, projectsSavingsBaseRate, projectsVisibleBaseRate } from './projectRates';
 import type { GameState } from './state';
 import { lobbyFilesFactor, lobbyPriceFactor, lobbyRateFactor } from './lobbyState';
 import { politicsChannelFactor, politicsClickFactor, politicsFilesFactor } from './politicsEffects';
@@ -114,13 +115,17 @@ export function channelRate(state: GameState, id: ChannelId): number {
 
 /** Gesamte Verbrennungsrate in €/s, die die Kanäle anstreben (ohne Rücksicht auf die Kasse). */
 export function burnRate(state: GameState): number {
-  return CHANNEL_IDS.reduce((sum, id) => sum + channelRate(state, id), orgRate(state));
+  return CHANNEL_IDS.reduce(
+    (sum, id) => sum + channelRate(state, id),
+    orgRate(state) + projectsBaseRate(state) * globalMultiplier(state),
+  );
 }
 
 /** Einsparung durch einen Effizienz-Unfall in €/s. Das Geld fließt in die Kasse zurück. */
 export function savingsRate(state: GameState): number {
   const target = state.accident?.target;
-  return target ? baseChannelRate(state, target) * ACCIDENT.savingsShare : 0;
+  const projects = projectsSavingsBaseRate(state) * globalMultiplier(state);
+  return (target ? baseChannelRate(state, target) * ACCIDENT.savingsShare : 0) + projects;
 }
 
 /**
@@ -135,6 +140,7 @@ export function capacityRate(state: GameState): number {
     inquiry: null,
     rushUntil: 0,
     accident: null,
+    projects: { ...state.projects, incident: null },
   });
 }
 
@@ -144,7 +150,8 @@ export function visibleRate(state: GameState): number {
     (sum, id) =>
       sum + channelRate(state, id) * SCANDAL.visibilityWeight[CHANNEL_BY_ID[id].visibility],
     // Verwaltung im Organigramm fällt kaum auf.
-    orgRate(state) * SCANDAL.visibilityWeight[1],
+    orgRate(state) * SCANDAL.visibilityWeight[1] +
+      projectsVisibleBaseRate(state) * globalMultiplier(state),
   );
 }
 

@@ -31,6 +31,7 @@ import { lobbyNoteText } from './Lobby';
 import { OrderMedal, RibbonBar } from './medals';
 import { PoliticsChronicle } from './PoliticsCard';
 import { BlockBar } from './TopBar';
+import { projectRecords } from './projectPortalModel';
 
 export type AkteTab = 'lebenslauf' | 'beurteilungen' | 'vermerke' | 'orden' | 'rekorde';
 
@@ -591,6 +592,7 @@ function Rekorde({ state }: { state: GameState }) {
     ['Verbrannte Scheine insgesamt', [formatNumber(r.totalClicks), null]],
     ['Überstandene U-Ausschüsse', [formatNumber(r.inquiries), null]],
     ['Erwähnungen im Graubuch', [formatNumber(r.graubuch), null]],
+    ...projectRecords(state),
   ];
 
   return (

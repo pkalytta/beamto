@@ -570,3 +570,54 @@ Koalition.
   weil das zusätzliche Geld nicht mehr abfloss. Jetzt entscheiden Spielende selbst, ob sie ihn ab Juli abrufen.
 - **Schuldenbremse selten:** 8 % je Jahr (unter LHD 16 %), frühestens im 3. Haushaltsjahr, nie zweimal in Folge, nicht
   zusammen mit Nachtrag oder Jubiläum. Die Belohnung ist gedeckelt: je 10 % Rest eine Seilschaft, höchstens zwei.
+
+## 13. Projekte: IT und Bau (07.12.2026)
+
+Projekte (GDD 4.3, 4.3a) sind ein zweiter Abfluss neben den Kanälen. Eine Beauftragung kostet einmalig € und
+Vorgänge. Danach läuft eine Projektrate, bis das IT-Projekt live geht oder der Bau eingeweiht wird. Ein IT-Projekt
+hinterlässt ein Altsystem mit einer dauerhaften Wartungsrate. Alle Zahlen stehen in `src/content/projects.ts`
+(`PROJECTS`, `VENDORS`, `DELAYS`, `PROJECT_BALANCE`, `IT_INCIDENTS`).
+
+Bots (`scripts/sim/projectBot.ts`, eine Zeile in `botTick`):
+
+- **idle** beauftragt das billigste Projekt, wenn es höchstens ein Viertel der freien Kasse kostet. Danach kümmert er
+  sich um nichts. Den Zuschlag erteilt die Vergabestelle nach Aktenlage (Behördly). Vorfälle beheben sich nach 180 s
+  von selbst.
+- **greedy** beauftragt bis zur halben Kasse und wählt das Lizenzhaus (höchste Rate). Kurz vor dem Go-Live reicht er
+  einen Change Request ein. Vorfälle behebt er bei jeder Entscheidung.
+- **active** wie greedy, wählt aber Agile (Change Requests halb so teuer). Er reicht weder Change Requests noch
+  Planänderungen ein, sobald der Skandal 45 % erreicht. Bauprojekte verzögert er ab 80 % Fortschritt mit einer
+  Planänderung. Vorfälle behebt er sofort, mit € vor Vorgängen.
+
+`npm run sim -- --seeds 5 --years 14 --summary` (Median), vorher (ohne Projekte) → nachher:
+
+| Strategie | Jahr 1 | Beförderung nach | Rang 2, Jahr 1–3 (Ansatz) | Rang 2, Jahr 5 |
+|---|---|---|---|---|
+| active | 100 % am 04.12. → 04.12. | 5 → 5 Jahren | 0,75 / 1,81 / 4,39 Mio. € → 0,75 / 1,81 / 5,31 Mio. € | 19,97 → 18,83 Mio. € |
+| greedy | 29,3 % → 29,3 % | 8 → 7 Jahren | 0,75 / 1,50 / 2,56 Mio. € → 0,75 / 1,27 / 2,29 Mio. € | 13,25 → 9,32 Mio. € |
+| idle | 28,4 % → 28,4 % | 10 → 10 Jahren | 0,75 / 0,65 / 0,70 Mio. € → 0,75 / 0,71 / 0,78 Mio. € | – |
+
+Anteil der Projekte am Jahresabfluss: Beauftragung, Projektrate und Altsysteme zusammen. Dazu der Anteil der
+Altsysteme an der Rate am Jahresende. Median über 5 Seeds:
+
+| Strategie | Rang 1 (Jahr 3–6) | Rang 2 (Jahr 1–3) | Rang 2 (ab Jahr 4) | Altsysteme an der Rate |
+|---|---|---|---|---|
+| active | 1 bis 4 % | 2 bis 10 % | 9 bis 23 % | unter 1 % (fast alles bleibt im Pilotbetrieb) |
+| greedy | 11 bis 17 % | 16 bis 17 % | 24 bis 44 % | 1 bis 5 % |
+| idle | 8 bis 14 % | 14 bis 17 % | 24 bis 29 % | 2 bis 6 % |
+
+- **Jahr 1 unverändert:** Projekte gibt es ab Rang 1, aber das billigste kostet 2.500 € und 20 Vorgänge. Das lohnt
+  sich für die Bots erst ab Jahr 3. Echte Spieler:innen können früher beauftragen. Die Kosten zählen aber als
+  Abfluss, also verschiebt das nichts.
+- **Beförderung:** active bleibt bei 5 Jahren und greedy wird ein Jahr schneller. Projekte erhöhen die Bedarfsanmeldung
+  (`capacityRate` zählt die Projektraten mit), aber sie laufen aus. Der Effekt bleibt kleiner als ein weiterer Kanal.
+- **Ewiger Pilot:** active hält im 14. Jahr 7 bis 8 Projekte gleichzeitig im Pilotbetrieb, mit rund 150 Change
+  Requests insgesamt. Es bremst nur die wachsenden Vorgangskosten (15 × 1,3ⁿ). Das ist gewollt: Ein Change Request
+  kostet Vorgänge, die sonst in Genehmigungen und Abwehr gingen, und je 3 % Skandal.
+- **Behördly:** Beim Zuschlag nach Aktenlage geht etwa die Hälfte der idle-Projekte in die Insolvenz (1/360 je
+  Sekunde in Entwicklung und Pilot). Verwaiste Altsysteme kosten das 1,5-Fache an Wartung und machen doppelt so oft
+  Ärger. Für idle ist das ein spürbarer, aber gutmütiger Sockel.
+- **IT-Vorfälle** würfeln nur, wenn es IT-Projekte oder Altsysteme gibt. Ohne Projekte bleiben Zufallsfolge und
+  Sim-Ergebnisse identisch zum Stand vor M9.
+- **Altsysteme:** Als Sockel bleiben sie bescheiden (2 bis 6 % der Rate bei idle und greedy). Das Projekt läuft mit
+  der vollen Rate, das Altsystem mit 15 % davon (Lizenzhaus 45 %, Großrechner 7,5 %).

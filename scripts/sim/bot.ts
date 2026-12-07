@@ -67,6 +67,7 @@ import {
   registerCost,
   trainingCost,
 } from '../../src/core/lobby';
+import { botProjects } from './projectBot';
 
 export type StrategyName = 'idle' | 'greedy' | 'active';
 
@@ -227,6 +228,7 @@ export function botTick(bot: Bot, state: GameState, dt: number): void {
     if (bot.strategy !== 'idle') handleLobby(bot, state);
     if (config.approve) approveNext(bot, state);
     if (config.upgrades) buyUpgrades(bot, state);
+    botProjects(bot, state);
     buyAll(bot, state);
   }
 }

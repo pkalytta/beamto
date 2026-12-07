@@ -7,12 +7,29 @@ import {
   MAX_BOILER_ROOMS,
   MAX_OFFICES,
   MAX_UNIT_OFFICES,
+  ROOM_PITCH,
   ROOM_SIZE,
   VACANCY_NOTICE,
   type BuildingLayout,
   type OwnedCounts,
   type PlacedObject,
+  type TileRect,
 } from '../src/scene/layout';
+import { PHASE_PILOT } from '../src/content/projects';
+import { commissionProject } from '../src/core/projects';
+import { createInitialState } from '../src/core/state';
+import { isoToScreen } from '../src/scene/iso';
+import {
+  MAX_SITES,
+  MAX_STACK,
+  projectSiteLayout,
+  siteKey,
+  siteSummary,
+  STACK_HEIGHT,
+  STACK_LEVELS,
+  withProjectGrounds,
+  type SiteSummary,
+} from '../src/scene/projectLayout';
 
 function owned(partial: Partial<Record<ChannelId, number>> = {}): OwnedCounts {
   return Object.fromEntries(CHANNEL_IDS.map((id) => [id, partial[id] ?? 0])) as OwnedCounts;
@@ -329,5 +346,161 @@ describe('Bebauungsplan ab Rang 2 (Referatsflur)', () => {
     // Das Außengelände ragt nicht über das Haus hinaus: So passt alles bei Zoom ½ in die Szene.
     const house = layoutScreenBounds({ ...rank2(), grounds: [], plaza: rank2().building });
     expect(empty).toEqual(house);
+  });
+});
+
+// --- Projekte in der Szene (GDD 4.3, 4.3a) ---------------------------------------------
+
+function siteSummaryOf(it: number, legacy: number, bau: number): SiteSummary {
+  return {
+    it: Array.from({ length: it }, (_, i) => ({
+      uid: i + 1,
+      sign: i === 0 ? 'PILOT' : 'BEDARF',
+      pilot: i === 0,
+      halted: false,
+    })),
+    legacy: Array.from({ length: legacy }, (_, i) => ({
+      uid: 100 + i,
+      orphaned: false,
+      halted: false,
+    })),
+    bau: Array.from({ length: bau }, (_, i) => ({
+      uid: 200 + i,
+      short: `Bau ${i}`,
+      progress: 0.5,
+      section: 2,
+      halted: false,
+    })),
+  };
+}
+
+function overlaps(a: TileRect, b: TileRect): boolean {
+  return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.d && b.y < a.y + a.d;
+}
+
+function inside(p: { x: number; y: number }, r: TileRect): boolean {
+  return p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.d;
+}
+
+/** Alles, was im Bebauungsplan schon Fläche belegt (Haus, Vorplatz, Außengelände, Außenräume). */
+function occupied(layout: BuildingLayout): TileRect[] {
+  const outdoor = [...layout.rooms, ...layout.vacant]
+    .filter((r) => r.outdoor)
+    .map((r) => ({ x: r.x, y: r.y, w: ROOM_PITCH, d: ROOM_PITCH }));
+  return [layout.building, layout.plaza, ...layout.grounds, ...outdoor];
+}
+
+describe('Projekte in der Szene', () => {
+  it('ohne Projekte bleibt der Bebauungsplan unverändert', () => {
+    const layout = computeLayout(owned({ papierkorb: 3 }));
+    const site = projectSiteLayout(layout, siteSummaryOf(0, 0, 0));
+    expect(site.rects).toEqual([]);
+    expect(site.itArea).toBeNull();
+    expect(withProjectGrounds(layout, site)).toBe(layout);
+  });
+
+  it('Rang 1: IT-Fläche mit Racks und Keller neben dem Haus, ohne Überschneidung', () => {
+    for (const o of [owned(), owned({ sachbearbeitung: 12, dienstreise: 4 })]) {
+      const layout = computeLayout(o);
+      const site = projectSiteLayout(layout, siteSummaryOf(3, 5, 0));
+      const area = site.itArea!;
+      expect(area).not.toBeNull();
+      for (const r of occupied(layout)) expect(overlaps(area, r)).toBe(false);
+      expect(site.racks).toHaveLength(3);
+      for (const rack of site.racks) {
+        expect(inside(rack, area)).toBe(true);
+        expect(inside({ x: rack.x + 1, y: rack.y + 1 }, area)).toBe(true);
+      }
+      const keller = site.keller!;
+      expect(inside({ x: keller.x, y: keller.y }, area)).toBe(true);
+      expect(inside({ x: keller.x + keller.w, y: keller.y + keller.d }, area)).toBe(true);
+      // Racks stehen nicht im Keller
+      for (const rack of site.racks) {
+        expect(overlaps({ x: rack.x, y: rack.y, w: 1, d: 1 }, keller)).toBe(false);
+      }
+    }
+  });
+
+  it('Altsysteme stapeln sich im Keller, nach oben begrenzt', () => {
+    const layout = computeLayout(owned());
+    const site = projectSiteLayout(layout, siteSummaryOf(0, MAX_STACK + 10, 0));
+    expect(site.itArea).not.toBeNull();
+    expect(site.stack).toHaveLength(MAX_STACK);
+    const keller = site.keller!;
+    for (const s of site.stack) {
+      expect(inside(s, keller)).toBe(true);
+      expect(inside({ x: s.x + 1, y: s.y + 1 }, keller)).toBe(true);
+      expect(s.z % STACK_HEIGHT).toBe(0);
+    }
+    // Erst die Grundfläche füllen, dann in die Höhe
+    const levels = site.stack.map((s) => s.z / STACK_HEIGHT);
+    expect(levels).toEqual([...levels].sort((a, b) => a - b));
+    expect(Math.max(...levels)).toBe(STACK_LEVELS - 1);
+    // Keine zwei Systeme am selben Platz
+    const keys = new Set(site.stack.map((s) => `${s.x}:${s.y}:${s.z}`));
+    expect(keys.size).toBe(site.stack.length);
+  });
+
+  it('Rang 2: Baustellen und IT-Fläche überschneiden sich nicht und vergrößern das Bild nicht', () => {
+    const layout = rank2({ messestand: 1, dienstwagen: 2 }, sg(3));
+    const site = projectSiteLayout(layout, siteSummaryOf(4, 6, MAX_SITES + 2));
+    expect(site.bau).toHaveLength(MAX_SITES);
+    const rects = site.rects;
+    expect(rects).toHaveLength(MAX_SITES + 1);
+    for (const r of rects) for (const o of occupied(layout)) expect(overlaps(r, o)).toBe(false);
+    for (let i = 0; i < rects.length; i++) {
+      for (let j = i + 1; j < rects.length; j++) expect(overlaps(rects[i]!, rects[j]!)).toBe(false);
+    }
+    // Die Kamera passt weiter wie beim Grundriss: Das Bildrechteck bleibt gleich.
+    const before = layoutScreenBounds(layout);
+    const after = layoutScreenBounds(withProjectGrounds(layout, site));
+    expect(after).toEqual(before);
+  });
+
+  it('Rang 1: Die IT-Fläche zählt zu den Kameragrenzen', () => {
+    const layout = computeLayout(owned());
+    const site = projectSiteLayout(layout, siteSummaryOf(1, 0, 0));
+    const b = layoutScreenBounds(withProjectGrounds(layout, site));
+    const area = site.itArea!;
+    for (const [x, y] of [
+      [area.x, area.y],
+      [area.x + area.w, area.y],
+      [area.x, area.y + area.d],
+      [area.x + area.w, area.y + area.d],
+    ] as const) {
+      const p = isoToScreen(x, y);
+      expect(p.x).toBeGreaterThanOrEqual(b.x);
+      expect(p.x).toBeLessThanOrEqual(b.x + b.width);
+      expect(p.y).toBeGreaterThanOrEqual(b.y);
+      expect(p.y).toBeLessThanOrEqual(b.y + b.height);
+    }
+  });
+
+  it('der Schlüssel ändert sich nur, wenn Flächen dazukommen oder wegfallen', () => {
+    expect(siteKey(siteSummaryOf(1, 0, 0))).toBe(siteKey(siteSummaryOf(3, 7, 0)));
+    expect(siteKey(siteSummaryOf(0, 0, 0))).not.toBe(siteKey(siteSummaryOf(0, 1, 0)));
+    expect(siteKey(siteSummaryOf(1, 0, 1))).not.toBe(siteKey(siteSummaryOf(1, 0, 2)));
+    expect(siteKey(siteSummaryOf(1, 0, MAX_SITES))).toBe(
+      siteKey(siteSummaryOf(1, 0, MAX_SITES + 3)),
+    );
+  });
+
+  it('liest Racks, Altsysteme und Baustellen aus dem Spielstand', () => {
+    const s = createInitialState(3);
+    s.rank = 2;
+    s.cash = 1e9;
+    s.files = 1e6;
+    expect(commissionProject(s, 'passwort')).toBe('ok');
+    expect(commissionProject(s, 'fahrrad')).toBe('ok');
+    const it = s.projects.active.find((p) => p.type === 'it');
+    if (it?.type !== 'it') throw new Error('IT-Projekt fehlt');
+    it.phase = PHASE_PILOT;
+    s.projects.incident = { target: it.uid, variant: 0, until: 999 };
+    const summary = siteSummary(s);
+    expect(summary.it).toEqual([{ uid: it.uid, sign: 'STÖRUNG', pilot: true, halted: true }]);
+    expect(summary.bau).toHaveLength(1);
+    expect(summary.bau[0]!.section).toBe(0);
+    s.projects.incident = null;
+    expect(siteSummary(s).it[0]!.sign).toBe('PILOT');
   });
 });
