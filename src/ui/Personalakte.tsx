@@ -1,5 +1,6 @@
+import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect } from 'preact/hooks';
 import {
   ORDER_TIER_NAMES,
   ORDERS,
@@ -8,6 +9,7 @@ import {
   type OrderTier,
 } from '../content/achievements';
 import { ORDER_BONUS } from '../content/balance';
+import { APPRAISAL_LABELS, rankDef } from '../content/ranks';
 import { MONTH_NAMES, monthIndex } from '../core/calendar';
 import { hasOrder, orderCount, orderProgress } from '../core/achievements';
 import { quota } from '../core/economy';
@@ -22,12 +24,19 @@ import {
 } from '../core/history';
 import type { GameState, YearRecord } from '../core/state';
 import type { GameController } from '../game';
+import { canPromote } from '../core/career';
+import { appraisalView, rankLabel, seilschaftBonus } from './careerView';
 import { OrderMedal, RibbonBar } from './medals';
+import { BlockBar } from './TopBar';
 
-type Tab = 'lebenslauf' | 'vermerke' | 'orden' | 'rekorde';
+export type AkteTab = 'lebenslauf' | 'beurteilungen' | 'vermerke' | 'orden' | 'rekorde';
 
-const TABS: readonly { id: Tab; label: string }[] = [
+/** Aktiver Reiter der Personalakte. Als Signal, damit z. B. die Kopfzeile direkt die Beurteilungen öffnen kann. */
+export const akteTab = signal<AkteTab>('lebenslauf');
+
+const TABS: readonly { id: AkteTab; label: string }[] = [
   { id: 'lebenslauf', label: 'Lebenslauf' },
+  { id: 'beurteilungen', label: 'Beurteilungen' },
   { id: 'vermerke', label: 'Vermerke' },
   { id: 'orden', label: 'Orden' },
   { id: 'rekorde', label: 'Rekorde' },
@@ -76,8 +85,12 @@ export function PersonalakteContent({
 }) {
   // Abonniert die UI-Aktualisierung: Komponenten mit Hook-Zustand rendert @preact/signals sonst nicht neu.
   void game.version.value;
-  const [tab, setTab] = useState<Tab>('lebenslauf');
+  const tab = akteTab.value;
+  const setTab = (t: AkteTab): void => {
+    akteTab.value = t;
+  };
   const s = game.state;
+  const def = rankDef(s.rank);
 
   return (
     <section class="flex min-h-0 w-full flex-1 flex-col" aria-labelledby="personalakte-title">
@@ -108,7 +121,9 @@ export function PersonalakteContent({
             <h2 id="personalakte-title" class="font-display text-[24px] leading-7">
               Personalakte
             </h2>
-            <p class="text-sm">Referent:in · Titel 526 01 · Dienstsitz Bonn</p>
+            <p class="text-sm">
+              {def.title} · {def.areaShort} · Dienstsitz Bonn
+            </p>
           </div>
           <p class="hidden rotate-3 border-[3px] border-double border-stamp-red px-2 font-display text-base text-stamp-red uppercase sm:block">
             Vertraulich – Personalsache
@@ -127,6 +142,7 @@ export function PersonalakteContent({
 
         <div class="paper min-h-0 flex-1 overflow-y-auto p-4 shadow-none" role="tabpanel">
           {tab === 'lebenslauf' && <Lebenslauf state={s} />}
+          {tab === 'beurteilungen' && <Beurteilungen game={game} />}
           {tab === 'vermerke' && <Vermerke state={s} />}
           {tab === 'orden' && <Orden state={s} />}
           {tab === 'rekorde' && <Rekorde state={s} />}
@@ -253,6 +269,127 @@ function Lebenslauf({ state }: { state: GameState }) {
         <p class="mt-3 text-sm text-ink-blue italic">
           Noch kein Haushaltsjahr abgeschlossen. Der Lebenslauf wird am 31.12. fortgeschrieben.
         </p>
+      )}
+    </div>
+  );
+}
+
+// --- Beurteilungen ---------------------------------------------------------
+
+function Beurteilungen({ game }: { game: GameController }) {
+  const state = game.state;
+  const v = appraisalView(state);
+  const def = rankDef(state.rank);
+  const promotable = canPromote(state);
+  const promotions = [...state.promotions].reverse();
+
+  return (
+    <div>
+      <h3 class="mb-1 font-display text-base uppercase">Dienstliche Beurteilung</h3>
+      <p class="mb-3 text-sm">
+        Maßgeblich ist allein der Mittelabfluss im aktuellen Rang. Befördert wird zum Jahreswechsel,
+        ab „{APPRAISAL_LABELS[1]}“.
+      </p>
+
+      <section
+        class="mb-4 border-2 border-ink bg-folder-beige p-3"
+        aria-label="Laufende Beurteilung"
+      >
+        <div class="flex flex-wrap items-baseline justify-between gap-x-4">
+          <p class="text-sm">
+            Laufende Beurteilung als {def.title},{' '}
+            <span class="font-pc text-xl leading-4">{def.grade}</span>
+          </p>
+          <p class="font-pc text-xl leading-6 tabular-nums">
+            Abfluss im Rang: {formatMoney(v.rankSpent)}
+          </p>
+        </div>
+        <p class="my-1 -rotate-1 font-display text-[24px] leading-7 text-ink-blue">„{v.label}“</p>
+        <BlockBar share={v.progress} label="Fortschritt zur nächsten Beurteilungsstufe" />
+        <p class="mt-1 text-sm">
+          {v.next ? (
+            <>
+              Noch <span class="font-pc text-xl leading-4">{formatMoney(v.next.missing)}</span> bis
+              „{v.next.short}“.
+            </>
+          ) : (
+            'Höchste Stufe erreicht. Mehr Lob sieht die Beurteilungsrichtlinie nicht vor.'
+          )}{' '}
+          {promotable === 'max-rank'
+            ? `Stellenplan für Rang ${state.rank + 1} noch nicht genehmigt.`
+            : v.level >= 1
+              ? 'Beförderung zum nächsten Jahreswechsel möglich.'
+              : ''}
+        </p>
+        <dl class="mt-2 max-w-xl">
+          {v.steps.map((step) => (
+            <div
+              class={`flex items-baseline gap-2 py-0.5 ${step.level === v.level ? 'text-ink-blue' : ''}`}
+            >
+              <dt class="text-sm">
+                {step.level === v.level ? '▸ ' : ''}
+                {step.label}
+              </dt>
+              <span class="flex-1 border-b-2 border-dotted border-paper-line" />
+              <dd class="font-pc text-xl leading-6 tabular-nums">
+                {step.from > 0 ? `ab ${formatMoney(step.from)}` : 'Grundstufe'}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <div class="mb-4 flex flex-wrap items-center gap-3">
+        <p class="text-sm">
+          Seilschaften: <span class="font-pc text-xl leading-4">{state.seilschaften}</span>{' '}
+          verfügbar, <span class="font-pc text-xl leading-4">{state.seilschaftenEarned}</span> je
+          erhalten (passiv{' '}
+          <span class="font-pc text-xl leading-4">+{formatPercent(seilschaftBonus(state), 0)}</span>{' '}
+          auf alle Raten).
+        </p>
+        <button
+          type="button"
+          class="bevel px-3 py-0.5 font-display text-base active:translate-x-px active:translate-y-px"
+          onClick={() => game.openNetwork()}
+        >
+          Netzwerk öffnen
+        </button>
+      </div>
+
+      <h4 class="mb-2 border-b-2 border-paper-line font-display text-base">Beförderungen</h4>
+      {promotions.length === 0 ? (
+        <p class="text-sm text-ink-blue italic">
+          Noch keine Beförderung. Die Personalstelle hat Sie aber auf dem Schirm.
+        </p>
+      ) : (
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse">
+            <thead>
+              <tr>
+                <th class={TH}>HJ</th>
+                <th class={TH}>Von</th>
+                <th class={TH}>Nach</th>
+                <th class={TH}>Beurteilung</th>
+                <th class={TH}>Abfluss im Rang</th>
+                <th class={TH}>Seilsch.</th>
+              </tr>
+            </thead>
+            <tbody>
+              {promotions.map((p) => (
+                <tr>
+                  <td class={`${TD} text-left`}>{p.year}</td>
+                  <td class={`${TD} text-left whitespace-nowrap`}>{rankLabel(p.fromRank)}</td>
+                  <td class={`${TD} text-left whitespace-nowrap`}>{rankLabel(p.toRank)}</td>
+                  <td class="min-w-40 border-b border-paper-line px-2 py-0.5 text-sm">
+                    {APPRAISAL_LABELS[p.appraisal as 0 | 1 | 2] ?? APPRAISAL_LABELS[1]}
+                  </td>
+                  <td class={TD}>{formatMoney(p.rankSpent)}</td>
+                  <td class={TD}>+{p.seilschaften}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );

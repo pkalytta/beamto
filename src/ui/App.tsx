@@ -9,6 +9,7 @@ import { ChannelPanel } from './ChannelPanel';
 import { AccidentToast, GrantFlyer, RushBanner } from './EventToasts';
 import { MobileTabBar, mobileTab } from './MobileNav';
 import { MobileTopBar } from './MobileTopBar';
+import { NetworkDialog } from './NetworkDialog';
 import { PressPanel } from './PressPanel';
 import { OrderToast } from './OrderToast';
 import { OrgPlan } from './OrgPlan';
@@ -74,6 +75,7 @@ export function App({ game }: { game: GameController }) {
       {settingsOpen && <SettingsDialog game={game} onClose={() => setSettingsOpen(false)} />}
       <Personalakte game={game} />
       <OrgPlan game={game} />
+      <NetworkDialog game={game} />
       <OrderToast game={game} />
     </div>
   );

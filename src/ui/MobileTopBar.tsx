@@ -2,8 +2,12 @@ import { useState } from 'preact/hooks';
 import { daysLeft, dayOfMonth, isDecember, MONTH_NAMES, monthIndex } from '../core/calendar';
 import { burnRate, quota } from '../core/economy';
 import { formatMoney, formatNumber, formatPercent, formatRate } from '../core/format';
+import { orgAvailable } from '../core/org';
+import { rankDef } from '../content/ranks';
 import type { GameController } from '../game';
-import { BlockBar } from './TopBar';
+import { appraisalView, seilschaftenWord } from './careerView';
+import { SeilschaftIcon } from './NetworkDialog';
+import { BlockBar, OrgChartIcon } from './TopBar';
 
 /**
  * Kompakte Kopfzeile für die mobile Ansicht (GDD 12.2): Datum, Kassenbestand, Quote und ⚙.
@@ -21,6 +25,8 @@ export function MobileTopBar({
   const month = monthIndex(s.elapsedInYear);
   const q = quota(s.spentThisYear, s.budget);
   const december = isDecember(s.elapsedInYear);
+  const def = rankDef(s.rank);
+  const v = appraisalView(s);
 
   return (
     <header class="bevel shrink-0 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] lg:hidden">
@@ -83,6 +89,40 @@ export function MobileTopBar({
           <span>📁 Vorgänge: {formatNumber(s.files)}</span>
           <span>🔥 {formatRate(burnRate(s))}</span>
           <span class="col-span-2">Mittelabfluss: {formatMoney(s.spentThisYear)}</span>
+          <span class="col-span-2 mt-1 border-t-2 border-dotted border-pc-shadow pt-1">
+            {def.title}, {def.grade} · {def.areaShort}
+          </span>
+          <span class="col-span-2">
+            Beurteilung: <span class="text-ink-blue">{v.short}</span>
+            <BlockBar
+              share={v.level >= 2 ? 1 : v.progress}
+              label="Fortschritt zur nächsten Beurteilungsstufe"
+            />
+          </span>
+          <div class="col-span-2 my-1 flex gap-2">
+            <button
+              type="button"
+              class="bevel flex flex-1 items-center justify-center gap-2 px-2 active:translate-x-px active:translate-y-px"
+              onClick={() => game.openNetwork()}
+              aria-label={`Netzwerk öffnen: ${s.seilschaften} ${seilschaftenWord(s.seilschaften)} verfügbar`}
+            >
+              <SeilschaftIcon class="h-6 w-6" />
+              <span>
+                {s.seilschaften} {seilschaftenWord(s.seilschaften)}
+              </span>
+            </button>
+            {orgAvailable(s) && (
+              <button
+                type="button"
+                class="bevel flex flex-1 items-center justify-center gap-2 px-2 active:translate-x-px active:translate-y-px"
+                onClick={() => game.openOrgPlan()}
+                aria-label="Organigramm öffnen"
+              >
+                <OrgChartIcon class="h-6 w-6" />
+                <span class="font-display text-base">Organigramm</span>
+              </button>
+            )}
+          </div>
         </div>
       )}
     </header>

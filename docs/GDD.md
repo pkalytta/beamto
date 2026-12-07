@@ -709,7 +709,7 @@ Eine **Personalakte** als Aktenmappe mit Reitern:
 - **Rekorde:** höchster Jahresabfluss, schnellste Beförderung, meiste Rügen (dieselben Werte nutzt später das Scoreboard)
 
 **Umgesetzt (M7):** Knopf „Personalakte“ (schmal: „Akte“) in der Kopfleiste neben ⚙, mit Zahl der Orden.
-Die Mappe hat die Reiter Lebenslauf, Vermerke, Orden und Rekorde (Beurteilungen folgen mit der Beförderung in M8).
+Die Mappe hat die Reiter Lebenslauf, Vermerke, Orden, Rekorde und Beurteilungen (aktuelle Beurteilung mit Fortschritt, Seilschaften, alle Beförderungen).
 
 - `GameState.history: YearRecord[]` wird in `closeYear` fortgeschrieben: Jahr, Ansatz, Abfluss, Quote, Rest, Rügen,
   Skandal-Höchststand, neuer Ansatz, dazu Dezember-Abfluss, Klicks, Sondermittel, U-Ausschüsse und der Zeitpunkt, ab
