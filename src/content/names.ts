@@ -198,7 +198,11 @@ export const LAST_NAMES = [
   'Kleinschmidt-Bärwald',
 ] as const;
 
-/** Zweite Hälften für Doppelnamen („Umlauf-Hübner“). Gewöhnlich klingend, damit der Witz vorne steht. */
+/**
+ * Zweite Hälften für Doppelnamen („Umlauf-Hübner“). Gewöhnlich klingend, damit der Witz vorne steht. Ein Teil der
+ * Doppelnamen kombiniert stattdessen zwei sprechende Namen („Fristlos-Stempelmann“), ganz selten gibt es einen
+ * (seit 1993 eigentlich unzulässigen) Dreifachnamen.
+ */
 export const SECOND_NAMES = [
   'Hübner',
   'Moos',
@@ -216,6 +220,31 @@ export const SECOND_NAMES = [
   'Wiesenthal',
   'Dombrowski',
   'Hagedorn',
+  'Kleinert',
+  'Brinkmann',
+  'Ostermann',
+  'Pfannkuch',
+  'Wiedemeyer',
+  'Tiedemann',
+  'Hinrichs',
+  'Sommerfeld',
+  'Lohmeyer',
+  'Quast',
+  'Reinecke',
+  'Böttcher',
+  'Trautwein',
+  'Wessendorf',
+  'Kaltenbach',
+  'Nolte',
+  'Grabowski',
+  'Heitmann',
+  'Uhlig',
+  'Pötter',
+  'Bruckhoff',
+  'Zimmerling',
+  'Ahlers',
+  'Schnabel',
+  'Wöhrle',
 ] as const;
 
 /** Vorangestellte Titel. Leere Einträge = kein Titel (gewichtet: die meisten haben keinen). */

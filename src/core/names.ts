@@ -95,6 +95,26 @@ export function genderize(text: string, form: NameForm): string {
   return text.replace(/:in\b/g, form === 'frau' ? 'in' : '');
 }
 
+/** Zweiter Name aus den sprechenden Nachnamen (ohne Bindestrich, nicht derselbe wie der erste). */
+function spokenPartner(first: string, r: number): string {
+  for (let i = 0; i < LAST_NAMES.length; i++) {
+    const candidate = LAST_NAMES[(r + i * 7) % LAST_NAMES.length]!;
+    if (candidate !== first && !candidate.includes('-')) return candidate;
+  }
+  return SECOND_NAMES[0];
+}
+
+/**
+ * Doppelname zu `last`: meist mit gewöhnlicher zweiter Hälfte („Umlauf-Hübner“), jeder dritte aus zwei sprechenden
+ * Namen („Fristlos-Stempelmann“), ganz selten ein Dreifachname („Vorgangsberg-Hübner-Zwischenbescheid“).
+ */
+function doubleName(last: string, r: number): string {
+  const second = SECOND_NAMES[(r >>> 4) % SECOND_NAMES.length]!;
+  const spoken = spokenPartner(last, r >>> 10);
+  if ((r >>> 20) % 25 === 0) return `${last}-${second}-${spoken}`;
+  return (r >>> 24) % 3 === 0 ? `${last}-${spoken}` : `${last}-${second}`;
+}
+
 /**
  * Person Nummer `index` im Namensraum `ns`. Nachname, Vorname und Anrede laufen je Namensraum als Permutation,
  * Titel, Abschluss und Doppelname kommen aus einem eigenen Hash je Person. `form` legt die Anrede fest.
@@ -110,9 +130,7 @@ export function personAt(
   const r = nameHash(seed, `${ns}#${index}`);
   const f = form ?? FORM_CYCLE[(index + (h % FORM_CYCLE.length)) % FORM_CYCLE.length]!;
   let last: string = LAST_NAMES[permute(index, LAST_NAMES.length, h)]!;
-  if (!last.includes('-') && r % 6 === 0) {
-    last = `${last}-${SECOND_NAMES[(r >>> 4) % SECOND_NAMES.length]!}`;
-  }
+  if (!last.includes('-') && r % 3 === 0) last = doubleName(last, r);
   const pool = FIRST_NAMES[f];
   // Vornamen laufen je Anrede gegeneinander versetzt, damit gleiche Nachnamen-Positionen nicht gleiche Vornamen haben.
   const first = pool[permute(Math.floor(index / 2) + index, pool.length, mix(h ^ 0x5bd1e995))]!;
