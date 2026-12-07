@@ -168,7 +168,7 @@ describe('Personalakte im Spielstand', () => {
     const raw = JSON.parse(serialize(s, 0)) as { state: Record<string, unknown> };
     raw.state.history = [{ year: 'gestern' }, { ...record({ year: 2027 }), clicks: -5 }, 7];
     raw.state.notes = [
-      { kind: 'lobby', year: 2027 },
+      { kind: 'erfunden', year: 2027 },
       { kind: 'graubuch', year: 2028, month: 99 },
     ];
     raw.state.orders = { teflon: 2028, erfunden: 2027, million: 'bald' };

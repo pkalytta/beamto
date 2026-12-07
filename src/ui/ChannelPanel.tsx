@@ -8,6 +8,7 @@ import {
 import { channelRate, nextPrice, nextPurchaseFiles } from '../core/economy';
 import { formatMoney, formatNumber, formatRate } from '../core/format';
 import { canBuy, needsApproval } from '../core/simulation';
+import { LobbyChannelBadge } from './Lobby';
 import type { GameController } from '../game';
 import { Digits } from './Digits';
 import { HelpTip } from './HelpTip';
@@ -45,6 +46,8 @@ function useSelectedChannel(game: GameController, list: { current: HTMLElement |
 }
 
 export function ChannelPanel({ game }: { game: GameController }) {
+  // Abonniert die UI-Aktualisierung: Wer ein Signal liest (Auswahl), rendert @preact/signals sonst nicht neu.
+  void game.version.value;
   const list = useRef<HTMLUListElement>(null);
   const selected = useSelectedChannel(game, list);
   return (
@@ -112,6 +115,7 @@ function ChannelRow({
               ×{owned}
             </span>
           )}
+          <LobbyChannelBadge game={game} id={id} />
         </div>
         {locked ? (
           <p class="flex items-center gap-2 text-sm">
@@ -151,6 +155,9 @@ function ChannelRow({
           type="button"
           class="stamp stamp-blue shrink-0 -rotate-1"
           disabled={!buyable}
+          title={
+            status === 'frozen' ? 'Haushaltssperre oder vorläufige Haushaltsführung' : undefined
+          }
           onClick={() => game.buy(id)}
         >
           <span>Kaufen</span>

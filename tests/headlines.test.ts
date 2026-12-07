@@ -71,6 +71,7 @@ describe('Vorlagen für Eilmeldungen', () => {
         anzahl: 25,
         betrag: 1_234_567,
         n: 3,
+        projekt: 'Passwortrichtlinie 2.0',
       });
       expect(text, t.id).not.toMatch(/[{}]/);
       expect(text.trim().length, t.id).toBeGreaterThan(10);

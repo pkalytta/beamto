@@ -9,10 +9,13 @@ import { ChannelPanel } from './ChannelPanel';
 import { AccidentToast, GrantFlyer, RushBanner } from './EventToasts';
 import { HelpDialog } from './HelpDialog';
 import { HintNote } from './HintNote';
+import { LobbyAffairModal, LobbyOfferCard, LobbyPanel } from './Lobby';
 import { MobileTabBar, mobileTab } from './MobileNav';
 import { MobileTopBar } from './MobileTopBar';
 import { NetworkDialog } from './NetworkDialog';
+import { PoliticsModals } from './PoliticsModals';
 import { PressPanel } from './PressPanel';
+import { IncidentToast, ProjectPortal } from './ProjectPortal';
 import { OrderToast } from './OrderToast';
 import { OrgPlan } from './OrgPlan';
 import { Personalakte, PersonalakteContent } from './Personalakte';
@@ -57,6 +60,7 @@ export function App({ game }: { game: GameController }) {
           <div data-tab="presse" class="flex flex-col gap-3 lg:hidden">
             <Ticker game={game} />
             <PressPanel game={game} />
+            <LobbyPanel game={game} />
           </div>
           <div data-tab="akte" class="flex min-h-[60vh] flex-col lg:hidden">
             <PersonalakteContent game={game} />
@@ -69,14 +73,18 @@ export function App({ game }: { game: GameController }) {
       <MobileTabBar game={game} />
       <div class="fixed inset-x-2 top-[calc(env(safe-area-inset-top)+60px)] z-10 flex justify-center lg:inset-x-auto lg:top-auto lg:right-4 lg:bottom-16 lg:block">
         <AccidentToast game={game} />
+        <IncidentToast game={game} />
       </div>
       <TutorialCard game={game} />
       <AuditModal game={game} />
+      <LobbyAffairModal game={game} />
       <YearEndModal game={game} />
+      <PoliticsModals game={game} />
       <WelcomeBackModal game={game} />
       {settingsOpen && <SettingsDialog game={game} onClose={() => setSettingsOpen(false)} />}
       <Personalakte game={game} />
       <OrgPlan game={game} />
+      <ProjectPortal game={game} />
       <NetworkDialog game={game} />
       <OrderToast game={game} />
       <HintNote game={game} />
@@ -102,6 +110,7 @@ function ScenePanel({ game }: { game: GameController }) {
       <div ref={host} class="min-h-0 flex-1 overflow-hidden lg:min-h-[320px]" />
       <RushBanner game={game} />
       <GrantFlyer game={game} />
+      <LobbyOfferCard game={game} />
       <div class="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center lg:bottom-6">
         <div class="pointer-events-auto">
           {specialFundsAvailable(game.state) ? (

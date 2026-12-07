@@ -27,8 +27,11 @@ import type { GameController } from '../game';
 import { canPromote } from '../core/career';
 import { appraisalView, rankLabel, seilschaftBonus } from './careerView';
 import { HelpTip } from './HelpTip';
+import { lobbyNoteText } from './Lobby';
 import { OrderMedal, RibbonBar } from './medals';
+import { PoliticsChronicle } from './PoliticsCard';
 import { BlockBar } from './TopBar';
+import { projectRecords } from './projectPortalModel';
 
 export type AkteTab = 'lebenslauf' | 'beurteilungen' | 'vermerke' | 'orden' | 'rekorde';
 
@@ -271,6 +274,7 @@ function Lebenslauf({ state }: { state: GameState }) {
           Noch kein Haushaltsjahr abgeschlossen. Der Lebenslauf wird am 31.12. fortgeschrieben.
         </p>
       )}
+      <PoliticsChronicle state={state} />
     </div>
   );
 }
@@ -410,7 +414,9 @@ function Vermerke({ state }: { state: GameState }) {
   return (
     <div>
       <h3 class="mb-1 font-display text-base uppercase">Vermerke</h3>
-      <p class="mb-3 text-sm">Graubuch-Erwähnungen und Untersuchungsausschüsse, neueste zuerst.</p>
+      <p class="mb-3 text-sm">
+        Graubuch-Erwähnungen, Untersuchungsausschüsse und Lobbyaffären, neueste zuerst.
+      </p>
       <ul class="space-y-2">
         {state.inquiry && (
           <Note
@@ -425,6 +431,10 @@ function Vermerke({ state }: { state: GameState }) {
             <Note stamp="Graubuch" when={`${n.year}`}>
               Erwähnung im Graubuch der Steuerverschwendung (Skandal-Höchststand{' '}
               <span class="font-pc text-xl leading-4">{formatPercent(peak(n.year), 0)}</span>).
+            </Note>
+          ) : n.kind === 'lobby' ? (
+            <Note stamp="Lobbyaffäre" when={`${MONTH_NAMES[n.month]} ${n.year}`}>
+              {lobbyNoteText(n)}
             </Note>
           ) : (
             <Note stamp="U-Ausschuss" when={`${MONTH_NAMES[n.month]} ${n.year}`}>
@@ -582,6 +592,7 @@ function Rekorde({ state }: { state: GameState }) {
     ['Verbrannte Scheine insgesamt', [formatNumber(r.totalClicks), null]],
     ['Überstandene U-Ausschüsse', [formatNumber(r.inquiries), null]],
     ['Erwähnungen im Graubuch', [formatNumber(r.graubuch), null]],
+    ...projectRecords(state),
   ];
 
   return (

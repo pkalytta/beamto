@@ -12,9 +12,9 @@ import { GameController } from '../src/game';
 import { quietState } from './helpers';
 
 describe('Verdienstorden: Inhalt', () => {
-  it('hat 15 bis 20 Orden in drei Stufen mit eindeutigen Ids', () => {
+  it('hat 15 bis 30 Orden in drei Stufen mit eindeutigen Ids', () => {
     expect(ORDERS.length).toBeGreaterThanOrEqual(15);
-    expect(ORDERS.length).toBeLessThanOrEqual(20);
+    expect(ORDERS.length).toBeLessThanOrEqual(30);
     expect(new Set(ORDER_IDS).size).toBe(ORDERS.length);
     for (const tier of ['nadel', 'medaille', 'kreuz']) {
       expect(ORDERS.some((o) => o.tier === tier)).toBe(true);

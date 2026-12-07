@@ -8,6 +8,9 @@ import { TUTORIAL_STEP_COUNT } from '../content/tutorial';
 import { UPGRADE_IDS, type UpgradeId } from '../content/upgrades';
 import { scandalLevel } from './economy';
 import { createOrgState, type OrgState, type OrgUnit } from './org';
+import { sanitizeLobby } from './lobbyState';
+import { sanitizePolitics } from './politics';
+import { sanitizeProjects } from './projectState';
 import {
   HEADLINE_MEMORY,
   reachedMilestones,
@@ -270,12 +273,14 @@ function history(value: unknown): YearRecord[] {
 
 function fileNote(value: unknown): FileNote | null {
   if (!isRecord(value)) return null;
-  if (value.kind !== 'graubuch' && value.kind !== 'inquiry') return null;
+  if (value.kind !== 'graubuch' && value.kind !== 'inquiry' && value.kind !== 'lobby') return null;
+  const noteChannel = value.kind === 'lobby' ? channelId(value.channel) : null;
   return {
     year: Math.floor(amount(value.year, BALANCE.firstYear, BALANCE.firstYear)),
     month: clamp(count(value.month), 0, 11),
     kind: value.kind,
     memoryGap: value.memoryGap === true,
+    ...(noteChannel ? { channel: noteChannel } : {}),
   };
 }
 
@@ -415,6 +420,9 @@ function sanitizeState(raw: RawState): GameState {
     network: networkRecord(raw.network),
     org: orgState(raw.org),
     promotions: promotions(raw.promotions),
+    lobby: sanitizeLobby(raw.lobby, base.lobby),
+    politics: sanitizePolitics(raw.politics, base.politics),
+    projects: sanitizeProjects(raw.projects),
   };
   state.headlines = sanitizeHeadlines(raw.headlines, state, base.headlines);
   if (state.headlines.filler.length === 0) refreshFiller(state);

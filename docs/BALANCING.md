@@ -495,3 +495,129 @@ besetzte OEs.
   etwas über dem letzten Rang-1-Ansatz des aktiven Bots.
 - Schwellen Rang 2 (15 Mio. € / 60 Mio. €): active erreicht „übertrifft“ im 4. Jahr, „herausragend“ im 6. bis 7. Jahr.
   Bis Rang 3 spielbar ist, ist das nur Anzeige.
+
+## 11. Lobby (07.12.2026)
+
+Konstanten in `src/content/lobby.ts` (`LOBBY`), Bot-Regel in `scripts/sim/bot.ts` (`BOT_LOBBY`). Angebote gibt es ab
+dem zweiten Haushaltsjahr, im Schnitt alle 90 s, mit 60 s Pause danach. Ein Angebot liegt 40 s am Empfang. Das Meter
+sinkt um 0,02 %/s, also um etwa 14 % je Jahr. Bei 100 % kommt die Lobbyaffäre: Skandal +50 %, alle Boni weg, Meter auf
+25 %, und der größte begünstigte Kanal (Bestand × Grundrate) ist ein Jahr gesperrt.
+
+Bot-Regel: idle ignoriert Angebote. greedy und active nehmen an, solange das Meter danach unter 60 % bleibt
+(`BOT_LOBBY.limit`). Sonst schickt active ein Absage-Schreiben und zahlt ab 45 % (`BOT_LOBBY.alarm`) erst den
+Registereintrag, dann die Schulung. Neue Spalte „Lobby“ = angenommene Angebote (Median) / Lobbyaffären (Summe).
+
+`npm run sim -- --seeds 5 --years 14 --summary` (Median, vorher → nachher):
+
+| Strategie | Angebote je Jahr | Affären | Beförderung | Ansatz im Jahr vor der Beförderung | Rang 2 |
+|---|---|---|---|---|---|
+| idle | 0 | 0 | unverändert nach 2036 | unverändert | unverändert |
+| greedy | 1 bis 4 | 0 | nach 2033 statt 2034 | 540.360 € → 720.530 € (2033) | 2040: 18,2 → 20,7 Mio. €, Quote 84 → 82 % |
+| active | 3 bis 5 | 0 | gleich, nach 2031 | 560.276 € → 594.166 € (2031) | 2034: 4,4 → 9,4 Mio. €; Wand ab 2036 wie vorher |
+
+- **Erste Fassung war zu stark:** Angebote schon in Jahr 1 und Papier ×1,5 hoben greedy in Jahr 1 von 29 auf 48 %.
+  Deshalb starten Angebote erst ab Jahr 2, Papier bringt nur ×1,25, und das Meter sinkt langsamer (0,02 %/s,
+  rund 14 % je Jahr). Damit kann man nicht dauerhaft alles mitnehmen.
+- **Rücksichtslos lohnt sich nicht:** Mit `--set BOT_LOBBY.limit=2` nimmt greedy jedes Angebot an. Das ergibt etwa
+  30 Affären über 5 Seeds, Skandal-Spitzen von 50 bis 68 % und mehr Rügen. Am Ende steht kaum mehr als vorsichtiges
+  Spiel (2040: 24 Mio. € bei 69 % Quote gegen 20,7 Mio. € bei 82 %). active ohne Gegenmaßnahmen
+  (`--set BOT_LOBBY.limit=2 --set BOT_LOBBY.alarm=2`) kommt auf etwa 31 Affären bei ähnlichem Ergebnis.
+- **Fazit:** Die Lobby ist ein spürbarer, aber kein dominanter Vorteil. Wer sie ignoriert (idle), verliert nichts. Wer
+  maßvoll annimmt, wird etwas früher befördert. Wer alles annimmt, tauscht den Vorteil gegen Skandal und Sperren.
+- **Offen:** Die Sperre trifft Spieler:innen mit großem Überschuss kaum, weil andere Kanäle den Abfluss tragen. Lobby-
+  Boni zählen in die Kanal-Grundrate und damit in die Bedarfsanmeldung (Ansatz des Folgejahres).
+
+## 12. Haushaltsereignisse und Wahljahre (07.12.2026)
+
+Neu (GDD 2.3): Alle vier Jahre wird eine erfundene Partei gewählt, die für eine Wahlperiode Vor- und Nachteile bringt.
+Dazu kommen Haushaltsrundschreiben (vorläufige Haushaltsführung, Nachtragshaushalt, Schuldenbremse, Jubiläum) und die
+Haushaltssperre bei hohem Skandal. Alle Werte stehen in `src/content/politics.ts`. Der Zufall kommt aus einem eigenen
+Strom (`state.politics.rng`). Deshalb lässt das Preset `ohne-politik` die Simulation exakt wie vorher laufen und taugt
+als Vergleich.
+
+Verhalten der Bots: Alle überspringen gesperrte Kanäle (Haushaltssperre, vorläufige Haushaltsführung). Nur active ruft
+den Nachtragshaushalt ab, und zwar nur, wenn er den zusätzlichen Betrag bis Silvester verbrennen kann. Ab Oktober kauft
+active außerdem Festschrift und Festakt, wenn Geld übrig bleibt und der Skandal unter der Alarmschwelle bleibt. Die
+Jahrestabelle hat eine neue Spalte „Politik“ (z. B. `PSM+UdT NH SB`).
+
+Vergleich mit `npm run sim -- --seeds 5 --years 14` (ohne: `--preset ohne-politik`). Quote, Sperre und Skandal sind
+Mittelwerte über alle 70 Jahre je Strategie, der Ansatz in Jahr 14 ist der Median:
+
+| Strategie | | Quote Ø | 100 %-Jahre | Beförderung nach (Seeds 1–5) | Quote Rang 2 | Sperre Ø | Skandal Ø | Rügen | U-A. | Ansatz Jahr 14 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| idle | ohne | 87,4 % | 27/70 | 10, 10, 10, 10, 10 | 89,3 % | 70 s | 32,8 % | 131 | 1 | 0,82 Mio. € |
+| idle | mit | 86,6 % | 27/70 | 11, 10, 10, 10, 11 | 84,4 % | 63 s | 39,3 % | 122 | 2 | 1,05 Mio. € |
+| greedy | ohne | 92,4 % | 53/70 | 8, 8, 8, 7, 7 | 94,3 % | 206 s | 29,4 % | 124 | 1 | 18,2 Mio. € |
+| greedy | mit | 93,0 % | 57/70 | 8, 8, 8, 7, 8 | 95,6 % | 232 s | 29,8 % | 111 | 1 | 14,3 Mio. € |
+| active | ohne | 90,7 % | 42/70 | 6, 5, 5, 6, 5 | 88,7 % | 78 s | 30,2 % | 2 | 0 | 59,1 Mio. € |
+| active | mit | 91,7 % | 44/70 | 6, 5, 5, 6, 5 | 90,2 % | 82 s | 32,6 % | 2 | 0 | 41,7 Mio. € |
+
+In den 210 Bot-Jahren kamen vor: 22 × vorläufige Haushaltsführung, 21 × Nachtragshaushalt, 15 × Schuldenbremse,
+15 × Jubiläum (2033), 11 × Haushaltssperre. In 22 von 150 Jahren mit gewählter Hausleitung regierte eine Große
+Koalition.
+
+- **Interessant, nicht strafend:** Quote und 100 %-Jahre bleiben gleich oder steigen leicht. Die Beförderung kommt
+  gleich schnell, nur idle braucht in zwei Seeds ein Jahr länger. Mehr U-Ausschüsse gibt es nicht. Der Skandal steigt
+  im Mittel um 0,4 bis 6,5 Punkte, vor allem durch den Wahlkampf (×2 ab Juli) und die Berateraffäre der PSM.
+- **Ansatz in Jahr 14:** Bei greedy und active liegt er niedriger, weil Schuldenbremse und Liga für Haushaltsdisziplin
+  den Ansatz um 20 % kürzen und die Bedarfsanmeldung diese Kürzung ins Folgejahr trägt. Die späten Rang-2-Jahre liegen
+  ohnehin an der Wand (Abschnitt 10), dort streuen die Werte stark.
+- **Wahl abgestimmt:** Mit Gewichten 15 bis 17, Streuung ±80 % und Koalitionsschwelle 22 % gewinnt die PSM in etwa 21 %
+  der Wahlen, die anderen in 9 bis 15 %, Große Koalition in etwa 17 % (Monte Carlo, Skandal 0). Bei 80 % Skandal gewinnt
+  die Bewegung Neue Ehrlichkeit etwa 35 % der Wahlen. Der erste Entwurf mit höherer Schwelle ergab 80 bis 90 % Große
+  Koalition.
+- **Nachtragshaushalt abrufbar statt automatisch:** Zuerst kam er im Juli automatisch. An der Wand senkte er die Quote,
+  weil das zusätzliche Geld nicht mehr abfloss. Jetzt entscheiden Spielende selbst, ob sie ihn ab Juli abrufen.
+- **Schuldenbremse selten:** 8 % je Jahr (unter LHD 16 %), frühestens im 3. Haushaltsjahr, nie zweimal in Folge, nicht
+  zusammen mit Nachtrag oder Jubiläum. Die Belohnung ist gedeckelt: je 10 % Rest eine Seilschaft, höchstens zwei.
+
+## 13. Projekte: IT und Bau (07.12.2026)
+
+Projekte (GDD 4.3, 4.3a) sind ein zweiter Abfluss neben den Kanälen. Eine Beauftragung kostet einmalig € und
+Vorgänge. Danach läuft eine Projektrate, bis das IT-Projekt live geht oder der Bau eingeweiht wird. Ein IT-Projekt
+hinterlässt ein Altsystem mit einer dauerhaften Wartungsrate. Alle Zahlen stehen in `src/content/projects.ts`
+(`PROJECTS`, `VENDORS`, `DELAYS`, `PROJECT_BALANCE`, `IT_INCIDENTS`).
+
+Bots (`scripts/sim/projectBot.ts`, eine Zeile in `botTick`):
+
+- **idle** beauftragt das billigste Projekt, wenn es höchstens ein Viertel der freien Kasse kostet. Danach kümmert er
+  sich um nichts. Den Zuschlag erteilt die Vergabestelle nach Aktenlage (Behördly). Vorfälle beheben sich nach 180 s
+  von selbst.
+- **greedy** beauftragt bis zur halben Kasse und wählt das Lizenzhaus (höchste Rate). Kurz vor dem Go-Live reicht er
+  einen Change Request ein. Vorfälle behebt er bei jeder Entscheidung.
+- **active** wie greedy, wählt aber Agile (Change Requests halb so teuer). Er reicht weder Change Requests noch
+  Planänderungen ein, sobald der Skandal 45 % erreicht. Bauprojekte verzögert er ab 80 % Fortschritt mit einer
+  Planänderung. Vorfälle behebt er sofort, mit € vor Vorgängen.
+
+`npm run sim -- --seeds 5 --years 14 --summary` (Median), vorher (ohne Projekte) → nachher:
+
+| Strategie | Jahr 1 | Beförderung nach | Rang 2, Jahr 1–3 (Ansatz) | Rang 2, Jahr 5 |
+|---|---|---|---|---|
+| active | 100 % am 04.12. → 04.12. | 5 → 5 Jahren | 0,75 / 1,81 / 4,39 Mio. € → 0,75 / 1,81 / 5,31 Mio. € | 19,97 → 18,83 Mio. € |
+| greedy | 29,3 % → 29,3 % | 8 → 7 Jahren | 0,75 / 1,50 / 2,56 Mio. € → 0,75 / 1,27 / 2,29 Mio. € | 13,25 → 9,32 Mio. € |
+| idle | 28,4 % → 28,4 % | 10 → 10 Jahren | 0,75 / 0,65 / 0,70 Mio. € → 0,75 / 0,71 / 0,78 Mio. € | – |
+
+Anteil der Projekte am Jahresabfluss: Beauftragung, Projektrate und Altsysteme zusammen. Dazu der Anteil der
+Altsysteme an der Rate am Jahresende. Median über 5 Seeds:
+
+| Strategie | Rang 1 (Jahr 3–6) | Rang 2 (Jahr 1–3) | Rang 2 (ab Jahr 4) | Altsysteme an der Rate |
+|---|---|---|---|---|
+| active | 1 bis 4 % | 2 bis 10 % | 9 bis 23 % | unter 1 % (fast alles bleibt im Pilotbetrieb) |
+| greedy | 11 bis 17 % | 16 bis 17 % | 24 bis 44 % | 1 bis 5 % |
+| idle | 8 bis 14 % | 14 bis 17 % | 24 bis 29 % | 2 bis 6 % |
+
+- **Jahr 1 unverändert:** Projekte gibt es ab Rang 1, aber das billigste kostet 2.500 € und 20 Vorgänge. Das lohnt
+  sich für die Bots erst ab Jahr 3. Echte Spieler:innen können früher beauftragen. Die Kosten zählen aber als
+  Abfluss, also verschiebt das nichts.
+- **Beförderung:** active bleibt bei 5 Jahren und greedy wird ein Jahr schneller. Projekte erhöhen die Bedarfsanmeldung
+  (`capacityRate` zählt die Projektraten mit), aber sie laufen aus. Der Effekt bleibt kleiner als ein weiterer Kanal.
+- **Ewiger Pilot:** active hält im 14. Jahr 7 bis 8 Projekte gleichzeitig im Pilotbetrieb, mit rund 150 Change
+  Requests insgesamt. Es bremst nur die wachsenden Vorgangskosten (15 × 1,3ⁿ). Das ist gewollt: Ein Change Request
+  kostet Vorgänge, die sonst in Genehmigungen und Abwehr gingen, und je 3 % Skandal.
+- **Behördly:** Beim Zuschlag nach Aktenlage geht etwa die Hälfte der idle-Projekte in die Insolvenz (1/360 je
+  Sekunde in Entwicklung und Pilot). Verwaiste Altsysteme kosten das 1,5-Fache an Wartung und machen doppelt so oft
+  Ärger. Für idle ist das ein spürbarer, aber gutmütiger Sockel.
+- **IT-Vorfälle** würfeln nur, wenn es IT-Projekte oder Altsysteme gibt. Ohne Projekte bleiben Zufallsfolge und
+  Sim-Ergebnisse identisch zum Stand vor M9.
+- **Altsysteme:** Als Sockel bleiben sie bescheiden (2 bis 6 % der Rate bei idle und greedy). Das Projekt läuft mit
+  der vollen Rate, das Altsystem mit 15 % davon (Lizenzhaus 45 %, Großrechner 7,5 %).

@@ -11,7 +11,10 @@ import { CHANNEL_BY_ID, CHANNEL_IDS, type ChannelDef, type ChannelId } from '../
 import { isDecember } from './calendar';
 import { networkCategoryPrice, networkCategoryRate, seilschaftMultiplier } from './network';
 import { heritageMultiplier, orgBaseRate, orgFilesRate, responsibilityFactor } from './org';
+import { projectsBaseRate, projectsSavingsBaseRate, projectsVisibleBaseRate } from './projectRates';
 import type { GameState } from './state';
+import { lobbyFilesFactor, lobbyPriceFactor, lobbyRateFactor } from './lobbyState';
+import { politicsChannelFactor, politicsClickFactor, politicsFilesFactor } from './politicsEffects';
 import {
   awardFilesFactor,
   channelRateFactor,
@@ -31,7 +34,9 @@ export function nextPrice(state: GameState, id: ChannelId): number {
   return channelPrice(
     def,
     state.owned[id],
-    priceFactor(state, id) * networkCategoryPrice(state, def.category),
+    priceFactor(state, id) *
+      networkCategoryPrice(state, def.category) *
+      lobbyPriceFactor(state, id),
   );
 }
 
@@ -42,7 +47,7 @@ export function nextPurchaseFiles(state: GameState, id: ChannelId): number {
 
 /** Euro je Klick auf „Geldschein verbrennen“. */
 export function clickValue(state: GameState): number {
-  return BALANCE.clickValue * clickFactor(state);
+  return BALANCE.clickValue * clickFactor(state) * politicsClickFactor(state);
 }
 
 /** 0 = ruhig, 1 = Lokalpresse, 2 = Hauptstadtpresse, 3 = Untersuchungsausschuss. */
@@ -90,6 +95,8 @@ function baseChannelRate(state: GameState, id: ChannelId): number {
     channelRateFactor(state, id) *
     networkCategoryRate(state, def.category) *
     responsibilityFactor(state, def.category) *
+    lobbyRateFactor(state, id) *
+    politicsChannelFactor(state, id) *
     globalMultiplier(state)
   );
 }
@@ -108,13 +115,17 @@ export function channelRate(state: GameState, id: ChannelId): number {
 
 /** Gesamte Verbrennungsrate in €/s, die die Kanäle anstreben (ohne Rücksicht auf die Kasse). */
 export function burnRate(state: GameState): number {
-  return CHANNEL_IDS.reduce((sum, id) => sum + channelRate(state, id), orgRate(state));
+  return CHANNEL_IDS.reduce(
+    (sum, id) => sum + channelRate(state, id),
+    orgRate(state) + projectsBaseRate(state) * globalMultiplier(state),
+  );
 }
 
 /** Einsparung durch einen Effizienz-Unfall in €/s. Das Geld fließt in die Kasse zurück. */
 export function savingsRate(state: GameState): number {
   const target = state.accident?.target;
-  return target ? baseChannelRate(state, target) * ACCIDENT.savingsShare : 0;
+  const projects = projectsSavingsBaseRate(state) * globalMultiplier(state);
+  return (target ? baseChannelRate(state, target) * ACCIDENT.savingsShare : 0) + projects;
 }
 
 /**
@@ -129,6 +140,7 @@ export function capacityRate(state: GameState): number {
     inquiry: null,
     rushUntil: 0,
     accident: null,
+    projects: { ...state.projects, incident: null },
   });
 }
 
@@ -138,7 +150,8 @@ export function visibleRate(state: GameState): number {
     (sum, id) =>
       sum + channelRate(state, id) * SCANDAL.visibilityWeight[CHANNEL_BY_ID[id].visibility],
     // Verwaltung im Organigramm fällt kaum auf.
-    orgRate(state) * SCANDAL.visibilityWeight[1],
+    orgRate(state) * SCANDAL.visibilityWeight[1] +
+      projectsVisibleBaseRate(state) * globalMultiplier(state),
   );
 }
 
@@ -156,7 +169,9 @@ export function filesRate(state: GameState): number {
   return (
     (BALANCE.baseFilesPerSecond + fromChannels + orgFilesRate(state)) *
     filesFactor(state) *
-    orderMultiplier(state)
+    orderMultiplier(state) *
+    lobbyFilesFactor(state) *
+    politicsFilesFactor(state)
   );
 }
 

@@ -4,6 +4,9 @@
  */
 import * as balance from '../../src/content/balance';
 import { CHANNEL_BY_ID, type ChannelId } from '../../src/content/channels';
+import { LOBBY } from '../../src/content/lobby';
+import { BOT_LOBBY } from './bot';
+import * as politics from '../../src/content/politics';
 
 type Table = Record<string, unknown>;
 
@@ -15,6 +18,11 @@ const TABLES: Record<string, Table> = {
   ACCIDENT: balance.ACCIDENT,
   GRANT: balance.GRANT,
   SPECIAL_FUNDS: balance.SPECIAL_FUNDS,
+  LOBBY,
+  BOT_LOBBY,
+  ELECTION: politics.ELECTION,
+  YEAR_MODIFIERS: politics.YEAR_MODIFIERS,
+  BUDGET_FREEZE: politics.BUDGET_FREEZE,
 };
 
 /** Diese Werte sind schon in abgeleitete Konstanten eingeflossen und lassen sich nicht ändern. */

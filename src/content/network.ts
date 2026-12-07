@@ -34,7 +34,7 @@ export const NETWORK_NODES = [
     cost: 1,
     requires: [],
     effect: { kind: 'startBudget', factor: 1.1 },
-    summary: 'Startansatz jedes Rangs +10 %',
+    summary: 'Startansatz jedes Rangs +10 % · bei Wahlen wird zweimal ausgezählt',
     flavor: 'Mitgliedsnummer im Lebenslauf, ganz oben.',
   },
   {
@@ -88,7 +88,7 @@ export const NETWORK_NODES = [
     cost: 3,
     requires: ['stammtisch'],
     effect: { kind: 'categoryPrice', category: 'bau', factor: 0.8 },
-    summary: 'Bau-Kanäle −20 % Preis (ab Rang 4)',
+    summary: 'Bauprojekte (ab Rang 2) und Bau-Kanäle −20 % Preis',
     flavor: 'Kennt einen, der einen kennt, der baut.',
   },
   {

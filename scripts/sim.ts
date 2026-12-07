@@ -9,7 +9,7 @@
  *   --what-if REGEL  Regel, die es im Kern noch nicht gibt (mehrfach möglich):
  *                    fixRounding · filesPerPurchase=N · maxUnits=N
  *                    filesCarryCap=N · unitRetention=ANTEIL
- *   --preset NAME    Vorschlagspaket aus scripts/sim/presets.ts (alt)
+ *   --preset NAME    Vorschlagspaket aus scripts/sim/presets.ts (alt, ohne-politik)
  *   --summary        nur die Zusammenfassung (Median über alle Seeds)
  *   --markdown       Tabellen als Markdown (für docs/BALANCING.md)
  */
@@ -194,7 +194,9 @@ const YEAR_HEADER = [
   'Klicks',
   'Rate',
   'Anträge',
+  'Politik',
   'Kanäle',
+  'Lobby',
 ];
 
 function yearCells(r: YearRow): string[] {
@@ -220,7 +222,9 @@ function yearCells(r: YearRow): string[] {
     String(r.actions.clicks),
     plain(formatRate(r.rateAtEnd)),
     String(r.upgrades),
+    r.politics,
     ownedText(r.owned),
+    `${r.actions.lobbyAccepted}/${r.lobbyAffairs}`,
   ];
 }
 
@@ -245,6 +249,7 @@ const SUMMARY_HEADER = [
   'U-A.',
   'Rate',
   'Anträge',
+  'Lobby',
 ];
 
 function summaryCells(strategy: StrategyName, rows: YearRow[]): string[] {
@@ -273,6 +278,7 @@ function summaryCells(strategy: StrategyName, rows: YearRow[]): string[] {
       .replace('.', ','),
     plain(formatRate(m((r) => r.rateAtEnd))),
     String(m((r) => r.upgrades)),
+    `${m((r) => r.actions.lobbyAccepted)}/${rows.reduce((n, r) => n + r.lobbyAffairs, 0)}`,
   ];
 }
 
@@ -323,8 +329,12 @@ function main(): void {
     'Sperre = Sekunden mit leerer Kasse · Dez. = Anteil des Abflusses im Dezember · ' +
       'U-A. = Untersuchungsausschüsse · Bescheide = geklickt/erschienen · ' +
       'Rate = Grundrate mit Upgrades, ohne Dezember, Skandal, Rausch und Unfall · ' +
-      'Anträge = bis Jahresende bewilligte Upgrades',
+      'Anträge = bis Jahresende bewilligte Upgrades · ' +
+      'Lobby = angenommene Angebote (Median) / Lobbyaffären (Summe über Seeds)',
     `Kanäle: ${CHANNEL_IDS.map((id) => `${SHORT[id]}=${id}`).join(', ')}`,
+    'Politik: Hausleitung zu Jahresbeginn (– = kommissarisch, A+B = Große Koalition) · ' +
+      'VH = vorläufige Haushaltsführung, NH = Nachtragshaushalt, SB = Schuldenbremse, ' +
+      'JU = Jubiläum, HS = Haushaltssperre',
   );
   console.log(out.join('\n'));
 }

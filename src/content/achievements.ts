@@ -95,6 +95,15 @@ export const ORDERS = [
     goal: 5,
     ribbon: ['#c3c3c3', '#3a3a3a'],
   },
+  {
+    id: 'offenesohr',
+    name: 'Offenes Ohr',
+    tier: 'nadel',
+    text: '10 Angebote von Verbänden angenommen.',
+    flavor: 'Für eine Tür, die für Präsentkörbe immer offen steht.',
+    goal: 10,
+    ribbon: ['#d9c49a', '#b8322a'],
+  },
 
   // --- Verdienstmedaillen ---------------------------------------------------
   {
@@ -160,6 +169,15 @@ export const ORDERS = [
     goal: 1,
     ribbon: ['#23262b', '#7faf5a'],
   },
+  {
+    id: 'landschaftspflege',
+    name: 'Landschaftspflege',
+    tier: 'medaille',
+    text: 'Eine Lobbyaffäre ausgelöst.',
+    flavor: 'Für die Pflege gewachsener Beziehungen, bis sie in der Zeitung standen.',
+    goal: 1,
+    ribbon: ['#7faf5a', '#b8322a'],
+  },
 
   // --- Verdienstkreuze am Bande -----------------------------------------------
   {
@@ -206,6 +224,35 @@ export const ORDERS = [
     flavor: 'Der Ausschuss hat inzwischen einen Stuhl mit Ihrem Namen.',
     goal: 3,
     ribbon: ['#d7263d', '#ffcf3f'],
+  },
+  // --- Projekte (GDD 4.3, 4.3a) ---------------------------------------------
+  {
+    id: 'einweihung',
+    name: 'Ehrennadel am roten Band',
+    tier: 'nadel',
+    text: 'Ein Bauprojekt fertiggestellt und eingeweiht.',
+    flavor:
+      'Für eine Fertigstellung, mit der niemand mehr gerechnet hatte. Am wenigsten die Baufirma.',
+    goal: 1,
+    ribbon: ['#b8322a', '#f3ebd8'],
+  },
+  {
+    id: 'ewigerpilot',
+    name: 'Ewiger Pilot',
+    tier: 'medaille',
+    text: '12 Change Requests für ein einziges IT-Projekt eingereicht.',
+    flavor: 'Für die zwölfte Verlängerung der Pilotphase. Der Go-Live bleibt Vision.',
+    goal: 12,
+    ribbon: ['#46e06a', '#1e3a6e'],
+  },
+  {
+    id: 'keller',
+    name: 'Keller voller Altlasten',
+    tier: 'medaille',
+    text: '10 Altsysteme gleichzeitig im Keller.',
+    flavor: 'Für die lückenlose Pflege von zehn Systemen, die niemand mehr bedienen kann.',
+    goal: 10,
+    ribbon: ['#3a3a3a', '#c9a227'],
   },
 ] as const satisfies readonly OrderDef[];
 

@@ -11,6 +11,7 @@ import {
 import { formatChange, formatFactor, formatNumber } from './format';
 import { spend } from './ledger';
 import { pushNews, type GameState } from './state';
+import { upgradesBlocked } from './politicsEffects';
 
 /*
  * Anträge & Upgrades (GDD 4.4): Bewilligen und die Modifikatoren, die economy.ts, scandal.ts
@@ -18,7 +19,14 @@ import { pushNews, type GameState } from './state';
  */
 
 export type UpgradeResult =
-  'ok' | 'granted' | 'locked' | 'too-expensive' | 'not-enough-files' | 'year-closed';
+  | 'ok'
+  | 'granted'
+  | 'locked'
+  | 'too-expensive'
+  | 'not-enough-files'
+  | 'year-closed'
+  /** Haushaltssperre oder vorläufige Haushaltsführung (GDD 2.3). */
+  | 'frozen';
 
 /** Sind alle Voraussetzungen erfüllt (vorheriges Upgrade, Kanalbestand)? */
 export function upgradeUnlocked(state: GameState, id: UpgradeId): boolean {
@@ -32,6 +40,7 @@ export function canBuyUpgrade(state: GameState, id: UpgradeId): UpgradeResult {
   if (state.yearEnd) return 'year-closed';
   if (state.upgrades[id]) return 'granted';
   if (!upgradeUnlocked(state, id)) return 'locked';
+  if (upgradesBlocked(state)) return 'frozen';
   const def = UPGRADE_BY_ID[id];
   if (def.euros > state.cash) return 'too-expensive';
   if (def.files > state.files) return 'not-enough-files';

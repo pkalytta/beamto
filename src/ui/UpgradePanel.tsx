@@ -8,6 +8,7 @@ const REASONS: Partial<Record<UpgradeResult, string>> = {
   'too-expensive': 'Kassenbestand reicht nicht',
   'not-enough-files': 'Zu wenige Vorgänge',
   'year-closed': 'Haushaltsjahr abgeschlossen',
+  frozen: 'Haushaltssperre oder vorläufige Haushaltsführung',
 };
 
 /** Formblatt-Nummer eines Antrags, z. B. „U 07“. */

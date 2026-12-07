@@ -10,6 +10,11 @@
  *   {abfluss} {budget} {kasse} {vorgaenge} {tage} {zahl}
  * - nur bei passendem Auslöser (TRIGGER_PARAMS): {kanal} {anzahl} {betrag} {n}
  */
+import {
+  POLITICS_HEADLINES,
+  POLITICS_TRIGGER_PARAMS,
+  POLITICS_TRIGGERS,
+} from './politicsHeadlines';
 
 /** Skandal-Stufe: 0 = ruhig, 1 = Lokalpresse, 2 = Hauptstadtpresse, 3 = Untersuchungsausschuss. */
 export type HeadlineLevel = 0 | 1 | 2 | 3;
@@ -42,6 +47,23 @@ export const HEADLINE_TRIGGERS = [
   'december',
   'year-end-complete',
   'year-end-rest',
+  // Lobby (GDD 6.4)
+  'lobby-accept',
+  'lobby-affair',
+  'lobby-register',
+  'lobby-training',
+  ...POLITICS_TRIGGERS,
+  // Projekte (GDD 4.3, 4.3a)
+  'project-start',
+  'project-vendor',
+  'project-change',
+  'project-golive',
+  'project-abort',
+  'project-insolvency',
+  'it-incident',
+  'it-incident-fix',
+  'bau-delay',
+  'bau-finish',
 ] as const;
 
 export type HeadlineTrigger = (typeof HEADLINE_TRIGGERS)[number];
@@ -63,7 +85,7 @@ export const GLOBAL_PLACEHOLDERS = [
 ] as const;
 
 /** Platzhalter, die nur der jeweilige Auslöser mitliefert. */
-export type HeadlineParam = 'kanal' | 'anzahl' | 'betrag' | 'n';
+export type HeadlineParam = 'kanal' | 'anzahl' | 'betrag' | 'n' | 'projekt';
 
 /** Welche Werte ein Auslöser mitliefert. Vorlagen dürfen nur diese (plus die globalen) verwenden. */
 export const TRIGGER_PARAMS: Readonly<Record<HeadlineTrigger, readonly HeadlineParam[]>> = {
@@ -94,6 +116,21 @@ export const TRIGGER_PARAMS: Readonly<Record<HeadlineTrigger, readonly HeadlineP
   december: [],
   'year-end-complete': ['betrag'],
   'year-end-rest': ['betrag'],
+  'lobby-accept': [],
+  'lobby-affair': [],
+  'lobby-register': [],
+  'lobby-training': ['betrag'],
+  ...POLITICS_TRIGGER_PARAMS,
+  'project-start': ['projekt', 'betrag'],
+  'project-vendor': ['projekt'],
+  'project-change': ['projekt', 'n'],
+  'project-golive': ['projekt', 'betrag'],
+  'project-abort': ['projekt'],
+  'project-insolvency': ['projekt'],
+  'it-incident': ['projekt'],
+  'it-incident-fix': ['projekt'],
+  'bau-delay': ['projekt', 'n'],
+  'bau-finish': ['projekt', 'betrag'],
 };
 
 export interface HeadlineTemplate {
@@ -519,5 +556,95 @@ export const HEADLINE_TEMPLATES: readonly HeadlineTemplate[] = [
     'Haushaltsrest von {betrag}: Ministerium lobt Sparsamkeit, Amtsleitung kündigt Konsequenzen an',
     'Quote nur {quote}: Kerstin Kassenwart meldet sich krank',
     'Jahresabschluss {jahr}: {betrag} nicht ausgegeben, Ansatz wird gekürzt. {zitat}',
+  ]),
+
+  // Lobby (GDD 6.4). Alle Verbände sind erfunden.
+  ...group('lobby-angenommen', 'lobby-accept', ALL, [
+    'Präsentkorb im BAMA eingetroffen, Inhalt „rein dienstlich“',
+    'Verbandsvertreter am Empfang gesichtet, Besucherliste „gerade in der Ablage“',
+    '{sprecher}: „Wir sprechen mit allen. Mit manchen eben öfter und mit Häppchen“',
+    'BAMA nimmt Angebot an, Gegenleistung laut Pressestelle „nicht erkennbar“',
+    'Visitenkarte im Posteingang, Folgeauftrag im Postausgang',
+    'Lobbytermin im Kalender eingetragen als „Austausch mit der Zivilgesellschaft“',
+  ]),
+  ...group('lobby-affaere', 'lobby-affair', ALL, [
+    'Eilmeldung: Lobbyaffäre im BAMA – Besucherliste geleakt, {zahl} Präsentkörbe aufgelistet',
+    'Lobbyaffäre: Jens Glattzunge dementiert die Häppchen, die Fotos dementiert er nicht',
+    'Besucherliste des BAMA aufgetaucht: Verbände gingen ein und aus, teils mit Hausausweis',
+    'Lobbyaffäre in Bonn: Vergabesperre verhängt, Präsentkörbe beschlagnahmt',
+    'Recherche in {ort}: Verband schrieb BAMA-Vermerke gleich selbst, mit Briefkopf',
+    'Lobbyaffäre: Amtsleitung „war bei dem Abend nur wegen der Garderobe“',
+  ]),
+  ...group('lobbyregister', 'lobby-register', ALL, [
+    'BAMA trägt Verbandskontakte ins Lobbyregister ein, Spalte „Zweck“ bleibt leer',
+    'Lobbyregister ergänzt: Eintrag lautet „Gespräche, allgemein, mehrfach“',
+    'Transparenzoffensive: BAMA veröffentlicht Besucherliste mit {zahl} Schwärzungen',
+  ]),
+  ...group('compliance', 'lobby-training', ALL, [
+    'Compliance-Schulung für {betrag}, Teilnehmende erhalten Präsentkorb',
+    'Pflichtschulung „Integrität im Amt“: drei Tage, Tagungshotel, {betrag}',
+    'Compliance-Schulung abgeschlossen, Zertifikat gesponsert von einem Verband',
+  ]),
+  // Wahlen und Haushaltsereignisse (GDD 2.3)
+  ...POLITICS_HEADLINES,
+  // Projekte (GDD 4.3, 4.3a): nerdig, technisch, alle Firmen und Produkte erfunden
+  ...group('projekt-start', 'project-start', ALL, [
+    'Kick-off für „{projekt}“: {betrag} bewilligt, Lastenheft noch in „AmtWort 97“',
+    'BAMA startet „{projekt}“, erste Deliverable: ein Projekthandbuch über das Projekthandbuch',
+    '„{projekt}“ beauftragt. {sprecher}: „Agil, aber mit Mitzeichnung“',
+    'Projektstart „{projekt}“: Steering Committee tagt, Stakeholder-Matrix hat {zahl} Zeilen',
+    '„{projekt}“: Bedarfsanalyse ergibt Bedarf an weiterer Bedarfsanalyse',
+  ]),
+  ...group('projekt-vergabe', 'project-vendor', ALL, [
+    'Zuschlag für „{projekt}“ erteilt, unterlegene Bieter rügen die Vergabe per Fax',
+    'Vergabe „{projekt}“ abgeschlossen: Pflichtenheft umfasst {zahl} Seiten, davon 3 lesbar',
+    '„{projekt}“: Anbieter verspricht Go-Live „im nächsten Quartal“, nennt aber kein Jahr',
+  ]),
+  ...group('projekt-change', 'project-change', ALL, [
+    'Change Advisory Board tagt: „{projekt}“ bleibt im Pilotbetrieb ({n}. Verlängerung)',
+    'Change Request Nr. {n} für „{projekt}“: Button soll doch blau sein',
+    '„{projekt}“: Pilotphase verlängert, Go-Live-Termin jetzt „rollierend“',
+    '„{projekt}“ geht nicht live, sondern in Sprint {zahl}. {zitat}',
+    'Feature-Freeze für „{projekt}“ aufgetaut: {n} Change Requests, kein Ende in Sicht',
+  ]),
+  ...group('projekt-golive', 'project-golive', ALL, [
+    'Go-Live! „{projekt}“ läuft produktiv, Feier für {betrag}, Hotline bricht zusammen',
+    '„{projekt}“ live: Erstes Ticket nach 4 Minuten, Titel „Geht nicht“',
+    'Go-Live-Feier für „{projekt}“ ({betrag}): Sekt, Häppchen und ein Rollback-Plan',
+    '„{projekt}“ in Produktion, Altsystem zieht in den Keller zu den anderen',
+  ]),
+  ...group('projekt-abbruch', 'project-abort', ALL, [
+    '„{projekt}“ abgebrochen, Lizenzen laufen weiter. {sprecher}: „Wichtige Erkenntnisse gewonnen“',
+    'Projektstopp für „{projekt}“: Server bleibt an, „falls doch noch jemand was braucht“',
+    '„{projekt}“ eingestellt, die Testumgebung ist jetzt Produktion',
+  ]),
+  ...group('projekt-insolvenz', 'project-insolvency', ALL, [
+    'Behördly insolvent: „{projekt}“ läuft weiter, Quellcode liegt beim Insolvenzverwalter',
+    'Start-up hinter „{projekt}“ pleite, Gründer jetzt Berater für digitale Souveränität',
+    '„{projekt}“ ohne Support: Letztes Update kam per Diskette',
+  ]),
+  ...group('it-vorfall', 'it-incident', ALL, [
+    'IT-Störung bei „{projekt}“: Es wird versehentlich gespart',
+    '„{projekt}“ ausgefallen, Mitarbeitende arbeiten wieder mit Papier und sind schneller',
+    'Ticket #{zahl} zu „{projekt}“: Priorität „sehr hoch“, Bearbeitung „nach Ostern“',
+    'Störung in „{projekt}“: Neustart empfohlen, Neustart des Neustarts beantragt',
+    '„{projekt}“ meldet Fehler 0x{zahl}: „Ein unbekannter Fehler ist aufgetreten“',
+  ]),
+  ...group('it-vorfall-behoben', 'it-incident-fix', ALL, [
+    '„{projekt}“ wieder online, Ursache: Kabel. Lessons Learned: mehr Kabel',
+    'Störung behoben: „{projekt}“ verbrennt wieder planmäßig',
+    'IT meldet: „{projekt}“ läuft wieder, das Ticket bleibt aus Gewohnheit offen',
+  ]),
+  ...group('bau-verzug', 'bau-delay', ALL, [
+    '„{projekt}“: {n}. Verzögerung, neuer Eröffnungstermin „zeitnah“',
+    'Brandschutz bemängelt Brandschutz: „{projekt}“ verschiebt sich erneut',
+    'Nachtrag für „{projekt}“: Der Baugrund ist schon wieder unvorhersehbar',
+    'Planänderung bei „{projekt}“: Treppe führt jetzt in die andere Richtung ins Nichts',
+    '„{projekt}“: Kosten verdoppelt, Bauzeit verdreifacht, Zuversicht ungebrochen',
+  ]),
+  ...group('bau-fertig', 'bau-finish', ALL, [
+    'Sensation: „{projekt}“ fertig! Einweihungsfeier für {betrag}, Band wird zweimal durchgeschnitten',
+    '„{projekt}“ eröffnet, Pressesprecher dementiert Fertigstellung vorsorglich',
+    'Einweihung von „{projekt}“: Schlüsselübergabe, Schlüssel passt nicht',
   ]),
 ];

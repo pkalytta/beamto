@@ -13,6 +13,7 @@ import {
   type BuildingLayout,
   type PlacedObject,
 } from './layout';
+import { ProjectSite } from './projectSite';
 import {
   artFrames,
   artHeight,
@@ -111,6 +112,8 @@ export class OfficeScene extends Phaser.Scene {
   private visuals: Visuals = { accident: null, big: false, scandal: 0, flowing: false };
   private floaters: Phaser.GameObjects.Text[] = [];
   private unsubscribe: (() => void) | null = null;
+  /** Projekte: Racks, Keller, Baustellen (GDD 4.3, 4.3a). */
+  private readonly site = new ProjectSite(this);
 
   // Kamera
   private userCamera = false;
@@ -125,6 +128,7 @@ export class OfficeScene extends Phaser.Scene {
   create(): void {
     this.cameras.main.setBackgroundColor('#23262B').setRoundPixels(true);
     createTextures(this);
+    this.site.create();
 
     this.smokeEmitter = this.add.particles(0, 0, 'smoke', {
       emitting: false,
@@ -164,6 +168,7 @@ export class OfficeScene extends Phaser.Scene {
     this.updateFlashes(delta);
     this.syncSelection();
     this.syncLabelScale(false);
+    this.site.update(this.game_.state);
   }
 
   /* ------------------------------------------------------------ Layout */
@@ -175,13 +180,17 @@ export class OfficeScene extends Phaser.Scene {
       rank,
       CHANNEL_IDS.map((id) => owned[id]).join(','),
       units.map((u) => `${u.code}:${u.staffed ? 1 : 0}`).join(','),
+      this.site.key(this.game_.state),
     ].join('|');
     if (!force && key === this.layoutKey) return;
     this.layoutKey = key;
     // Beförderung: Die Kamera zoomt heraus, auch wenn man sie vorher selbst bewegt hat.
     const promoted = this.layoutData !== null && this.layoutData.rank !== rank;
     if (promoted) this.userCamera = false;
-    this.applyLayout(computeLayout(owned, { rank, units }), promoted);
+    this.applyLayout(
+      this.site.attach(computeLayout(owned, { rank, units }), this.game_.state),
+      promoted,
+    );
   }
 
   private applyLayout(layout: BuildingLayout, promoted = false): void {
@@ -191,6 +200,7 @@ export class OfficeScene extends Phaser.Scene {
       layout.rank,
       ...layout.rooms.map((r) => r.id),
       ...layout.vacant.map((r) => r.id),
+      ...layout.grounds.map((g) => `${g.x}:${g.y}`),
     ].join(',');
     const roomsChanged = roomsKey !== this.roomsKey;
     if (roomsChanged) {

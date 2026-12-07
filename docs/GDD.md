@@ -130,48 +130,55 @@ wachsenden Budget mithalten, ohne dass der Skandal explodiert.
 
 ### 2.3 Haushaltsereignisse und Wahljahre
 
-Manche Jahre haben einen **Jahresmodifikator**, der beim Jahreswechsel angekündigt wird (Umlaufschreiben „Haushaltsrundschreiben“):
+Über dem BAMA steht das Ministerium, und das Ministerium führt eine **erfundene Partei**. Zum Jahreswechsel kann ein
+**Haushaltsrundschreiben** kommen. Die Uhr steht, bis es abgezeichnet ist. Alle Werte stehen in
+`src/content/politics.ts`, die Hilfe (Kapitel 2a) liest sie von dort. Der Zufall kommt aus einem eigenen Strom
+(`state.politics.rng`, aus dem Seed), damit Wahlen den übrigen Spielablauf nicht verschieben.
 
 | Ereignis | Wann | Wirkung |
 |---|---|---|
-| **Wahljahr** | alle 4 Jahre | Vor der Wahl: Skandal zählt doppelt („Wahlkampf“), danach Koalitionsvertrag mit einem zufälligen Lieblingskanal (+50 %) |
-| **Vorläufige Haushaltsführung** | nach einer Wahl, zufällig | Bis März sind nur „unabweisbare Ausgaben“ erlaubt: neue Kanäle gesperrt, laufende Kanäle −50 % |
-| **Nachtragshaushalt** | zufällig, ab Rang 2 | Im Sommer gibt es +25 % Budget, das bis Dezember zusätzlich abfließen muss |
-| **Schuldenbremse** | selten | Ansatz −20 %, dafür zählt jede eingesparte Million als Seilschaft (Belohnung fürs Gegenteil) |
-| **Haushaltssperre** | selten, bei hohem Skandal | Für zwei Monate keine Käufe, nur Klicks und bestehende Kanäle |
-| **Jubiläumsjahr** | alle 25 Spieljahre | Festschrift und Festakt als einmalige Riesen-Kanäle |
+| **Wahl** | alle 4 Haushaltsjahre am 31.12., erstmals 2030 | Neue Hausleitung (Partei) für 4 Jahre ab dem 1.1. |
+| **Wahlkampf** | im Wahljahr ab Juli | Skandal steigt doppelt so schnell |
+| **Vorläufige Haushaltsführung** | im Jahr nach einer Wahl, 50 % | Bis Ende Februar keine neuen Kanäle und keine Anträge, laufende Kanäle −50 %. Begonnene Kanäle dürfen ausgebaut werden, Personal ist unabweisbar |
+| **Nachtragshaushalt** | ab Rang 2, 25 % | Ab Juli einmal abrufbar: +25 % Ansatz und Kasse, die bis Silvester zusätzlich abfließen müssen |
+| **Schuldenbremse** | selten: 8 % je Jahr (unter LHD 16 %), ab dem 3. Jahr | Ansatz −20 %. Je 10 % des Ansatzes, die am 31.12. übrig sind, eine Seilschaft, höchstens 2. Der Rest kürzt trotzdem den nächsten Ansatz |
+| **Haushaltssperre** | ab 60 % Skandal, im Mittel alle 300 s, höchstens einmal im Jahr, bis September | 2 Monate keine Käufe und keine Anträge, nur Klicks und laufende Kanäle |
+| **Jubiläumsjahr** | alle 25 Jahre seit der Gründung 1958 (2033, 2058) | Festschrift (15 % des Ansatzes, 20 Vorgänge) und Festakt (30 %, 50 Vorgänge, Skandal +10 %) je einmal beschaffbar |
 
-Alle Ereignisse erscheinen auch im Ticker und in der Personalakte.
+- Nie zweimal Schuldenbremse in Folge und keine Schuldenbremse zusammen mit Nachtragshaushalt oder Jubiläum.
+- Kürzungen des Ansatzes (Schuldenbremse, Liga für Haushaltsdisziplin) gelten zu Jahresbeginn, solange noch nichts
+  abgeflossen ist. Nach einer Beförderung gelten sie auch für den neuen Startansatz.
+- Alle Ereignisse erscheinen im Ticker, in der Anzeige „Hausleitung“ in der rechten Spalte und in der Personalakte
+  (Lebenslauf, Abschnitt „Wahlen und Haushaltsereignisse“).
 
-#### TODO: Hausleitung in Parteien-Hand (Wahl alle 4 Jahre)
+#### Hausleitung in Parteien-Hand
 
-Im Wahljahr wird ausgewürfelt, welche **erfundene Partei** das Haus (das übergeordnete Ministerium) für die nächsten
-vier Haushaltsjahre führt. Jede Partei bringt **Vorteile und Nachteile** mit, die als „Koalitionsvertrag“-Umlauf
-angekündigt werden. Keine echten Parteinamen, Farben-Kombinationen oder Logos; die Parteien stehen für Haltungen,
-nicht für reale Vorbilder.
+Keine echten Parteinamen, Farben-Kombinationen oder Logos. Die Parteien stehen für Haltungen zum Geldausgeben, nicht
+für reale Vorbilder. Jede bringt einen Lieblingskanal, ein Motto und eine erfundene Ministerfigur mit.
 
-Entwurf (Namen und Werte vorläufig):
-
-| Partei (erfunden) | Boost | Nachteil |
+| Partei (erfunden) | Vorteil | Nachteil |
 |---|---|---|
-| **Partei der Sachlichen Mitte (PSM)** | Gutachten und Beratung +50 % | Skandal steigt 20 % schneller („Berateraffäre“) |
-| **Bündnis Zukunft Digital (BZD)** | IT-Kanäle +100 %, Lizenzen ohne Genehmigung | Effizienz-Unfälle doppelt so häufig („Digitalisierung“) |
-| **Liga für Haushaltsdisziplin (LHD)** | Rechnungshof kommt halb so oft | Ansatz −20 %, Wachstum nur ×1,5 (Schuldenbremse) |
-| **Volksfront Heimat & Ofen (VHO)** | Öfen und Papierkörbe +50 %, Klick ×2 | Fortbildungen und Dienstreisen −50 % |
-| **Union der Tagungsfreunde (UdT)** | Fachtagungen +100 %, Dienstreisen +50 % | Vorgänge −25 % (alle sind unterwegs) |
-| **Bewegung Neue Ehrlichkeit (BNE)** | Skandal sinkt doppelt so schnell | Sondermittel gesperrt, Gutachten wirken halb |
+| **Partei der Sachlichen Mitte (PSM)** | Gutachten und Beratung ×1,5 | Skandal-Anstieg +20 % („Berateraffäre“) |
+| **Bündnis Zukunft Digital (BZD)** | IT und Lizenzen ×2, ohne Genehmigung | Effizienz-Unfälle ×2 |
+| **Liga für Haushaltsdisziplin (LHD)** | Rechnungshof-Prüfungen −50 % | Ansatz zu Jahresbeginn −20 % (Globale Minderausgabe) |
+| **Liste Warme Stube (LWS)** | Öfen und Papierkörbe ×1,5, Euro je Schein ×2 | Fortbildung und Dienstreise ×0,5 |
+| **Union der Tagungsfreunde (UdT)** | Fachtagung und Messestand ×2, Reisen ×1,5 | Vorgänge −25 % (alle sind unterwegs) |
+| **Bewegung Neue Ehrlichkeit (BNE)** | Skandal klingt doppelt so schnell ab | Sondermittel gesperrt, Gutachten „Wirtschaftlichkeit bestätigt“ wirkt halb |
 
-- **Würfeln:** gewichteter Zufall mit dem Spiel-Seed, damit die Ergebnisse reproduzierbar bleiben. Ein neutrales
-  Ergebnis „Große Koalition“ (alle Effekte halbiert) ist möglich.
-- **Beeinflussen (später):** Mit Seilschaften oder Lobbykontakten lassen sich die Gewichte vor der Wahl verschieben.
-  „Parteibuch“ als Upgrade: +1 Wurf, der bessere zählt.
+- **Würfeln:** Jede Partei hat ein Grundgewicht (15 bis 17), die regierende +4 Amtsbonus. Der Skandal-Höchststand im
+  Wahljahr stärkt die Sparsamen (je 100 % Skandal BNE +8, LHD +4). Jedes Gewicht wird mit einem Zufall zwischen 0,2
+  und 1,8 multipliziert, dazu 2 bis 6 % „Sonstige“.
+- **Große Koalition:** Liegt die stärkste Partei unter 22 %, regiert sie mit der zweitstärksten. Alle Faktoren gelten
+  zur Hälfte (×2 wird ×1,5, −20 % wird −10 %), Schalter wie „Sondermittel gesperrt“ oder „ohne Genehmigung“ entfallen.
+- **Vor der ersten Wahl** führt eine kommissarische Hausleitung ohne Wirkungen. Alte Spielstände laden so.
+- **Parteibuch (Netzwerk):** Es wird zweimal ausgezählt. „Besser“ ist die Auszählung, unter der die eigene Behörde die
+  höhere Grundrate (€/s mit allen Faktoren, ohne Dezember, Skandal und Unfall) hätte. Bei Gleichstand gilt die erste.
 - **Darstellung:**
-  - Ein Wahlabend-Modal mit Hochrechnungsbalken als AmtOS-Grafik.
-  - Danach ein Porträt der neuen Hausleitung (erfundene Ministerfigur) im Ensemble.
-  - Ein Ticker-Schwerpunkt passend zur Partei.
-- **Zusammenspiel:** Die bisherige Wahljahr-Zeile oben (Skandal ×2 vor der Wahl, Lieblingskanal danach) wird
-  durch dieses System ersetzt. Der „Lieblingskanal“ ergibt sich dann aus der Partei.
-- Geplant für **M9 Erweiterungen**.
+  - Wahlabend als AmtOS-Fenster „Wahlstudio 95“: Prognose, Hochrechnung und Endergebnis als Balken.
+  - Danach der Koalitionsvertrag als Umlauf mit Pixel-Porträt der Ministerfigur und allen Wirkungen.
+  - Ticker: Wahlkampfauftakt, Wahlergebnis und ein Schwerpunkt der neuen Hausleitung zu Jahresbeginn.
+  - Umlaufzettel beim ersten Wahlkampf.
+- **Später:** Gewichte vor der Wahl mit Seilschaften oder Lobbykontakten verschieben.
 
 ### 2.4 Jahresabschluss (Haushaltsabschlussbericht)
 
@@ -267,7 +274,7 @@ Großprojekte sind **Mehrjahres-Kanäle**: Man beauftragt sie einmal, danach sch
 Geld. Sie haben Bauabschnitte, und jeder Abschnitt erhöht die Rate. Der Witz: **Fertig werden darf ein Großprojekt nie.**
 Wird es fertig, fällt die Rate weg und es gibt nur eine Einweihungsfeier (einmaliger Abfluss plus Ehrennadel).
 
-- Beispiele (alle erfunden): „Hauptstadtflughafen Berlin-Brandenbau“, „Bundesportal 2.0“, „Tiefbahnhof Stuttgart 31“,
+- Beispiele (alle erfunden): „Hauptstadtflughafen Berlin-Brandenbau“, „Bundesportal 2.0“, „Tiefbahnhof Neustadt 21+“,
   „Elbphilharmonie-Nachbau in Bonn“, „E-Akte (Pilotphase, 12. Verlängerung)“.
 - **Mechaniken:**
   - Ein Fortschrittsbalken wächst automatisch.
@@ -276,7 +283,17 @@ Wird es fertig, fällt die Rate weg und es gibt nur eine Einweihungsfeier (einma
   - Nach einer Beförderung laufen Großprojekte weiter (als Erblast für die Nachfolge, satirisch passend).
 - Großprojekte sind ab Rang 2 verfügbar und erscheinen als eigene Baustellen in der Iso-Szene.
 
-### 4.3a IT-Projekte (geplant für M9, Stand 07.12.2026)
+**Umsetzung in M9 (Stand 07.12.2026, Werte in `src/content/projects.ts`):** Bau-Großprojekte teilen sich das
+Projekt-Gerüst mit den IT-Projekten (`state.projects`, `src/core/projects.ts`). Rang 2: „Fahrradunterstand mit
+Gründach“, „Tiefbahnhof Neustadt 21+ (Bauabschnitt Fahrkartenautomat)“ und „Hauptstadtflughafen Berlin-Brandenbau
+(Terminal-WC Ost)“, ab Rang 3 als Ausblick im Katalog. Der Balken wächst in 480 bis 960 s auf 100 %. Jeder der 4
+Bauabschnitte erhöht die Rate um 25 %. Planänderung, Nachtragsangebot (kostet zusätzlich 10 % der Baukosten) und
+Brandschutzgutachten (zurück auf 0 %) setzen ihn zurück und erhöhen Rate und Skandal dauerhaft. Bei 100 % gibt es die
+Einweihungsfeier (30 % der Baukosten) und die Ehrennadel „Ehrennadel am roten Band“, die Rate endet. Der Knoten
+„Schwager im Bauamt“ verbilligt auch die Beauftragung, die Zuständigkeit Bau erhöht die Rate. In der Szene: Baustelle
+mit Bauzaun, Kran und Rohbau, der mit jedem Bauabschnitt um ein Geschoss wächst.
+
+### 4.3a IT-Projekte (umgesetzt in M9, Stand 07.12.2026)
 
 IT-Projekte sind eine **eigene Projektart** neben den Bau-Großprojekten. Beide nutzen dasselbe Projekt-Gerüst
 (Beauftragen, Phasen, Rate, Verzögern), IT-Projekte haben aber ein eigenes Phasenmodell und eigene Mechaniken.
@@ -305,20 +322,31 @@ alle Projekte, Firmen und Produkte erfunden.
 - **IT-Vorfälle** (Zufallsereignisse, wie Effizienz-Unfälle): Ein Projekt oder Altsystem steht, es wird
   ungewollt gespart, bis man es behebt (Vorgänge oder Geld). Beispiele: „Zertifikat abgelaufen (seit 2019)“,
   „Server im Keller überflutet“, „Verschlüsselungstrojaner über Faxanhang“, „Admin im Urlaub, Passwort auf dem
-  Post-it unleserlich“, „Pflicht-Update für den Internet Explorer“, „Ticket #4711 (offen seit 2016) eskaliert“.
+  Post-it unleserlich“, „Pflicht-Update für den Amtsbrowser“, „Ticket #4711 (offen seit 2016) eskaliert“.
 
 **Projekte nach Rang (Entwurf, alle erfunden):**
 
 | Rang | Projekte |
 |---|---|
-| 1 | „Passwortrichtlinie 2.0“ (32 Zeichen, monatlich, auf Post-it), Excel-Makro „Haushalt_final_FINAL2.xlsm“, Druckertreiber-Rollout |
-| 2 | Open-Data-Portal (3 Datensätze, davon 2 Kantinenpläne), Videokonferenz-Lösung Nr. 7, Intranet-Relaunch auf SharePoint |
+| 1 | „Passwortrichtlinie 2.0“ (32 Zeichen, monatlich, auf Post-it), Tabellen-Makro „Haushalt_final_FINAL2.xlsm“, Druckertreiber-Rollout |
+| 2 | Open-Data-Portal (3 Datensätze, davon 2 Kantinenpläne), Videokonferenz-Lösung Nr. 7, Intranet-Relaunch auf „TeilPunkt“ |
 | 3+ | Fachverfahren „AKTE-X“ (seit 2009 kurz vor Go-Live), E-Akte Bund, BürgerPortal Plus+ (Beta, erzeugt PDF zum Ausdrucken), KI-Assistent „Amtine“ („Dafür bin ich nicht zuständig“), Cloud-Migration (danach zurück aufs Fax), Rechenzentrums-Konsolidierung (aus 3 mach 5), Digitalisierungsoffensive (Tablets ohne WLAN) |
 
 **Zusammenspiel:** Zuständigkeit „IT & Digitalisierung“ im Organigramm stärkt IT-Projekte und Altsysteme;
 die erfundene Partei mit Digital-Schwerpunkt (2.3), die Lobby-Initiative zur „Digitalen Souveränität“ (6.4) und
 die Beratungsfirmen (TODO) greifen hier ein. In der Iso-Szene: Serverschrank mit blinkenden LEDs, Schild „PILOT“,
 Kabelsalat; Altsysteme stapeln sich im Keller.
+
+**Umsetzung in M9:** Phasen 45 / 60 / 45 / 120 / 90 s (mal Projekt-Tempo und ab der Entwicklung mal Anbieter) mit
+30 / 50 / 40 / 100 / 120 % der Projektrate. Wer in der Ausschreibung nicht wählt, bekommt 60 s nach Fristende den
+Zuschlag nach Aktenlage (Behördly). Change Request: 15 Vorgänge (×1,3 je weiterem), +20 % Rate, +3 % Skandal.
+Go-Live-Feier: 25 % der Beauftragung. Altsystem: 15 % der Projektrate als Wartung (mal Anbieter: Lizenzhaus ×3,
+Großrechner ×0,5; verwaist ×1,5). Behördly geht im Mittel alle 360 s Entwicklung oder Pilot pleite. IT-Vorfälle: im
+Mittel alle 300 s je laufendem Projekt (Altsystem ×0,5, gedeckelt), das System steht und spart 50 % seiner Rate;
+beheben mit 20 Vorgängen oder 90 s Rate in €, nach 180 s schließt sich das Ticket von selbst. Projekte laufen über
+Jahre und Beförderungen weiter. UI: AmtOS-Programm „PROJEKT-PORTAL“ (Karte im Haushaltsüberblick, mobil im Reiter
+„Haushalt“) mit V-Modell-Zeitstrahl, Go-Live-Countdown, Anbieter-Karten und „Keller-Inventar“. Balancing:
+BALANCING.md, Abschnitt 11.
 
 ### 4.4 Upgrades
 
@@ -475,6 +503,11 @@ Erfundene Interessenverbände machen **Angebote**, die beim Geldausgeben helfen,
 - **Bei 100 %: „Lobbyaffäre“.** Skandal +50 %, alle Lobby-Boni entfallen, und ein Kanal wird für ein Jahr gesperrt.
 - Später (Endgame) sind die Drehtür-Angebote eine Brücke zum Postgame „Ruhestand“.
 - Alle Verbände und Firmen sind erfunden; Namen echter Verbände werden nicht verwendet.
+
+**Umgesetzt (M9):** 10 Angebote (Rang 1 und 2) und Konstanten in `src/content/lobby.ts`, Ablauf in `src/core/lobby.ts`,
+Zustand `state.lobby`. Angebote erst ab Jahr 2, mit Pause danach und Verfall nach 40 s. Absage kostet 2 Vorgänge.
+Gegenmaßnahmen werden je Jahr teurer. Gesperrt wird der größte begünstigte Kanal. Die Tagungshotellerie verdoppelt den
+Abfluss der Fachtagung, statt den Preis zu erhöhen. Balancing siehe `docs/BALANCING.md` Abschnitt 11.
 
 ## 7. Prestige: Beförderung („Wegloben“)
 
@@ -728,6 +761,9 @@ Die Schwellen sind auf das jetzige Balancing (Rang 1, Startansatz 40.000 €, si
 | Verdienstkreuz am Bande | Lückenloser Mittelabfluss | 5 Jahre in Folge 100 % |
 | Verdienstkreuz am Bande | Dienstjubiläum | 10 Haushaltsjahre abgeschlossen |
 | Verdienstkreuz am Bande | Stammgast im Ausschuss | 3 U-Ausschüsse überstanden |
+| Ehrennadel | Ehrennadel am roten Band | ein Bau-Großprojekt eingeweiht (M9) |
+| Verdienstmedaille | Ewiger Pilot | 12 Change Requests für ein einziges IT-Projekt (M9) |
+| Verdienstmedaille | Keller voller Altlasten | 10 Altsysteme im Keller (M9) |
 
 - Jeder Orden hat einen Zähler (Fortschritt wird in der Personalakte angezeigt); ab der Schwelle wird verliehen,
   verliehen bleibt verliehen. `GameState.orders` hält Id → Jahr der Verleihung.
