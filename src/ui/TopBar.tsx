@@ -27,14 +27,22 @@ export function TopBar({
   const def = rankDef(s.rank);
 
   return (
-    <header class="bevel flex flex-wrap items-center gap-2 px-3 py-2">
+    <header class="bevel flex flex-wrap items-center gap-2 px-3 py-2 max-[1439px]:gap-1.5 max-[1439px]:px-2">
       <div class="flex items-center gap-2">
         <div class="border-2 border-pc-dark bg-pc-title p-1">
           <CoatOfArms class="h-8 w-8" />
         </div>
         <div>
           <div class="flex items-center gap-2">
-            <span class="font-display text-base">Bundesamt für Mittelabfluss</span>
+            <span class="font-display text-base max-[1439px]:hidden">
+              Bundesamt für Mittelabfluss
+            </span>
+            <span
+              class="font-display text-base min-[1440px]:hidden"
+              title="Bundesamt für Mittelabfluss"
+            >
+              BAMA
+            </span>
             <span
               class="border border-pc-dark bg-pc-title px-1 font-pc text-xl leading-5 text-white"
               title={`${def.title}, Besoldungsgruppe ${def.grade}`}
@@ -46,7 +54,7 @@ export function TopBar({
           <div class="flex items-center gap-2 font-pc text-base leading-5">
             <span title={`${def.title} · ${def.area} · Dienstsitz Bonn`}>
               {def.title}
-              <span class="hidden 2xl:inline"> · {def.areaShort}</span>
+              <span class="hidden min-[1900px]:inline"> · {def.areaShort}</span>
             </span>
             <AppraisalChip game={game} />
           </div>
@@ -72,7 +80,7 @@ export function TopBar({
         </div>
       </div>
 
-      <div class="border-2 border-pc-dark bg-term-bg px-3 py-1">
+      <div class="border-2 border-pc-dark bg-term-bg px-3 py-1 max-[1439px]:px-2">
         <div class="font-pc text-base text-term-green">HAUSHALTSMITTEL</div>
         <div class="font-pc text-[32px] leading-7 text-money tabular-nums">
           {formatMoney(s.cash)}
@@ -80,13 +88,13 @@ export function TopBar({
       </div>
 
       <div
-        class={`bevel-inset min-w-56 bg-pc-face px-3 py-1 ${
+        class={`bevel-inset min-w-56 bg-pc-face px-3 py-1 max-[1439px]:min-w-48 max-[1439px]:px-2 ${
           explainQuota ? 'animate-pulse outline-4 outline-offset-2 outline-ember' : ''
         }`}
       >
         <div class="flex justify-between gap-2 font-pc text-lg leading-6">
-          <span class="hidden 2xl:inline">Mittelabfluss:</span>
-          <span class="2xl:hidden">Abfluss:</span>
+          <span class="hidden min-[1900px]:inline">Mittelabfluss:</span>
+          <span class="min-[1900px]:hidden">Abfluss:</span>
           <span class="tabular-nums">
             {formatMoney(s.spentThisYear)} ({formatPercent(q)})
           </span>
@@ -97,14 +105,14 @@ export function TopBar({
       {/* Unter 2xl nur Symbole statt Beschriftung, damit die Kopfzeile bei 1440 px nicht umbricht. */}
       <div class="flex flex-col gap-1 font-pc text-xl leading-5">
         <span class="paper px-2 py-0.5 tabular-nums" title="Vorgänge">
-          📁 <span class="hidden 2xl:inline">Vorgänge: </span>
+          📁 <span class="hidden min-[1900px]:inline">Vorgänge: </span>
           {formatNumber(s.files)}
         </span>
         <span
           class="border-2 border-pc-dark bg-night px-2 py-0.5 text-ember tabular-nums"
           title="Verbrennung"
         >
-          🔥 <span class="hidden 2xl:inline">Verbrennung: </span>
+          🔥 <span class="hidden min-[1900px]:inline">Verbrennung: </span>
           {formatRate(burnRate(s))}
         </span>
       </div>
@@ -118,7 +126,7 @@ export function TopBar({
           aria-label="Organigramm öffnen"
         >
           <OrgChartIcon class="h-6 w-6" />
-          <span class="hidden pl-1 font-display text-base 2xl:inline">Organigramm</span>
+          <span class="hidden pl-1 font-display text-base min-[1900px]:inline">Organigramm</span>
         </button>
       )}
 
@@ -145,7 +153,7 @@ export function TopBar({
             </span>
           )}
         </span>
-        <span class="hidden pl-1 font-display text-base 2xl:inline">Personalakte</span>
+        <span class="hidden pl-1 font-display text-base min-[1900px]:inline">Personalakte</span>
       </button>
 
       <button
