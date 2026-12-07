@@ -621,3 +621,66 @@ Altsysteme an der Rate am Jahresende. Median über 5 Seeds:
   Sim-Ergebnisse identisch zum Stand vor M9.
 - **Altsysteme:** Als Sockel bleiben sie bescheiden (2 bis 6 % der Rate bei idle und greedy). Das Projekt läuft mit
   der vollen Rate, das Altsystem mit 15 % davon (Lizenzhaus 45 %, Großrechner 7,5 %).
+
+## 14. Beratung (07.12.2026)
+
+Beraterverträge (GDD 14, „Beratungsfirmen und Berater:innen“) sind ein dritter Abfluss neben Kanälen und Projekten.
+Zahlen in `src/content/consulting.ts` (`CONSULTING`, `CONSULTING_FIRMS`), Bot in `scripts/sim/consultingBot.ts`
+(`BOT_CONSULTING`, eine Zeile in `botTick`). Neue Spalte „Berater“ = Anteil von Honoraren, Tagessätzen und
+Schlussrechnungen am Jahresabfluss (Median) / Berateraffären (Summe über Seeds). Neue Option `--start-rank N`
+startet direkt im Rang N mit dessen Startansatz (ohne Kanäle, nur zum Testen der Rang-3-Inhalte).
+
+| Haus | ab Rang | Honorar | Tagessatz | Laufzeit | je Verlängerung | Diensthandy (Auftrag / je s / Verlängerung) | klebt |
+|---|---|---|---|---|---|---|---|
+| Dr. Folie & Partner | 2 | 150.000 € | 250 €/s | 120 s | +30 % | 4 % / 0,02 % / 3 % | 10 % |
+| McKonsult & Partner | 3 | 2,5 Mio. € | 4.000 €/s | 180 s | +40 % | 10 % / 0,06 % / 5 % | 30 % |
+| Synergon Strategy Group | 3 | 1,5 Mio. € | 2.200 €/s | 150 s | +25 % | 6 % / 0,04 % / 4 % | 15 % |
+| Kosten-Kreativ KG | 3 | 600.000 € | 1.500 €/s | 120 s | +50 % | 8 % / 0,07 % / 6 % | 25 % |
+| Prüf & Plausibel | 3 | 2 Mio. € | 2.000 €/s | 150 s | +20 % | 2 % / 0,01 % / 2 % | 5 % |
+
+Der Speicher klingt um 0,08 %/s ab (rund 58 % je Jahr). Ein einzelner frischer Vertrag schickt also weniger SMS, als
+abklingen; gefährlich werden Verlängerungen (+35 % SMS je Generation), mehrere Häuser gleichzeitig und freihändige
+Vergabe (+8 % sofort, ×1,5 SMS). Die Affäre setzt den Skandal auf 100 % (U-Ausschuss), beendet alle Verträge, sperrt
+die Vergabe 240 s und lässt das neue Handy bei 20 % beginnen.
+
+Bot-Regeln: **idle** beauftragt das billigste Haus per Ausschreibung (Honorar höchstens ein Fünftel der freien Kasse),
+kündigt nie und kennt keine Gegenmaßnahmen. **greedy** beauftragt das Haus mit dem besten Tagessatz je Honorar, solange
+der Speicher danach unter 65 % bleibt, und kündigt ab 80 % den Vertrag mit den meisten SMS. **active** dasselbe mit
+45 % / 55 % und setzt ab 70 % den nachträglichen Vergabevermerk, sonst den Handy-Reset ein.
+
+`npm run sim -- --seeds 5 --years 14 --summary` (Median), ohne Beratung (`--set CONSULTING.minRank=9`) → mit:
+
+| Strategie | Rang 1 | Rang 2, Jahr 2–4 (Ansatz) | Rang 2, letztes Jahr | Berater-Anteil | Affären |
+|---|---|---|---|---|---|
+| idle | identisch | identisch | identisch | 0 % (Folie erst nach 2040) | 0 |
+| greedy | identisch | 1,35 / 4,16 / 8,56 → 1,35 / 5,67 / 10,23 Mio. € | 19,45 → 20,77 Mio. € | 11 bis 12 %, später 3 % | 2 |
+| active | identisch | 1,99 / 4,83 / 10,62 → 1,99 / 5,84 / 12,86 Mio. € | 85,48 → 97,45 Mio. € | 5 bis 9 %, später 1 bis 3 % | 0 |
+
+`npm run sim -- --seeds 5 --years 6 --summary --start-rank 3`, ohne → mit Beratung:
+
+| Strategie | Ansatz Jahr 2–6 | Berater-Anteil | Affären |
+|---|---|---|---|
+| idle | unverändert (bis 1,23 → 1,38 Mio. €) | 0 % | 0 |
+| greedy | 2,25 / 5,26 / 8,94 / 15,24 / 17,70 → 2,37 / 4,27 / 7,69 / 13,85 / 23,54 Mio. € | 26 bis 57 % | 18 |
+| active | 3,02 / 9,33 / 14,64 / 28,83 / 66,46 → 3,02 / 9,74 / 26,79 / 26,90 / 59,18 Mio. € | 7 bis 20 % | 0 |
+
+- **Rang 1 und Zufallsfolge unverändert:** Die Beratung würfelt nur im eigenen Strom `state.consulting.rng`, und vor
+  Rang 2 passiert nichts. Alle Rang-1-Zeilen sind Ziffer für Ziffer gleich.
+- **Starterangebot in Rang 2:** Dr. Folie macht 5 bis 12 % des Abflusses aus und hebt den Ansatz in den ersten
+  Rang-2-Jahren um 20 bis 35 %, weil der Tagessatz in die Bedarfsanmeldung zählt und mit jeder Verlängerung steigt.
+  Später fällt das feste Honorar gegen die wachsenden Kanäle kaum noch ins Gewicht. Der Foliensatz-Bonus selbst ist
+  fast wirkungslos (Testlauf mit Faktor 1,0: dieselben Ansätze ±2 %).
+- **Rang 3 ist riskant:** Der vorsichtige active bleibt ohne Affäre und liegt mal vorn, mal hinten (Skandal durch
+  Handy-Reset, weniger Kasse für Kanäle). greedy gibt in einem Rang-3-Start ohne Kanäle die Hälfte des Abflusses für
+  Berater aus und kassiert 18 Affären in 30 Jahren; sein Ansatz liegt in drei von fünf Jahren unter dem ohne
+  Beratung. Stark, aber nicht dominant.
+- **Erste Fassung war zu vorsichtig:** Mit 0,03 %/s Abklingen und höheren SMS-Raten nutzten die Bots die Beratung
+  kaum (ein bis zwei Verträge je Jahr, Anteil 1 bis 2 %). Mit 0,08 %/s lohnt sich sauberes Kündigen, und die Risiken
+  liegen in Verlängerungen und Gleichzeitigkeit statt im ersten Vertrag.
+- **Testlauf mit spielbarem Rang 3** (Skript außerhalb des Repos, Rang 3 per `playable = true`): Im ersten
+  Rang-3-Jahr machen Berater 20 bis 43 % des Abflusses aus, nach drei bis vier Jahren 3 bis 16 %. Die Beförderung in
+  Rang 3 kommt mit Beratung bei active in vier von fünf Seeds ein Jahr früher, bei greedy in zwei Seeds früher, in
+  einem später.
+- **Offen:** Sobald Rang 3 spielbar ist (Parallelarbeit), Zahlen der Rang-3-Häuser mit echten Rang-3-Kanälen
+  nachziehen. idle beauftragt wegen der Kassenregel erst spät; ein echter Idle-Spieler, der nie kündigt, landet nach
+  etwa fünf bis zehn Verlängerungen von Dr. Folie in der Affäre.

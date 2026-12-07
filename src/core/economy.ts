@@ -14,6 +14,11 @@ import { heritageMultiplier, orgBaseRate, orgFilesRate, responsibilityFactor } f
 import { projectsBaseRate, projectsSavingsBaseRate, projectsVisibleBaseRate } from './projectRates';
 import type { GameState } from './state';
 import { lobbyFilesFactor, lobbyPriceFactor, lobbyRateFactor } from './lobbyState';
+import {
+  consultingBaseRate,
+  consultingBoostFactor,
+  consultingVisibleBaseRate,
+} from './consultingState';
 import { politicsChannelFactor, politicsClickFactor, politicsFilesFactor } from './politicsEffects';
 import {
   awardFilesFactor,
@@ -82,7 +87,7 @@ export function globalMultiplier(state: GameState): number {
   const level = scandalLevel(state);
   m *= level === 3 ? SCANDAL.inquiryMultiplier : SCANDAL.levelMultipliers[level];
   if (isRushActive(state)) m *= GRANT.rushMultiplier;
-  return m;
+  return m * consultingBoostFactor(state);
 }
 
 /** Rate eines Kanals ohne Rücksicht auf Unfälle (Grundlage für Verbrennung und Einsparung). */
@@ -117,7 +122,8 @@ export function channelRate(state: GameState, id: ChannelId): number {
 export function burnRate(state: GameState): number {
   return CHANNEL_IDS.reduce(
     (sum, id) => sum + channelRate(state, id),
-    orgRate(state) + projectsBaseRate(state) * globalMultiplier(state),
+    orgRate(state) +
+      (projectsBaseRate(state) + consultingBaseRate(state)) * globalMultiplier(state),
   );
 }
 
@@ -141,6 +147,7 @@ export function capacityRate(state: GameState): number {
     rushUntil: 0,
     accident: null,
     projects: { ...state.projects, incident: null },
+    consulting: { ...state.consulting, boost: null },
   });
 }
 
@@ -151,7 +158,7 @@ export function visibleRate(state: GameState): number {
       sum + channelRate(state, id) * SCANDAL.visibilityWeight[CHANNEL_BY_ID[id].visibility],
     // Verwaltung im Organigramm fällt kaum auf.
     orgRate(state) * SCANDAL.visibilityWeight[1] +
-      projectsVisibleBaseRate(state) * globalMultiplier(state),
+      (projectsVisibleBaseRate(state) + consultingVisibleBaseRate(state)) * globalMultiplier(state),
   );
 }
 

@@ -67,6 +67,9 @@ const PROGRESS: Readonly<Record<OrderId, (s: GameState) => number>> = {
   einweihung: (s) => s.projects.stats.inaugurated,
   ewigerpilot: (s) => s.projects.stats.maxChangeRequests,
   keller: (s) => s.projects.legacy.length,
+  werkseinstellung: (s) => s.consulting.stats.resets,
+  folgeauftrag: (s) => s.consulting.stats.maxGeneration,
+  beraterrepublik: (s) => s.consulting.stats.maxConcurrent,
 };
 
 export interface OrderProgress {

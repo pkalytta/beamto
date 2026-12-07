@@ -52,7 +52,7 @@ export const NETWORK_NODES = [
     cost: 2,
     requires: ['parteibuch'],
     effect: { kind: 'categoryPrice', category: 'beratung', factor: 0.8 },
-    summary: 'Beratungs-Kanäle −20 % Preis',
+    summary: 'Beratung −20 % Preis (Kanäle und Honorare) · Diensthandy füllt sich −20 % langsamer',
     flavor: 'Handicap 36, Kontakte unbezahlbar.',
   },
   {
@@ -79,7 +79,7 @@ export const NETWORK_NODES = [
     cost: 3,
     requires: ['golfclub'],
     effect: { kind: 'categoryRate', category: 'beratung', factor: 1.5 },
-    summary: 'Beratungs-Kanäle +50 % Rate',
+    summary: 'Beratung +50 % Rate (Kanäle und Tagessätze)',
     flavor: 'Nächstes Jahr sitzt man auf der anderen Seite des Tischs.',
   },
   {

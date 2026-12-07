@@ -5,7 +5,9 @@
 import { BALANCE } from '../../src/content/balance';
 import { CHANNEL_IDS, type ChannelId } from '../../src/content/channels';
 import { isDecember } from '../../src/core/calendar';
-import { budgetCalculation, capacityRate, quota } from '../../src/core/economy';
+import { consultingBaseRate } from '../../src/core/consulting';
+import { budgetCalculation, capacityRate, globalMultiplier, quota } from '../../src/core/economy';
+import { rankDef } from '../../src/content/ranks';
 import { appraisal, promote } from '../../src/core/career';
 import { advance, startNextYear } from '../../src/core/simulation';
 import { PARTY_BY_ID, type YearModifierId } from '../../src/content/politics';
@@ -68,6 +70,9 @@ export interface YearRow {
   readonly orgUnits: number;
   /** Lobbyaffären in diesem Jahr (GDD 6.4). */
   readonly lobbyAffairs: number;
+  /** Beratung: Anteil von Honoraren und Tagessätzen am Jahresabfluss und Berateraffären im Jahr. */
+  readonly consultingShare: number;
+  readonly consultingAffairs: number;
   /** Hausleitung und Haushaltsrundschreiben des Jahres (GDD 2.3), z. B. „PSM+UdT NH SB“. */
   readonly politics: string;
 }
@@ -80,6 +85,8 @@ export interface CampaignOptions {
   readonly rules?: WhatIfRules;
   /** Wird nach jedem Simulationsschritt aufgerufen, z. B. für Invarianten in Tests. */
   readonly onTick?: (state: GameState) => void;
+  /** Mit diesem Rang (und dessen Startansatz) beginnen, z. B. um Rang-3-Inhalte zu testen. */
+  readonly startRank?: number;
 }
 
 /** Kasse gilt als leer, wenn weniger als dieser Anteil des Ansatzes übrig ist. */
@@ -113,6 +120,11 @@ function diffActions(now: BotActions, before: BotActions): BotActions {
 export function runCampaign(options: CampaignOptions): YearRow[] {
   const { strategy, seed, years, onTick } = options;
   const state = createInitialState(seed);
+  if (options.startRank && options.startRank > 1) {
+    state.rank = options.startRank;
+    state.budget = rankDef(options.startRank).startBudget;
+    state.cash = state.budget;
+  }
   const rules = options.rules ?? {};
   const bot = createBot(strategy, options.config, rules);
   const dt = BALANCE.tickSeconds;
@@ -123,6 +135,9 @@ export function runCampaign(options: CampaignOptions): YearRow[] {
     const politics = politicsLabel(state);
     const actionsBefore = { ...bot.actions };
     const affairsBefore = state.lobby.affairs;
+    const consultingAffairsBefore = state.consulting.stats.affairs;
+    const consultingFeesBefore = state.consulting.stats.fees;
+    let consultingBurned = 0;
     let fullAt: number | null = null;
     let lockedSeconds = 0;
     let spentBeforeDecember: number | null = null;
@@ -145,6 +160,7 @@ export function runCampaign(options: CampaignOptions): YearRow[] {
         fullAt = state.elapsedInYear;
       }
       if (state.cash <= state.budget * LOCKED_SHARE) lockedSeconds += dt;
+      else consultingBurned += consultingBaseRate(state) * globalMultiplier(state) * dt;
 
       advance(state, dt);
       // Ein neues Objekt bedeutet ein neues Ereignis (auch, wenn der Bot es sofort erledigt).
@@ -201,6 +217,14 @@ export function runCampaign(options: CampaignOptions): YearRow[] {
       promoted: botWantsPromotion(bot, state),
       orgUnits: state.org.units.filter((u) => u.staffed).length,
       lobbyAffairs: state.lobby.affairs - affairsBefore,
+      consultingShare:
+        end.spent > 0
+          ? Math.min(
+              1,
+              (consultingBurned + state.consulting.stats.fees - consultingFeesBefore) / end.spent,
+            )
+          : 0,
+      consultingAffairs: state.consulting.stats.affairs - consultingAffairsBefore,
       politics: politics + (state.politics.freezeYear === end.year ? ' HS' : ''),
     });
     if (botWantsPromotion(bot, state)) {

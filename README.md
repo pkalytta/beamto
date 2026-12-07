@@ -44,12 +44,18 @@ Ränge 3 bis 6 folgen.
   ewigem Pilotbetrieb per Change Request, IT-Vorfällen und Altsystemen, die für immer Wartung kosten. Ab Rang 2
   Bau-Großprojekte mit Planänderung, Nachtrag und Brandschutzgutachten bis zur Einweihungsfeier. Projekte laufen über
   Beförderungen weiter; in der Szene stehen Racks mit „PILOT“-Schild, der Keller und Baustellen mit Kran.
+- **Beratung im „BERATUNGSPORTAL“:** Rahmenvertrag mit erfundenen Beratungshäusern (McKonsult & Partner, Synergon,
+  Dr. Folie & Partner, Kosten-Kreativ, Prüf & Plausibel), ab Rang 2 mit Starterangebot. Verträge verbrennen einen
+  Tagessatz, fallen kaum auf, liefern Foliensätze und Testate und verlängern sich von selbst, wenn man die
+  Kündigungsfrist verpasst. Jeder Vertrag füllt das **Diensthandy**; bei 100 % folgt die **Berateraffäre** mit
+  Untersuchungsausschuss „Diensthandy“. Dagegen helfen Handy-Reset und der nachträgliche Vergabevermerk. In der Szene
+  zieht ein gläserner Projektraum mit Flipchart „SYNERGIEN“ in den Leerstand.
 - **Iso-Szene wächst mit:** In Rang 2 zoomt die Kamera heraus auf den ganzen Flur mit Büros je Sachgebiet; ein Klick
   auf ein Objekt in der Szene markiert den passenden Kanal und spielt seinen Effekt ab.
 - **Lebendiges Amt:** Geldscheine fliegen in Öfen und Papierkörbe, und jedes Objekt verbraucht Geld auf seine Art:
   Stempel und Vorgänge am Schreibtisch, Flugtickets an der Reisestelle, Broschüren direkt ins Altpapier, Dienstwagen
   auf Ehrenrunde. Kleine Figuren tippen, moderieren, filmen und ducken sich, wenn die Presse vor der Tür steht.
-- **Verdienstorden** (24 Erfolge, jeder bringt +1 % Verbrennung) und die **Personalakte** mit Statistik und Beurteilungen.
+- **Verdienstorden** (27 Erfolge, jeder bringt +1 % Verbrennung) und die **Personalakte** mit Statistik und Beurteilungen.
 - **Einarbeitungs-Mappe** als kurzes Tutorial für die ersten Schritte.
 - **Dienstanweisung:** Hilfe mit Kapiteln zu allen Systemen und Glossar der Haushaltsbegriffe (Zahlen direkt aus dem
   Spielkern), Kontext-„?“ an Kennzahlen, „Warum ist mein Ansatz so?“ mit der echten Rechnung am Jahresabschluss und
@@ -99,6 +105,7 @@ npm run sim -- --seeds 7 --summary             # nur die Median-Tabelle über Se
 npm run sim -- --set BALANCE.eurosPerFile=200  # Konstante nur für diesen Lauf ändern
 npm run sim -- --what-if unitRetention=0.8     # Regel, die es im Kern (noch) nicht gibt
 npm run sim -- --preset alt                    # alte Konstanten zum Vergleich
+npm run sim -- --start-rank 3                  # gleich im Rang 3 beginnen (mit dessen Startansatz)
 npm run sim -- --markdown                      # Tabellen für die Doku
 ```
 

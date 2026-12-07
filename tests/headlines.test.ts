@@ -72,6 +72,7 @@ describe('Vorlagen für Eilmeldungen', () => {
         betrag: 1_234_567,
         n: 3,
         projekt: 'Passwortrichtlinie 2.0',
+        firma: 'McKonsult & Partner',
       });
       expect(text, t.id).not.toMatch(/[{}]/);
       expect(text.trim().length, t.id).toBeGreaterThan(10);

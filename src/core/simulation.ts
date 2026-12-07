@@ -24,6 +24,7 @@ import { channelBlocked, updateLobby } from './lobby';
 import { closeYearPolitics, startYearPolitics, tickPolitics } from './politics';
 import { politicsWaivesApproval, purchaseBlocked } from './politicsEffects';
 import { tickProjects } from './projects';
+import { tickConsulting } from './consulting';
 
 /*
  * Alle Funktionen hier und in events.ts/scandal.ts verändern den übergebenen Zustand direkt.
@@ -55,6 +56,7 @@ export function advance(state: GameState, seconds: number, options: AdvanceOptio
   else tickEvents(state, dt);
   updateLobby(state, dt, { offline });
   tickProjects(state, dt, offline);
+  tickConsulting(state, dt, offline);
 
   const before = state.playTime;
   state.elapsedInYear += dt;

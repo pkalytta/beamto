@@ -253,6 +253,8 @@ Broschüre (Auflage 50.000, direkt ins Altpapier), Imagefilm, Messestand, Dienst
 Eigenentwickeltes Fachverfahren (seit 2009 „kurz vor Go-Live“), Beraterverträge mit *McKonsult & Partner*
 (sehr hohe Rate, sehr niedrige Sichtbarkeit), Rahmenvertrag, Förderprogramm mit Antragsportal ohne Anträge,
 Pilotprojekte, die nie in den Regelbetrieb gehen.
+Die Beraterverträge sind als eigene Mechanik umgesetzt (siehe 14, „Beratungsfirmen und Berater:innen“): Ab Rang 2
+gibt es den Rahmenvertrag mit dem Starterangebot von *Dr. Folie & Partner*, ab Rang 3 alle fünf Häuser.
 
 **Rang 4: Vizepräsidium**
 Rechenzentrum, Cloud-Migration (danach zurück aufs Fax), Außenstelle in einer strukturschwachen Region,
@@ -334,7 +336,7 @@ alle Projekte, Firmen und Produkte erfunden.
 
 **Zusammenspiel:** Zuständigkeit „IT & Digitalisierung“ im Organigramm stärkt IT-Projekte und Altsysteme;
 die erfundene Partei mit Digital-Schwerpunkt (2.3), die Lobby-Initiative zur „Digitalen Souveränität“ (6.4) und
-die Beratungsfirmen (TODO) greifen hier ein. In der Iso-Szene: Serverschrank mit blinkenden LEDs, Schild „PILOT“,
+die Beratungsfirmen (siehe 14) greifen hier ein. In der Iso-Szene: Serverschrank mit blinkenden LEDs, Schild „PILOT“,
 Kabelsalat; Altsysteme stapeln sich im Keller.
 
 **Umsetzung in M9:** Phasen 45 / 60 / 45 / 120 / 90 s (mal Projekt-Tempo und ab der Entwicklung mal Anbieter) mit
@@ -559,9 +561,9 @@ Externe:r weiter und verkauft dem BAMA Gutachten (ein neuer Spielmodus, nur als 
 |---|---|
 | **Parteibuch** | +10 % Startbudget je Rang |
 | **Stammtisch** | Skandal fällt 25 % schneller |
-| **Golfclub** | Berater-Kanäle −20 % Preis |
+| **Golfclub** | Berater-Kanäle −20 % Preis; auch Beratungshonorare, und das Diensthandy füllt sich 20 % langsamer |
 | **Schwager im Bauamt** | Bau-Kanäle −20 % Preis |
-| **Drehtür in die Wirtschaft** | Berater-Kanäle +50 % Rate |
+| **Drehtür in die Wirtschaft** | Berater-Kanäle +50 % Rate, auch die Tagessätze der Beraterverträge |
 | **Fraktionsdisziplin** | Rechnungshof kommt 30 % seltener |
 | **Vetternwirtschaft** | Neue Organisationseinheiten starten voll besetzt |
 | **Ausgabereste übertragen** | 25 % des Haushaltsrests verfallen nicht |
@@ -764,6 +766,9 @@ Die Schwellen sind auf das jetzige Balancing (Rang 1, Startansatz 40.000 €, si
 | Ehrennadel | Ehrennadel am roten Band | ein Bau-Großprojekt eingeweiht (M9) |
 | Verdienstmedaille | Ewiger Pilot | 12 Change Requests für ein einziges IT-Projekt (M9) |
 | Verdienstmedaille | Keller voller Altlasten | 10 Altsysteme im Keller (M9) |
+| Ehrennadel | Werkseinstellung | Diensthandy zum ersten Mal zurückgesetzt (M11) |
+| Verdienstmedaille | Folgeauftrag in dritter Generation | ein Beratervertrag dreimal von selbst verlängert (M11) |
+| Verdienstkreuz am Bande | Beraterrepublik | fünf Beratungshäuser gleichzeitig unter Vertrag (M11) |
 
 - Jeder Orden hat einen Zähler (Fortschritt wird in der Personalakte angezeigt); ab der Schwelle wird verliehen,
   verliehen bleibt verliehen. `GameState.orders` hält Id → Jahr der Verleihung.
@@ -784,7 +789,7 @@ Eine **Personalakte** als Aktenmappe mit Reitern:
 
 - **Lebenslauf:** jedes Haushaltsjahr als Zeile (Ansatz, Abfluss, Quote, Rügen, Skandal-Höchststand, Ereignis des Jahres)
 - **Beurteilungen:** alle Beförderungen mit Datum und Beurteilungstext
-- **Vermerke:** Graubuch-Erwähnungen, U-Ausschüsse, Lobbyaffären (rot eingestempelt)
+- **Vermerke:** Graubuch-Erwähnungen, U-Ausschüsse, Lobby- und Berateraffären (rot eingestempelt)
 - **Orden:** die Verdienstorden-Leiste
 - **Rekorde:** höchster Jahresabfluss, schnellste Beförderung, meiste Rügen (dieselben Werte nutzt später das Scoreboard)
 
@@ -994,7 +999,7 @@ Bildschirmfotos: `docs/screenshots/mobile-*.png` (iPhone 13 und Pixel 7).
     Bereich bei jeder Zoomstufe, damit kein leerer dunkler Rand bleibt.
   - Statisch vorgerendert (wie das Gebäude), nur wenige Animationen (vorbeifahrendes Auto, Blätter, Tauben).
   - Jahreszeiten über den Kalender: Laub im Herbst, Schnee und Lichterkette im Dezember.
-- [ ] **Beratungsfirmen und Berater:innen einstellen:** externe Beratung als eigene Spielmechanik, nicht nur als Kanal.
+- [x] **Beratungsfirmen und Berater:innen einstellen:** externe Beratung als eigene Spielmechanik, nicht nur als Kanal.
   Man beauftragt erfundene Beratungshäuser (z. B. *McKonsult & Partner*, siehe 4.2, oder weitere Fantasiefirmen wie
   „Synergon Strategy Group“, „Dr. Folie & Partner“, „Kosten-Kreativ KG“). Wunsch der Spielleitung war eine Anspielung
   wie „McSchwinsey“; umgesetzt wird das bewusst verfremdet, ohne Namen, die an reale Firmen oder Personen erinnern.
@@ -1004,6 +1009,30 @@ Bildschirmfotos: `docs/screenshots/mobile-*.png` (iPhone 13 und Pixel 7).
     (Skandal-Sprung, U-Ausschuss mit gelöschten Handydaten).
   - Wechselwirkung mit Netzwerk-Baum (Golfclub, Drehtür in die Wirtschaft) und Zuständigkeit „Beratung & Gutachten“.
   - Ideal ab Rang 3 (GDD 4.2), passt zu Lobby (6.4) und zum Postgame „Ruhestand“, in dem man selbst Berater:in wird.
+  - **Umgesetzt (M11, Teil 2):** Daten in `src/content/consulting.ts`, Logik in `src/core/consulting.ts`
+    (Zustand und Sanitizer in `src/core/consultingState.ts`, alles in `state.consulting` mit eigenem Zufallsstrom),
+    Fenster „BERATUNGSPORTAL – Rahmenvertrag Beratungsleistungen“ in `src/ui/ConsultingPortal.tsx`, Projektraum in
+    der Szene in `src/scene/consultingSite.ts`, Dienstanweisung Abschnitt 18a, Bot in `scripts/sim/consultingBot.ts`.
+  - Fünf erfundene Häuser: *Dr. Folie & Partner* (Starterangebot ab Rang 2, Foliensatz: alle Raten kurz +10 %),
+    *McKonsult & Partner* (teuer, Foliensatz +15 %, verlängert sich am liebsten), *Synergon Strategy Group*
+    (Prozesslandkarte bringt Vorgänge), *Kosten-Kreativ KG* (Schlussrechnung als zusätzlicher Abfluss, viele SMS)
+    und *Prüf & Plausibel Wirtschaftsprüfung* (Testat senkt Skandal und Diensthandy, kaum Risiko). Je Haus läuft
+    höchstens ein Vertrag.
+  - Beauftragen kostet Honorar (Abfluss) und Vorgänge; **freihändige Vergabe** braucht nur ein Viertel der Vorgänge,
+    springt aber stärker aufs Diensthandy und schickt anderthalbmal so viele SMS. Danach verbrennt der Vertrag seinen
+    Tagessatz (zählt in die Grundrate und die Bedarfsanmeldung, im Skandal aber nur mit 5 % Gewicht).
+  - **Folgeauftrag-Automatik:** Am Laufzeitende kommt das Ergebnis, danach verlängert sich der Vertrag von selbst
+    (Tagessatz und SMS steigen je Generation). Kündigen geht bis 30 s vor Laufzeitende; manche Häuser verlängern
+    trotzdem („Anschlussauftrag bereits mündlich zugesagt“).
+  - **Diensthandy-Speicher:** springt bei Beauftragung und Verlängerung, wächst mit jedem laufenden Vertrag und
+    klingt langsam ab. Bei 100 % die **Berateraffäre**: Skandal +100 % und damit der U-Ausschuss „Diensthandy“
+    (die Erinnerungslücke heißt dort „Handydaten leider gelöscht“), alle Verträge enden, Vergabestopp, Vermerk in
+    der Personalakte. Gegenmaßnahmen: „Diensthandy zurücksetzen“ (Vorgänge, kleiner Skandal-Sprung) und
+    „Vergabevermerk nachträglich“ (Vorgänge je laufendem Vertrag), beide im selben Jahr jedes Mal teurer.
+  - Wechselwirkungen: Golfclub (Honorare −20 %, Diensthandy füllt sich langsamer), Drehtür (Tagessätze +50 %),
+    Zuständigkeit „Beratung & Gutachten“ im Organigramm (Tagessätze +25 % wie bei den Kanälen). Offen: Lobby-Angebot
+    eines Beraterverbands, Postgame „Ruhestand“.
+  - Zahlen und Bot-Ergebnisse: [BALANCING.md](BALANCING.md), Abschnitt „Beratung“.
 - [x] **Hilfe und Erklärungstexte:** Neben der Einarbeitungs-Mappe (5.1) braucht es eine Nachschlage-Hilfe für alles,
   was später dazukommt (Beförderung, Seilschaften, Organigramm, Zuständigkeiten, Bedarfsanmeldung).
   - **„Dienstanweisung“** als Hilfe-Fenster im AmtOS-Stil, aufrufbar per „?“ in der Kopfzeile: Kapitel je Spielsystem,

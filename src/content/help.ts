@@ -21,6 +21,7 @@ import {
 } from './balance';
 import { CHANNELS, type ChannelDef, type Visibility } from './channels';
 import { LOBBY_HELP_CHAPTER, LOBBY_HINT } from './lobbyHelp';
+import { CONSULTING_HELP_CHAPTER, CONSULTING_HINT } from './consultingHelp';
 import { NETWORK_NODES } from './network';
 import { BAU_PROJECT_CHAPTER, IT_PROJECT_CHAPTER, PROJECT_HINT_TEXT } from './projectHelp';
 import { ORG, ORG_UNIT_TYPES, OWN_UNIT, RESPONSIBILITIES } from './org';
@@ -70,7 +71,8 @@ export type HelpChapterId =
   | 'itprojekte'
   | 'bauprojekte'
   | 'glossar'
-  | 'lobby';
+  | 'lobby'
+  | 'beratung';
 
 /** Kennzahl mit Wert, dargestellt als Formularzeile mit Punktlinie. */
 export interface HelpFact {
@@ -710,6 +712,7 @@ export const HELP_CHAPTERS: readonly HelpChapter[] = [
   },
   IT_PROJECT_CHAPTER,
   BAU_PROJECT_CHAPTER,
+  CONSULTING_HELP_CHAPTER,
   {
     id: 'glossar',
     number: '19',
@@ -853,7 +856,8 @@ export type HintId =
   | 'ausschuss'
   | 'lobby'
   | 'wahl'
-  | 'projekte';
+  | 'projekte'
+  | 'beratung';
 
 export interface HintDef {
   readonly id: HintId;
@@ -904,6 +908,7 @@ export const HINTS: Readonly<Record<HintId, HintDef>> = {
     text: PROJECT_HINT_TEXT,
     chapter: 'itprojekte',
   },
+  beratung: CONSULTING_HINT,
 };
 
 export const HINT_IDS: readonly HintId[] = Object.keys(HINTS) as HintId[];

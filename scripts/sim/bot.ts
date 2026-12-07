@@ -68,6 +68,7 @@ import {
   trainingCost,
 } from '../../src/core/lobby';
 import { botProjects } from './projectBot';
+import { botConsulting } from './consultingBot';
 
 export type StrategyName = 'idle' | 'greedy' | 'active';
 
@@ -229,6 +230,7 @@ export function botTick(bot: Bot, state: GameState, dt: number): void {
     if (config.approve) approveNext(bot, state);
     if (config.upgrades) buyUpgrades(bot, state);
     botProjects(bot, state);
+    botConsulting(bot, state);
     buyAll(bot, state);
   }
 }

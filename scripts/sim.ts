@@ -10,6 +10,7 @@
  *                    fixRounding · filesPerPurchase=N · maxUnits=N
  *                    filesCarryCap=N · unitRetention=ANTEIL
  *   --preset NAME    Vorschlagspaket aus scripts/sim/presets.ts (alt, ohne-politik)
+ *   --start-rank N   im Rang N mit dessen Startansatz beginnen (z. B. 3 für den vollen Beratungskatalog)
  *   --summary        nur die Zusammenfassung (Median über alle Seeds)
  *   --markdown       Tabellen als Markdown (für docs/BALANCING.md)
  */
@@ -30,6 +31,7 @@ interface Options {
   presets: string[];
   summaryOnly: boolean;
   markdown: boolean;
+  startRank: number;
 }
 
 function parseArgs(argv: readonly string[]): Options {
@@ -42,6 +44,7 @@ function parseArgs(argv: readonly string[]): Options {
     presets: [],
     summaryOnly: false,
     markdown: false,
+    startRank: 1,
   };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -86,6 +89,9 @@ function parseArgs(argv: readonly string[]): Options {
         opts.presets.push(name);
         break;
       }
+      case '--start-rank':
+        opts.startRank = Number(next());
+        break;
       case '--summary':
         opts.summaryOnly = true;
         break;
@@ -197,6 +203,7 @@ const YEAR_HEADER = [
   'Politik',
   'Kanäle',
   'Lobby',
+  'Berater',
 ];
 
 function yearCells(r: YearRow): string[] {
@@ -225,6 +232,7 @@ function yearCells(r: YearRow): string[] {
     r.politics,
     ownedText(r.owned),
     `${r.actions.lobbyAccepted}/${r.lobbyAffairs}`,
+    `${pct(r.consultingShare)}/${r.consultingAffairs}`,
   ];
 }
 
@@ -250,6 +258,7 @@ const SUMMARY_HEADER = [
   'Rate',
   'Anträge',
   'Lobby',
+  'Berater',
 ];
 
 function summaryCells(strategy: StrategyName, rows: YearRow[]): string[] {
@@ -279,6 +288,7 @@ function summaryCells(strategy: StrategyName, rows: YearRow[]): string[] {
     plain(formatRate(m((r) => r.rateAtEnd))),
     String(m((r) => r.upgrades)),
     `${m((r) => r.actions.lobbyAccepted)}/${rows.reduce((n, r) => n + r.lobbyAffairs, 0)}`,
+    `${pct(m((r) => r.consultingShare))}/${rows.reduce((n, r) => n + r.consultingAffairs, 0)}`,
   ];
 }
 
@@ -301,7 +311,13 @@ function main(): void {
   for (const strategy of opts.strategies) {
     const runs: YearRow[] = [];
     for (const seed of opts.seeds) {
-      const rows = runCampaign({ strategy, seed, years: opts.years, rules: opts.rules });
+      const rows = runCampaign({
+        strategy,
+        seed,
+        years: opts.years,
+        rules: opts.rules,
+        startRank: opts.startRank,
+      });
       runs.push(...rows);
       if (!opts.summaryOnly) {
         heading(`${strategy}, Seed ${seed}`);
@@ -330,7 +346,8 @@ function main(): void {
       'U-A. = Untersuchungsausschüsse · Bescheide = geklickt/erschienen · ' +
       'Rate = Grundrate mit Upgrades, ohne Dezember, Skandal, Rausch und Unfall · ' +
       'Anträge = bis Jahresende bewilligte Upgrades · ' +
-      'Lobby = angenommene Angebote (Median) / Lobbyaffären (Summe über Seeds)',
+      'Lobby = angenommene Angebote (Median) / Lobbyaffären (Summe über Seeds) · ' +
+      'Berater = Anteil von Honoraren und Tagessätzen am Jahresabfluss (Median) / Berateraffären (Summe über Seeds)',
     `Kanäle: ${CHANNEL_IDS.map((id) => `${SHORT[id]}=${id}`).join(', ')}`,
     'Politik: Hausleitung zu Jahresbeginn (– = kommissarisch, A+B = Große Koalition) · ' +
       'VH = vorläufige Haushaltsführung, NH = Nachtragshaushalt, SB = Schuldenbremse, ' +

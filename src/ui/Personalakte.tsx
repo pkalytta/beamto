@@ -27,6 +27,8 @@ import type { GameController } from '../game';
 import { canPromote } from '../core/career';
 import { appraisalView, rankLabel, seilschaftBonus } from './careerView';
 import { HelpTip } from './HelpTip';
+import { isHandyInquiry } from '../core/consulting';
+import { consultingNoteText } from './ConsultingPortal';
 import { lobbyNoteText } from './Lobby';
 import { OrderMedal, RibbonBar } from './medals';
 import { PoliticsChronicle } from './PoliticsCard';
@@ -415,7 +417,7 @@ function Vermerke({ state }: { state: GameState }) {
     <div>
       <h3 class="mb-1 font-display text-base uppercase">Vermerke</h3>
       <p class="mb-3 text-sm">
-        Graubuch-Erwähnungen, Untersuchungsausschüsse und Lobbyaffären, neueste zuerst.
+        Graubuch-Erwähnungen, Untersuchungsausschüsse, Lobby- und Berateraffären, neueste zuerst.
       </p>
       <ul class="space-y-2">
         {state.inquiry && (
@@ -423,7 +425,9 @@ function Vermerke({ state }: { state: GameState }) {
             stamp="U-Ausschuss"
             when={`${MONTH_NAMES[monthIndex(state.elapsedInYear)]} ${state.year}`}
           >
-            Untersuchungsausschuss tagt. Die Amtsleitung bittet um Geduld und Erinnerungsvermögen.
+            {isHandyInquiry(state)
+              ? 'Untersuchungsausschuss „Diensthandy“ tagt. Die Handydaten sind leider gelöscht.'
+              : 'Untersuchungsausschuss tagt. Die Amtsleitung bittet um Geduld und Erinnerungsvermögen.'}
           </Note>
         )}
         {notes.map((n) =>
@@ -431,6 +435,10 @@ function Vermerke({ state }: { state: GameState }) {
             <Note stamp="Graubuch" when={`${n.year}`}>
               Erwähnung im Graubuch der Steuerverschwendung (Skandal-Höchststand{' '}
               <span class="font-pc text-xl leading-4">{formatPercent(peak(n.year), 0)}</span>).
+            </Note>
+          ) : n.kind === 'berater' ? (
+            <Note stamp="Berateraffäre" when={`${MONTH_NAMES[n.month]} ${n.year}`}>
+              {consultingNoteText(n)}
             </Note>
           ) : n.kind === 'lobby' ? (
             <Note stamp="Lobbyaffäre" when={`${MONTH_NAMES[n.month]} ${n.year}`}>
