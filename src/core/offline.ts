@@ -2,6 +2,7 @@ import { BALANCE, OFFLINE } from '../content/balance';
 import { random } from './rng';
 import { advance } from './simulation';
 import type { GameState } from './state';
+import { offlineBonusSeconds } from './upgrades';
 
 /*
  * Dienstschluss (GDD 9): Während die Spieler:in weg ist, arbeitet das Amt im Homeoffice weiter,
@@ -40,9 +41,9 @@ export function isDienstschluss(seconds: number): boolean {
   return Number.isFinite(seconds) && seconds >= OFFLINE.thresholdSeconds;
 }
 
-/** Höchstens anrechenbare Offline-Zeit. Hier hängt später das Upgrade „Vertrauensarbeitszeit“ an. */
-export function offlineCapSeconds(_state: GameState): number {
-  return OFFLINE.maxSeconds;
+/** Höchstens anrechenbare Offline-Zeit, verlängert durch das Upgrade „Vertrauensarbeitszeit“. */
+export function offlineCapSeconds(state: GameState): number {
+  return OFFLINE.maxSeconds + offlineBonusSeconds(state);
 }
 
 /** Sekunden Spielzeit bis zum nächsten Monatswechsel (dort ändert sich ggf. der Multiplikator). */

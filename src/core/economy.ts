@@ -2,14 +2,32 @@ import { ACCIDENT, BALANCE, GRANT, SCANDAL, YEAR_SECONDS } from '../content/bala
 import { CHANNEL_BY_ID, CHANNEL_IDS, type ChannelDef, type ChannelId } from '../content/channels';
 import { isDecember } from './calendar';
 import type { GameState } from './state';
+import {
+  awardFilesFactor,
+  channelRateFactor,
+  clickFactor,
+  decemberBonus,
+  filesFactor,
+  priceFactor,
+} from './upgrades';
 
-/** Preis der nächsten Einheit eines Kanals (auf volle Euro aufgerundet). */
-export function channelPrice(def: ChannelDef, owned: number): number {
-  return Math.ceil(def.basePrice * BALANCE.priceGrowth ** owned);
+/** Preis der nächsten Einheit eines Kanals (auf volle Euro aufgerundet), `factor` = Nachlass durch Upgrades. */
+export function channelPrice(def: ChannelDef, owned: number, factor = 1): number {
+  return Math.ceil(def.basePrice * BALANCE.priceGrowth ** owned * factor);
 }
 
 export function nextPrice(state: GameState, id: ChannelId): number {
-  return channelPrice(CHANNEL_BY_ID[id], state.owned[id]);
+  return channelPrice(CHANNEL_BY_ID[id], state.owned[id], priceFactor(state, id));
+}
+
+/** Vorgänge für den Kauf der nächsten Einheit (Vergabevermerk, ggf. durch Upgrades gesenkt). */
+export function nextPurchaseFiles(state: GameState, id: ChannelId): number {
+  return purchaseFiles(nextPrice(state, id), awardFilesFactor(state));
+}
+
+/** Euro je Klick auf „Geldschein verbrennen“. */
+export function clickValue(state: GameState): number {
+  return BALANCE.clickValue * clickFactor(state);
 }
 
 /** 0 = ruhig, 1 = Lokalpresse, 2 = Hauptstadtpresse, 3 = Untersuchungsausschuss. */
@@ -29,7 +47,7 @@ export function isRushActive(state: GameState): boolean {
 
 /** Multiplikator auf alle Kanäle: Dezemberfieber, Presse, U-Ausschuss, Mittelabfluss-Rausch. */
 export function globalMultiplier(state: GameState): number {
-  let m = isDecember(state.elapsedInYear) ? BALANCE.decemberMultiplier : 1;
+  let m = isDecember(state.elapsedInYear) ? BALANCE.decemberMultiplier + decemberBonus(state) : 1;
   const level = scandalLevel(state);
   m *= level === 3 ? SCANDAL.inquiryMultiplier : SCANDAL.levelMultipliers[level];
   if (isRushActive(state)) m *= GRANT.rushMultiplier;
@@ -38,7 +56,12 @@ export function globalMultiplier(state: GameState): number {
 
 /** Rate eines Kanals ohne Rücksicht auf Unfälle (Grundlage für Verbrennung und Einsparung). */
 function baseChannelRate(state: GameState, id: ChannelId): number {
-  return state.owned[id] * CHANNEL_BY_ID[id].ratePerUnit * globalMultiplier(state);
+  return (
+    state.owned[id] *
+    CHANNEL_BY_ID[id].ratePerUnit *
+    channelRateFactor(state, id) *
+    globalMultiplier(state)
+  );
 }
 
 /** Verbrennungsrate eines Kanals in €/s. Ein Kanal mit Effizienz-Unfall verbrennt nichts. */
@@ -78,7 +101,7 @@ export function filesRate(state: GameState): number {
     (sum, id) => sum + state.owned[id] * (CHANNEL_BY_ID[id].filesPerUnit ?? 0),
     0,
   );
-  return BALANCE.baseFilesPerSecond + fromChannels;
+  return (BALANCE.baseFilesPerSecond + fromChannels) * filesFactor(state);
 }
 
 /** Mittelabflussquote = Abfluss ÷ Ansatz. */
@@ -101,7 +124,7 @@ export function nextBudget(budget: number, spent: number): number {
   return Math.round(raw);
 }
 
-/** Vergabevermerk: Vorgänge, die ein Kauf zum angegebenen Preis kostet. */
-export function purchaseFiles(price: number): number {
-  return Math.ceil(price / BALANCE.eurosPerFile);
+/** Vergabevermerk: Vorgänge, die ein Kauf zum angegebenen Preis kostet (`factor` aus Upgrades). */
+export function purchaseFiles(price: number, factor = 1): number {
+  return Math.ceil((price * factor) / BALANCE.eurosPerFile);
 }

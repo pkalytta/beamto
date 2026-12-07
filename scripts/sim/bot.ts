@@ -4,7 +4,8 @@
  */
 import { AUDIT, SCANDAL, YEAR_SECONDS } from '../../src/content/balance';
 import { CHANNEL_BY_ID, CHANNEL_IDS, type ChannelId } from '../../src/content/channels';
-import { burnRate, nextPrice, purchaseFiles as corePurchaseFiles } from '../../src/core/economy';
+import { UPGRADE_BY_ID, UPGRADE_IDS, type UpgradeId } from '../../src/content/upgrades';
+import { burnRate, nextPrice, nextPurchaseFiles } from '../../src/core/economy';
 import {
   answerAudit,
   claimGrant,
@@ -24,6 +25,7 @@ import {
 } from '../../src/core/scandal';
 import { approveChannel, buyChannel, clickBurn, needsApproval } from '../../src/core/simulation';
 import type { GameState } from '../../src/core/state';
+import { buyUpgrade } from '../../src/core/upgrades';
 
 export type StrategyName = 'idle' | 'greedy' | 'active';
 
@@ -42,6 +44,8 @@ export interface BotConfig {
   readonly approve: boolean;
   /** Reagiert auf Rechnungshof, Unfälle, Bescheide, Skandal und leere Kasse. */
   readonly reactive: boolean;
+  /** Stellt Anträge (Upgrades), sobald sie bezahlbar sind. */
+  readonly upgrades: boolean;
 }
 
 export const BOT_CONFIGS: Readonly<Record<StrategyName, BotConfig>> = {
@@ -53,8 +57,9 @@ export const BOT_CONFIGS: Readonly<Record<StrategyName, BotConfig>> = {
     pick: 'cheapest',
     approve: true,
     reactive: false,
+    upgrades: false,
   },
-  // Rechnet: beste Rate pro €, Genehmigungen sofort, aber keine Klicks und keine Ereignisse.
+  // Rechnet: beste Rate pro €, Genehmigungen und Anträge sofort, aber keine Klicks und keine Ereignisse.
   greedy: {
     decisionSeconds: 10,
     clicksPerSecond: 0,
@@ -62,6 +67,7 @@ export const BOT_CONFIGS: Readonly<Record<StrategyName, BotConfig>> = {
     pick: 'best-rate',
     approve: true,
     reactive: false,
+    upgrades: true,
   },
   // Sitzt aktiv davor: klickt, beantwortet Prüfungen, behebt Unfälle, nimmt Bescheide mit.
   active: {
@@ -71,6 +77,7 @@ export const BOT_CONFIGS: Readonly<Record<StrategyName, BotConfig>> = {
     pick: 'best-rate',
     approve: true,
     reactive: true,
+    upgrades: true,
   },
 };
 
@@ -86,6 +93,7 @@ export interface BotActions {
   reports: number;
   workingGroups: number;
   memoryGaps: number;
+  upgrades: number;
 }
 
 /**
@@ -138,6 +146,7 @@ export function createBot(
       reports: 0,
       workingGroups: 0,
       memoryGaps: 0,
+      upgrades: 0,
     },
   };
 }
@@ -170,6 +179,7 @@ export function botTick(bot: Bot, state: GameState, dt: number): void {
   if (state.playTime + 1e-9 >= bot.nextDecisionAt) {
     bot.nextDecisionAt = state.playTime + config.decisionSeconds;
     if (config.approve) approveNext(bot, state);
+    if (config.upgrades) buyUpgrades(bot, state);
     buyAll(bot, state);
   }
 }
@@ -201,7 +211,7 @@ export function chooseChannel(bot: Bot, state: GameState): ChannelId | null {
     if (needsApproval(state, id)) continue;
     if (state.owned[id] >= maxUnits) continue;
     if (nextPrice(state, id) > budgetForBuying) continue;
-    if (purchaseFiles(bot.rules, nextPrice(state, id)) + reserve > state.files) continue;
+    if (purchaseFiles(bot.rules, state, id) + reserve > state.files) continue;
     const s = score(bot, state, id);
     if (s > bestScore) {
       bestScore = s;
@@ -224,8 +234,36 @@ function buyAll(bot: Bot, state: GameState): void {
 }
 
 /** Vorgänge für einen Kauf: Vergabevermerk des Kerns plus pauschale Was-wäre-wenn-Zusatzkosten. */
-export function purchaseFiles(rules: WhatIfRules, price: number): number {
-  return corePurchaseFiles(price) + (rules.filesPerPurchase ?? 0);
+export function purchaseFiles(rules: WhatIfRules, state: GameState, id: ChannelId): number {
+  return nextPurchaseFiles(state, id) + (rules.filesPerPurchase ?? 0);
+}
+
+// --- Anträge & Upgrades -------------------------------------------------------
+
+/** Nützt das Upgrade diesem Bot überhaupt? (Die Simulation kennt keinen Dienstschluss.) */
+function upgradeUseful(bot: Bot, id: UpgradeId): boolean {
+  return UPGRADE_BY_ID[id].effects.some(
+    (e) =>
+      e.kind !== 'offlineCap' &&
+      !(e.kind === 'clickValue' && bot.config.clicksPerSecond <= 0) &&
+      !(e.kind === 'scandalGain' && e.factor > 1),
+  );
+}
+
+/**
+ * Bewilligt alle nützlichen Anträge, die gerade bezahlbar sind, die billigsten zuerst.
+ * Der Preis zählt als Mittelabfluss; knapp sind nur die Vorgänge, daher hält der aktive Bot
+ * seine Reserve für den Rechnungshof zurück.
+ */
+function buyUpgrades(bot: Bot, state: GameState): void {
+  const reserve = bot.config.reactive ? AUDIT_FILE_RESERVE : 0;
+  const open = UPGRADE_IDS.filter((id) => upgradeUseful(bot, id)).sort(
+    (a, b) => UPGRADE_BY_ID[a].euros - UPGRADE_BY_ID[b].euros,
+  );
+  for (const id of open) {
+    if (UPGRADE_BY_ID[id].files + reserve > state.files) continue;
+    if (buyUpgrade(state, id) === 'ok') bot.actions.upgrades += 1;
+  }
 }
 
 /** Genehmigt den billigsten noch gesperrten Kanal, sobald die Vorgänge reichen. */

@@ -1,5 +1,6 @@
 import { BALANCE } from '../content/balance';
 import { CHANNEL_IDS, type ChannelId } from '../content/channels';
+import { UPGRADE_IDS, type UpgradeId } from '../content/upgrades';
 import { createHeadlineState, refreshFiller, type HeadlineState } from './headlines';
 
 export { pushNews } from './headlines';
@@ -62,6 +63,8 @@ export interface GameState {
   approved: Record<ChannelId, boolean>;
   /** Anzahl verbrannter Geldscheine per Klick (Statistik). */
   clicks: number;
+  /** Bewilligte Anträge & Upgrades (GDD 4.4). */
+  upgrades: Record<UpgradeId, boolean>;
 
   /** Skandal von 0 bis 1. */
   scandal: number;
@@ -103,6 +106,11 @@ function recordOf<T>(value: T): Record<ChannelId, T> {
   return Object.fromEntries(CHANNEL_IDS.map((id) => [id, value])) as Record<ChannelId, T>;
 }
 
+/** Kein Antrag bewilligt. */
+export function noUpgrades(): Record<UpgradeId, boolean> {
+  return Object.fromEntries(UPGRADE_IDS.map((id) => [id, false])) as Record<UpgradeId, boolean>;
+}
+
 export function createInitialState(seed = 1): GameState {
   const state: GameState = {
     version: 1,
@@ -118,6 +126,7 @@ export function createInitialState(seed = 1): GameState {
     owned: recordOf(0),
     approved: recordOf(false),
     clicks: 0,
+    upgrades: noUpgrades(),
     scandal: 0,
     peakScandalThisYear: 0,
     scandalFrozenUntil: 0,

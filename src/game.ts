@@ -36,6 +36,8 @@ import {
   type CountermeasureResult,
 } from './core/scandal';
 import { createInitialState, pushNews, type GameState } from './core/state';
+import { buyUpgrade, type UpgradeResult } from './core/upgrades';
+import type { UpgradeId } from './content/upgrades';
 
 /** Längster Zeitschritt, der in einem Frame nachsimuliert wird. Längere Pausen behandelt der Dienstschluss. */
 const MAX_FRAME_MS = 1000;
@@ -136,6 +138,11 @@ export class GameController {
     const result = approveChannel(this.state, id);
     this.notify();
     return result;
+  }
+
+  /** Antrag bewilligen (Upgrade kaufen). */
+  buyUpgrade(id: UpgradeId): UpgradeResult {
+    return this.act(() => buyUpgrade(this.state, id));
   }
 
   startNextYear(): void {

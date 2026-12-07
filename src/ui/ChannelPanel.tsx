@@ -1,5 +1,5 @@
 import { CHANNELS, type ChannelDef, type ChannelId } from '../content/channels';
-import { channelRate, nextPrice, purchaseFiles } from '../core/economy';
+import { channelRate, nextPrice, nextPurchaseFiles } from '../core/economy';
 import { formatMoney, formatNumber, formatRate } from '../core/format';
 import { canBuy, needsApproval } from '../core/simulation';
 import type { GameController } from '../game';
@@ -39,7 +39,7 @@ function ChannelRow({ game, def }: { game: GameController; def: ChannelDef }) {
   const price = nextPrice(s, id);
   const status = canBuy(s, id);
   const buyable = status === 'ok';
-  const files = purchaseFiles(price);
+  const files = nextPurchaseFiles(s, id);
 
   return (
     <li

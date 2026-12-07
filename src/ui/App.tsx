@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { GameController } from '../game';
 import { createPhaserGame } from '../scene/createGame';
 import { specialFundsAvailable } from '../core/events';
+import { clickValue } from '../core/economy';
+import { formatMoney } from '../core/format';
 import { AuditModal } from './AuditModal';
 import { ChannelPanel } from './ChannelPanel';
 import { AccidentToast, GrantFlyer, RushBanner } from './EventToasts';
@@ -98,10 +100,10 @@ function ScenePanel({ game }: { game: GameController }) {
             >
               <span class="block text-[24px] leading-7">Geldschein verbrennen</span>
               <span class="block font-body text-sm normal-case tracking-normal max-lg:hidden">
-                −10 € Sofortabfluss · oder auf einen Ofen klicken
+                −{formatMoney(clickValue(game.state))} Sofortabfluss · oder auf einen Ofen klicken
               </span>
               <span class="block font-body text-sm normal-case tracking-normal lg:hidden">
-                −10 € Sofortabfluss · oder Ofen antippen
+                −{formatMoney(clickValue(game.state))} Sofortabfluss · oder Ofen antippen
               </span>
             </button>
           )}
