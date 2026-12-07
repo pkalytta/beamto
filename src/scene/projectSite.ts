@@ -3,6 +3,7 @@ import type { GameState } from '../core/state';
 import { isoDepth, isoToScreen, TILE_H, TILE_W } from './iso';
 import { ROOM_PITCH, type BuildingLayout, type TileRect } from './layout';
 import { artKey, artOrigin } from './textures';
+import { labelScaleFor, PixelLabel } from './pixelLabel';
 import { PAL, Painter, seeded, type BoxColors } from './pixels';
 import {
   projectSiteLayout,
@@ -176,22 +177,9 @@ interface Spot {
   readonly y: number;
 }
 
-function label(
-  scene: Phaser.Scene,
-  text: string,
-  color: string,
-  background: string,
-): Phaser.GameObjects.Text {
-  return scene.add
-    .text(0, 0, text, {
-      fontFamily: 'VT323',
-      fontSize: '8px',
-      color,
-      backgroundColor: background,
-      padding: { x: 2, y: 0 },
-    })
+function label(scene: Phaser.Scene, text: string, color: number, background: number): PixelLabel {
+  return new PixelLabel(scene, 0, 0, text, { color, background })
     .setOrigin(0.5, 1)
-    .setResolution(4)
     .setDepth(LABEL_DEPTH);
 }
 
@@ -200,7 +188,7 @@ export class ProjectSite {
   private site: ProjectSiteLayout | null = null;
   private renderKey = '';
   private objects: Phaser.GameObjects.GameObject[] = [];
-  private readonly texts = new Map<string, Phaser.GameObjects.Text>();
+  private readonly texts = new Map<string, PixelLabel>();
   private labelScale = 0;
   /** Racks der IT-Projekte (Kachelecke, Störung), für die Scheine im Lüftungsschlitz (ambient.ts). */
   racks: readonly { readonly x: number; readonly y: number; readonly halted: boolean }[] = [];
@@ -290,8 +278,8 @@ export class ProjectSite {
       // Schild nur im Pilotbetrieb („PILOT“) und bei Störung, sonst wird es auf kleinem Zoom zu eng.
       if (!p.pilot && !p.halted) return;
       const sign = p.halted
-        ? label(scene, p.sign, '#F3EBD8', '#D7263D')
-        : label(scene, p.sign, '#FFCF3F', '#B8322A');
+        ? label(scene, p.sign, 0xf3ebd8, 0xd7263d)
+        : label(scene, p.sign, 0xffcf3f, 0xb8322a);
       const at = isoToScreen(spot.x + 0.5, spot.y + 0.5, 36);
       sign.setPosition(at.x, at.y);
       this.texts.set(`rack-${p.uid}`, sign);
@@ -312,7 +300,7 @@ export class ProjectSite {
         );
         if (l?.orphaned || l?.halted) img.setTint(l.halted ? 0xff7a6a : 0x9a9a9a);
       });
-      const plate = label(scene, '', '#F3EBD8', '#2B2420');
+      const plate = label(scene, '', 0xf3ebd8, 0x2b2420);
       const at = isoToScreen(k.x + k.w + 0.3, k.y + k.d / 2, 4);
       plate.setOrigin(0, 0.5).setPosition(at.x, at.y);
       this.texts.set('keller', plate);
@@ -330,7 +318,7 @@ export class ProjectSite {
       // Kran an der linken Ecke: Turm neben dem Rohbau, Ausleger darüber.
       this.image('crane', { x: r.x + 0.2, y: r.y + 7.2 }, isoDepth(r.x + 1, r.y + 8));
       this.image('fenceFront', r, isoDepth(r.x + r.w, r.y + r.d, 1));
-      const plate = label(scene, '', '#2B2420', '#FFCF3F');
+      const plate = label(scene, '', 0x2b2420, 0xffcf3f);
       // Schild vorne mittig unter dem Bauzaun.
       const at = isoToScreen(r.x + r.w / 2, r.y + r.d, 2);
       plate.setOrigin(0.5, 0).setPosition(at.x, at.y);
@@ -354,14 +342,12 @@ export class ProjectSite {
     });
   }
 
-  /** Schilder wie die Türschilder der Szene: unter Zoom 1 gegenläufig skaliert. */
+  /** Schilder wie die Türschilder der Szene: feste, ganzzahlige Bildschirmgröße (pixelLabel.ts). */
   private syncLabelScale(): void {
-    const zoom = this.scene.cameras.main.zoom;
-    const scale = zoom < 1 ? 1 / zoom : 1;
+    const scale = labelScaleFor(this.scene.cameras.main.zoom);
     if (scale === this.labelScale) return;
     this.labelScale = scale;
-    const resolution = Math.max(1, Math.round(zoom * scale));
-    for (const t of this.texts.values()) t.setScale(scale).setResolution(resolution);
+    for (const t of this.texts.values()) t.setScale(scale);
   }
 }
 

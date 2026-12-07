@@ -960,6 +960,40 @@ Bildschirmfotos: `docs/screenshots/mobile-*.png` (iPhone 13 und Pixel 7).
   **Ton: trocken-bissig im Stil politischer Satiremagazine** (Verwaltungssprache auf die Spitze getrieben).
   Echte Muster (Flughafen, Berater, Beschaffungsdeals) dürfen anklingen, aber immer verfremdet und ohne reale Namen.
   Die Ensemble-Figuren (siehe 1.3) liefern Zitate, etwa: Pressesprecher Glattzunge: „Wir prüfen das.“
+- [ ] **Lustige Namen für alle Figuren, auch für die Spielfigur:** Bisher heißt die Spielfigur nur nach ihrem Rang
+  („Referent:in“), und viele Figuren sind namenlos (Sachbearbeiter:innen in der Szene, Schalterbeamte, Moderatorin,
+  Kamerateam, Referent am Flipchart, Teeküchen-Figur, Berater:innen, Referats- und Sachgebietsleitungen ab Rang 3).
+  - **Spielfigur:** beim Spielstart einen Namen wählen oder würfeln lassen (Vorname plus sprechender Nachname im Stil
+    „Dr. Hiltrud Sparbier“ oder „Kerstin Kassenwart“), änderbar in der Personalakte. Der Name erscheint in Kopfzeile,
+    Personalakte, Ernennungsurkunde, Beurteilungen, Umlaufschreiben und Schlagzeilen („Referatsleiterin Mittelfluss
+    verbrennt 4 Mio. €“). Titel wachsen mit: ab Rang 3 „Ministerialdirigent:in“ usw., Doktortitel per Netzwerk-Knoten?
+  - **Namensgenerator:** Pools aus Vornamen und sprechenden Behörden-Nachnamen (Ablagerer, Stempelmann, Vorgangsberg,
+    Fristlos, Umlauf-Hübner …), Doppelnamen und Titel als Zufallsbausteine, deterministisch aus dem Seed, damit
+    dieselbe Figur immer gleich heißt. Gendergerecht gemischt, keine realen Personen, keine Namen, die an bekannte
+    Politiker:innen erinnern.
+  - **Figuren in der Szene:** beim Antippen ein Namensschild mit Funktion und Spruch („Frau Fristlos, Sachgebiet 2.1:
+    ‚Das haben wir schon immer so gemacht.‘“).
+  - Bestehende Namen vereinheitlichen: Ensemble (1.3), Referatsleitungen (`ORG_LEADS` in `src/content/org.ts`),
+    Minister:innen der Parteien, Sprecher:innen in `src/content/headlines.ts`.
+- [ ] **Verschiedene Stellen (Besoldungsgruppen A3, A6, A9, A13 …):** Personal nicht nur als ein Kanal
+  „Bürosachbearbeitung (A6)“, sondern als Stellenplan mit Laufbahnen:
+  - **Einfacher Dienst (A3–A5):** Botendienst, Poststelle, Hausmeisterei: billig, wenig Abfluss, aber Voraussetzung
+    für anderes (ohne Botendienst kein Umlauf, ohne Hausmeister keine Öfen?).
+  - **Mittlerer Dienst (A6–A9m):** Sachbearbeitung, erzeugt Vorgänge (heutiger Kanal).
+  - **Gehobener Dienst (A9–A13g):** Sachbearbeitung mit Zeichnungsbefugnis, schaltet Genehmigungen schneller frei.
+  - **Höherer Dienst (A13–A16):** Referent:innen, eigene Konzepte, hoher Abfluss pro Kopf.
+  - **Tarifbeschäftigte (E-Gruppen):** schneller eingestellt, aber befristet („Kettenbefristung“ als Gag).
+  - Mechanik-Ideen: Stellenplan je Rang mit Planstellen und Stellenhebungen („Hebung von A11 nach A12 zum Jahresende“),
+    Beförderungsstau, Stellenbesetzungssperre (passt zur Wiederbesetzungssperre in 8.6), Altersabgänge, Zulagen.
+    Personal in der Szene sichtbar je Laufbahn (Kleidung, Schreibtischgröße, Pflanze ab A13).
+  - Abgleich mit Organigramm (Sachgebiete haben Personal-Plätze) und dem Wunsch nach Namen für alle Figuren.
+- [ ] **Hintergrund-Isometrie:** Die Szene hört am Gebäude- bzw. Vorplatzrand auf. Drumherum eine Umgebung im selben
+  Pixel-Stil: Bäume und Hecken, Zaun mit Pförtnerhäuschen, Straße mit Bushaltestelle und parkenden Autos, Fahrradständer,
+  Laternen, Nachbargebäude (andere erfundene Bundesämter), Fahnenmasten ohne Hoheitszeichen.
+  - Wächst mit dem Rang (Rang 1 Innenhof-Ecke, ab Rang 2 Straße, ab Rang 3 Nachbarblock …) und füllt den sichtbaren
+    Bereich bei jeder Zoomstufe, damit kein leerer dunkler Rand bleibt.
+  - Statisch vorgerendert (wie das Gebäude), nur wenige Animationen (vorbeifahrendes Auto, Blätter, Tauben).
+  - Jahreszeiten über den Kalender: Laub im Herbst, Schnee und Lichterkette im Dezember.
 - [ ] **Beratungsfirmen und Berater:innen einstellen:** externe Beratung als eigene Spielmechanik, nicht nur als Kanal.
   Man beauftragt erfundene Beratungshäuser (z. B. *McKonsult & Partner*, siehe 4.2, oder weitere Fantasiefirmen wie
   „Synergon Strategy Group“, „Dr. Folie & Partner“, „Kosten-Kreativ KG“). Wunsch der Spielleitung war eine Anspielung
