@@ -6,6 +6,11 @@ import { spend } from './ledger';
 import { addNote, type GameState } from './state';
 import { scandalGainFactor } from './upgrades';
 import { networkScandalDecayFactor } from './network';
+import {
+  politicsReportFactor,
+  politicsScandalDecayFactor,
+  politicsScandalGainFactor,
+} from './politicsEffects';
 
 /*
  * Skandal-Meter (GDD 6.1). Sichtbare Verschwendung treibt den Skandal,
@@ -46,7 +51,14 @@ export function addScandal(state: GameState, amount: number): void {
 
 /** Skandal-Zuwachs für `euros` sichtbar verbranntes Geld mit Sichtbarkeitsgewicht `weight`. */
 export function scandalForSpending(state: GameState, euros: number, weight: number): number {
-  return (SCANDAL.gainPerSecond * euros * weight * scandalGainFactor(state)) / requiredRate(state);
+  return (
+    (SCANDAL.gainPerSecond *
+      euros *
+      weight *
+      scandalGainFactor(state) *
+      politicsScandalGainFactor(state)) /
+    requiredRate(state)
+  );
 }
 
 /**
@@ -65,7 +77,11 @@ export function updateScandal(state: GameState, dt: number, paidShare: number): 
   const frozen = state.playTime < state.scandalFrozenUntil;
   const gain = frozen ? 0 : scandalForSpending(state, visibleRate(state) * paidShare * dt, 1);
   state.scandal = clamp01(
-    state.scandal - SCANDAL.decayPerSecond * networkScandalDecayFactor(state) * dt,
+    state.scandal -
+      SCANDAL.decayPerSecond *
+        networkScandalDecayFactor(state) *
+        politicsScandalDecayFactor(state) *
+        dt,
   );
   addScandal(state, gain);
 }
@@ -96,7 +112,9 @@ export function commissionReport(state: GameState): CountermeasureResult {
   if (state.cash < cost) return 'too-expensive';
   spend(state, cost);
   state.usesThisYear.report += 1;
-  state.scandal = clamp01(state.scandal - COUNTERMEASURES.reportEffect);
+  state.scandal = clamp01(
+    state.scandal - COUNTERMEASURES.reportEffect * politicsReportFactor(state),
+  );
   announce(state, 'report', { betrag: cost });
   return 'ok';
 }

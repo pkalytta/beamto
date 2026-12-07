@@ -495,3 +495,47 @@ besetzte OEs.
   etwas über dem letzten Rang-1-Ansatz des aktiven Bots.
 - Schwellen Rang 2 (15 Mio. € / 60 Mio. €): active erreicht „übertrifft“ im 4. Jahr, „herausragend“ im 6. bis 7. Jahr.
   Bis Rang 3 spielbar ist, ist das nur Anzeige.
+
+## 11. Haushaltsereignisse und Wahljahre (07.12.2026)
+
+Neu (GDD 2.3): Alle vier Jahre wird eine erfundene Partei gewählt, die für eine Wahlperiode Vor- und Nachteile bringt.
+Dazu kommen Haushaltsrundschreiben (vorläufige Haushaltsführung, Nachtragshaushalt, Schuldenbremse, Jubiläum) und die
+Haushaltssperre bei hohem Skandal. Alle Werte stehen in `src/content/politics.ts`. Der Zufall kommt aus einem eigenen
+Strom (`state.politics.rng`). Deshalb lässt das Preset `ohne-politik` die Simulation exakt wie vorher laufen und taugt
+als Vergleich.
+
+Verhalten der Bots: Alle überspringen gesperrte Kanäle (Haushaltssperre, vorläufige Haushaltsführung). Nur active ruft
+den Nachtragshaushalt ab, und zwar nur, wenn er den zusätzlichen Betrag bis Silvester verbrennen kann. Ab Oktober kauft
+active außerdem Festschrift und Festakt, wenn Geld übrig bleibt und der Skandal unter der Alarmschwelle bleibt. Die
+Jahrestabelle hat eine neue Spalte „Politik“ (z. B. `PSM+UdT NH SB`).
+
+Vergleich mit `npm run sim -- --seeds 5 --years 14` (ohne: `--preset ohne-politik`). Quote, Sperre und Skandal sind
+Mittelwerte über alle 70 Jahre je Strategie, der Ansatz in Jahr 14 ist der Median:
+
+| Strategie | | Quote Ø | 100 %-Jahre | Beförderung nach (Seeds 1–5) | Quote Rang 2 | Sperre Ø | Skandal Ø | Rügen | U-A. | Ansatz Jahr 14 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| idle | ohne | 87,4 % | 27/70 | 10, 10, 10, 10, 10 | 89,3 % | 70 s | 32,8 % | 131 | 1 | 0,82 Mio. € |
+| idle | mit | 86,6 % | 27/70 | 11, 10, 10, 10, 11 | 84,4 % | 63 s | 39,3 % | 122 | 2 | 1,05 Mio. € |
+| greedy | ohne | 92,4 % | 53/70 | 8, 8, 8, 7, 7 | 94,3 % | 206 s | 29,4 % | 124 | 1 | 18,2 Mio. € |
+| greedy | mit | 93,0 % | 57/70 | 8, 8, 8, 7, 8 | 95,6 % | 232 s | 29,8 % | 111 | 1 | 14,3 Mio. € |
+| active | ohne | 90,7 % | 42/70 | 6, 5, 5, 6, 5 | 88,7 % | 78 s | 30,2 % | 2 | 0 | 59,1 Mio. € |
+| active | mit | 91,7 % | 44/70 | 6, 5, 5, 6, 5 | 90,2 % | 82 s | 32,6 % | 2 | 0 | 41,7 Mio. € |
+
+In den 210 Bot-Jahren kamen vor: 22 × vorläufige Haushaltsführung, 21 × Nachtragshaushalt, 15 × Schuldenbremse,
+15 × Jubiläum (2033), 11 × Haushaltssperre. In 22 von 150 Jahren mit gewählter Hausleitung regierte eine Große
+Koalition.
+
+- **Interessant, nicht strafend:** Quote und 100 %-Jahre bleiben gleich oder steigen leicht. Die Beförderung kommt
+  gleich schnell, nur idle braucht in zwei Seeds ein Jahr länger. Mehr U-Ausschüsse gibt es nicht. Der Skandal steigt
+  im Mittel um 0,4 bis 6,5 Punkte, vor allem durch den Wahlkampf (×2 ab Juli) und die Berateraffäre der PSM.
+- **Ansatz in Jahr 14:** Bei greedy und active liegt er niedriger, weil Schuldenbremse und Liga für Haushaltsdisziplin
+  den Ansatz um 20 % kürzen und die Bedarfsanmeldung diese Kürzung ins Folgejahr trägt. Die späten Rang-2-Jahre liegen
+  ohnehin an der Wand (Abschnitt 10), dort streuen die Werte stark.
+- **Wahl abgestimmt:** Mit Gewichten 15 bis 17, Streuung ±80 % und Koalitionsschwelle 22 % gewinnt die PSM in etwa 21 %
+  der Wahlen, die anderen in 9 bis 15 %, Große Koalition in etwa 17 % (Monte Carlo, Skandal 0). Bei 80 % Skandal gewinnt
+  die Bewegung Neue Ehrlichkeit etwa 35 % der Wahlen. Der erste Entwurf mit höherer Schwelle ergab 80 bis 90 % Große
+  Koalition.
+- **Nachtragshaushalt abrufbar statt automatisch:** Zuerst kam er im Juli automatisch. An der Wand senkte er die Quote,
+  weil das zusätzliche Geld nicht mehr abfloss. Jetzt entscheiden Spielende selbst, ob sie ihn ab Juli abrufen.
+- **Schuldenbremse selten:** 8 % je Jahr (unter LHD 16 %), frühestens im 3. Haushaltsjahr, nie zweimal in Folge, nicht
+  zusammen mit Nachtrag oder Jubiläum. Die Belohnung ist gedeckelt: je 10 % Rest eine Seilschaft, höchstens zwei.

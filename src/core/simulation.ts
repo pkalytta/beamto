@@ -20,6 +20,8 @@ import { refund, spend } from './ledger';
 import { addScandal, scandalForClick, updateScandal } from './scandal';
 import { addNote, type GameState, type YearEndReport } from './state';
 import { networkCarryOver } from './network';
+import { closeYearPolitics, startYearPolitics, tickPolitics } from './politics';
+import { politicsWaivesApproval, purchaseBlocked } from './politicsEffects';
 
 /*
  * Alle Funktionen hier und in events.ts/scandal.ts verändern den übergebenen Zustand direkt.
@@ -55,6 +57,7 @@ export function advance(state: GameState, seconds: number, options: AdvanceOptio
   state.playTime += dt;
   trackDecember(state);
   tickHeadlines(state, { monthBefore, offline });
+  tickPolitics(state, dt, monthBefore, offline);
 
   if (state.elapsedInYear >= YEAR_SECONDS - 1e-9) {
     closeYear(state);
@@ -105,6 +108,7 @@ export function closeYear(state: GameState): YearEndReport {
     addNote(state, { year: report.year, month: 11, kind: 'graubuch', memoryGap: false });
   }
   checkMeta(state);
+  closeYearPolitics(state);
   return report;
 }
 
@@ -126,6 +130,7 @@ export function startNextYear(state: GameState): void {
   state.yearEnd = null;
   refreshFiller(state);
   resetYearStats(state);
+  startYearPolitics(state);
 }
 
 /** Klick auf „Geldschein verbrennen“. Liefert den verbrannten Betrag (0, wenn die Kasse leer ist). */
@@ -141,7 +146,14 @@ export function clickBurn(state: GameState): number {
 }
 
 export type BuyResult =
-  'ok' | 'locked' | 'not-approved' | 'too-expensive' | 'not-enough-files' | 'year-closed';
+  | 'ok'
+  | 'locked'
+  | 'not-approved'
+  | 'too-expensive'
+  | 'not-enough-files'
+  | 'year-closed'
+  /** Haushaltssperre oder vorläufige Haushaltsführung (GDD 2.3). */
+  | 'frozen';
 
 /** Ist der Kanal im aktuellen Rang verfügbar? */
 export function channelUnlocked(state: GameState, id: ChannelId): boolean {
@@ -149,13 +161,18 @@ export function channelUnlocked(state: GameState, id: ChannelId): boolean {
 }
 
 export function needsApproval(state: GameState, id: ChannelId): boolean {
-  return (CHANNEL_BY_ID[id].approvalFiles ?? 0) > 0 && !state.approved[id];
+  return (
+    (CHANNEL_BY_ID[id].approvalFiles ?? 0) > 0 &&
+    !state.approved[id] &&
+    !politicsWaivesApproval(state, id)
+  );
 }
 
 export function canBuy(state: GameState, id: ChannelId): BuyResult {
   if (state.yearEnd) return 'year-closed';
   if (!channelUnlocked(state, id)) return 'locked';
   if (needsApproval(state, id)) return 'not-approved';
+  if (purchaseBlocked(state, id)) return 'frozen';
   const price = nextPrice(state, id);
   if (price > state.cash) return 'too-expensive';
   if (nextPurchaseFiles(state, id) > state.files) return 'not-enough-files';

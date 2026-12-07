@@ -8,6 +8,7 @@ import { TUTORIAL_STEP_COUNT } from '../content/tutorial';
 import { UPGRADE_IDS, type UpgradeId } from '../content/upgrades';
 import { scandalLevel } from './economy';
 import { createOrgState, type OrgState, type OrgUnit } from './org';
+import { sanitizePolitics } from './politics';
 import {
   HEADLINE_MEMORY,
   reachedMilestones,
@@ -415,6 +416,7 @@ function sanitizeState(raw: RawState): GameState {
     network: networkRecord(raw.network),
     org: orgState(raw.org),
     promotions: promotions(raw.promotions),
+    politics: sanitizePolitics(raw.politics, base.politics),
   };
   state.headlines = sanitizeHeadlines(raw.headlines, state, base.headlines);
   if (state.headlines.filler.length === 0) refreshFiller(state);

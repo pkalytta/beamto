@@ -45,6 +45,8 @@ function useSelectedChannel(game: GameController, list: { current: HTMLElement |
 }
 
 export function ChannelPanel({ game }: { game: GameController }) {
+  // Liest ein Signal (Auswahl) und würde sonst bei UI-Aktualisierungen übersprungen.
+  void game.version.value;
   const list = useRef<HTMLUListElement>(null);
   const selected = useSelectedChannel(game, list);
   return (
@@ -151,6 +153,9 @@ function ChannelRow({
           type="button"
           class="stamp stamp-blue shrink-0 -rotate-1"
           disabled={!buyable}
+          title={
+            status === 'frozen' ? 'Haushaltssperre oder vorläufige Haushaltsführung' : undefined
+          }
           onClick={() => game.buy(id)}
         >
           <span>Kaufen</span>

@@ -12,6 +12,7 @@ import { isDecember } from './calendar';
 import { networkCategoryPrice, networkCategoryRate, seilschaftMultiplier } from './network';
 import { heritageMultiplier, orgBaseRate, orgFilesRate, responsibilityFactor } from './org';
 import type { GameState } from './state';
+import { politicsChannelFactor, politicsClickFactor, politicsFilesFactor } from './politicsEffects';
 import {
   awardFilesFactor,
   channelRateFactor,
@@ -42,7 +43,7 @@ export function nextPurchaseFiles(state: GameState, id: ChannelId): number {
 
 /** Euro je Klick auf „Geldschein verbrennen“. */
 export function clickValue(state: GameState): number {
-  return BALANCE.clickValue * clickFactor(state);
+  return BALANCE.clickValue * clickFactor(state) * politicsClickFactor(state);
 }
 
 /** 0 = ruhig, 1 = Lokalpresse, 2 = Hauptstadtpresse, 3 = Untersuchungsausschuss. */
@@ -90,6 +91,7 @@ function baseChannelRate(state: GameState, id: ChannelId): number {
     channelRateFactor(state, id) *
     networkCategoryRate(state, def.category) *
     responsibilityFactor(state, def.category) *
+    politicsChannelFactor(state, id) *
     globalMultiplier(state)
   );
 }
@@ -156,7 +158,8 @@ export function filesRate(state: GameState): number {
   return (
     (BALANCE.baseFilesPerSecond + fromChannels + orgFilesRate(state)) *
     filesFactor(state) *
-    orderMultiplier(state)
+    orderMultiplier(state) *
+    politicsFilesFactor(state)
   );
 }
 

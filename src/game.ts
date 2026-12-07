@@ -62,6 +62,16 @@ import {
   resetTutorial,
   skipTutorial,
 } from './core/tutorial';
+import {
+  acknowledgeCircular,
+  acknowledgeElection,
+  buyJubileeItem,
+  callSupplementary,
+  needsCircular,
+  type JubileeResult,
+} from './core/politics';
+import { isCampaign } from './core/politicsEffects';
+import type { JubileeItemId } from './content/politics';
 
 /** Längster Zeitschritt, der in einem Frame nachsimuliert wird. Längere Pausen behandelt der Dienstschluss. */
 const MAX_FRAME_MS = 1000;
@@ -161,6 +171,8 @@ export class GameController {
   /** Pro Frame von der Phaser-Szene aufgerufen. */
   update(deltaMs: number): void {
     const ms = Math.min(Math.max(deltaMs, 0), MAX_FRAME_MS);
+    // Haushaltsrundschreiben: Die Uhr steht, bis es abgezeichnet ist (GDD 2.3).
+    if (needsCircular(this.state)) return;
     advanceTicks(this.state, ms / 1000);
     this.uiAccumulator += ms;
     if (this.uiAccumulator >= UI_INTERVAL_MS) {
@@ -247,6 +259,28 @@ export class GameController {
 
   claimMemoryGap(): CountermeasureResult {
     return this.act(() => claimMemoryGap(this.state));
+  }
+
+  // --- Wahlen und Haushaltsereignisse (GDD 2.3) ------------------------------
+
+  /** Wahlabend und Koalitionsvertrag gelesen. */
+  acknowledgeElection(): void {
+    this.act(() => acknowledgeElection(this.state));
+  }
+
+  /** Haushaltsrundschreiben abgezeichnet: Die Uhr läuft wieder. */
+  acknowledgeCircular(): void {
+    this.act(() => acknowledgeCircular(this.state));
+  }
+
+  /** Nachtragshaushalt abrufen. Liefert den Betrag (0 = nicht möglich). */
+  callSupplementary(): number {
+    return this.act(() => callSupplementary(this.state));
+  }
+
+  /** Festschrift oder Festakt im Jubiläumsjahr beschaffen. */
+  buyJubilee(id: JubileeItemId): JubileeResult {
+    return this.act(() => buyJubileeItem(this.state, id));
   }
 
   // --- Einarbeitung, Personalakte, Verdienstorden (M7) -----------------------
@@ -354,6 +388,7 @@ export class GameController {
     if (s.rank >= 2 && !s.yearEnd) this.showHint('rang2');
     if (s.audit && !s.yearEnd) this.showHint('rechnungshof');
     if (s.inquiry) this.showHint('ausschuss');
+    if (isCampaign(s)) this.showHint('wahl');
     if (this.orgPlanOpen.value) this.showHint('organigramm');
     if (this.networkOpen.value) this.showHint('netzwerk');
   }

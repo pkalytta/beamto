@@ -24,6 +24,7 @@ import { NETWORK_NODES } from './network';
 import { ORG, ORG_UNIT_TYPES, OWN_UNIT, RESPONSIBILITIES } from './org';
 import { APPRAISAL_LABELS, RANKS, SEILSCHAFTEN } from './ranks';
 import { UPGRADE_PREVIEW, UPGRADES, type UpgradeDef } from './upgrades';
+import { POLITICS_CHAPTER, WAHL_HINT } from './politicsHelp';
 import { appraisal, seilschaftenForPromotion } from '../core/career';
 import {
   capacityRate,
@@ -49,6 +50,7 @@ import type { GameState } from '../core/state';
 export type HelpChapterId =
   | 'grundlagen'
   | 'haushalt'
+  | 'politik'
   | 'kanaele'
   | 'vorgaenge'
   | 'dezember'
@@ -249,6 +251,7 @@ export const HELP_CHAPTERS: readonly HelpChapter[] = [
       ];
     },
   },
+  POLITICS_CHAPTER,
   {
     id: 'kanaele',
     number: '3',
@@ -834,7 +837,7 @@ export function isHelpChapterId(value: unknown): value is HelpChapterId {
 
 // --- Erstkontakt-Hinweise (Umlaufzettel) ------------------------------------------
 
-export type HintId = 'organigramm' | 'netzwerk' | 'rang2' | 'rechnungshof' | 'ausschuss';
+export type HintId = 'organigramm' | 'netzwerk' | 'rang2' | 'rechnungshof' | 'ausschuss' | 'wahl';
 
 export interface HintDef {
   readonly id: HintId;
@@ -877,6 +880,7 @@ export const HINTS: Readonly<Record<HintId, HintDef>> = {
     text: `Der Skandal hat ${pct(1)} erreicht. ${gameTime(SCANDAL.inquirySeconds)} lang verbrennt alles nur ${formatFactor(SCANDAL.inquiryMultiplier)}, danach sinkt der Skandal auf ${pct(SCANDAL.afterInquiry)}. Eine Erinnerungslücke (${num(SCANDAL.memoryGapFiles)} Vorgänge) halbiert die Restdauer.`,
     chapter: 'skandal',
   },
+  wahl: WAHL_HINT,
 };
 
 export const HINT_IDS: readonly HintId[] = Object.keys(HINTS) as HintId[];

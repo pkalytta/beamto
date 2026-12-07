@@ -10,6 +10,11 @@
  *   {abfluss} {budget} {kasse} {vorgaenge} {tage} {zahl}
  * - nur bei passendem Auslöser (TRIGGER_PARAMS): {kanal} {anzahl} {betrag} {n}
  */
+import {
+  POLITICS_HEADLINES,
+  POLITICS_TRIGGER_PARAMS,
+  POLITICS_TRIGGERS,
+} from './politicsHeadlines';
 
 /** Skandal-Stufe: 0 = ruhig, 1 = Lokalpresse, 2 = Hauptstadtpresse, 3 = Untersuchungsausschuss. */
 export type HeadlineLevel = 0 | 1 | 2 | 3;
@@ -42,6 +47,7 @@ export const HEADLINE_TRIGGERS = [
   'december',
   'year-end-complete',
   'year-end-rest',
+  ...POLITICS_TRIGGERS,
 ] as const;
 
 export type HeadlineTrigger = (typeof HEADLINE_TRIGGERS)[number];
@@ -94,6 +100,7 @@ export const TRIGGER_PARAMS: Readonly<Record<HeadlineTrigger, readonly HeadlineP
   december: [],
   'year-end-complete': ['betrag'],
   'year-end-rest': ['betrag'],
+  ...POLITICS_TRIGGER_PARAMS,
 };
 
 export interface HeadlineTemplate {
@@ -520,4 +527,6 @@ export const HEADLINE_TEMPLATES: readonly HeadlineTemplate[] = [
     'Quote nur {quote}: Kerstin Kassenwart meldet sich krank',
     'Jahresabschluss {jahr}: {betrag} nicht ausgegeben, Ansatz wird gekürzt. {zitat}',
   ]),
+  // Wahlen und Haushaltsereignisse (GDD 2.3)
+  ...POLITICS_HEADLINES,
 ];

@@ -5,6 +5,7 @@ import type { NetworkNodeId } from '../content/network';
 import { UPGRADE_IDS, type UpgradeId } from '../content/upgrades';
 import { createHeadlineState, refreshFiller, type HeadlineState } from './headlines';
 import { createOrgState, type OrgState } from './org';
+import { createPoliticsState, type PoliticsState } from './politicsEffects';
 
 export { pushNews } from './headlines';
 
@@ -204,6 +205,8 @@ export interface GameState {
   org: OrgState;
   /** Personalakte: Beurteilungen und Beförderungen, älteste zuerst. */
   promotions: PromotionRecord[];
+  /** Hausleitung, Wahlen und Haushaltsrundschreiben (GDD 2.3). */
+  politics: PoliticsState;
 }
 
 function recordOf<T>(value: T): Record<ChannelId, T> {
@@ -260,6 +263,7 @@ export function createInitialState(seed = 1): GameState {
     network: {},
     org: createOrgState(),
     promotions: [],
+    politics: createPoliticsState(seed),
   };
   refreshFiller(state);
   return state;

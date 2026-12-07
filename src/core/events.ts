@@ -8,6 +8,11 @@ import { chance, pick, random } from './rng';
 import { addScandal } from './scandal';
 import type { GameState } from './state';
 import { networkAuditFactor } from './network';
+import {
+  politicsAccidentFactor,
+  politicsAuditFactor,
+  politicsBlocksSpecialFunds,
+} from './politicsEffects';
 
 /*
  * Zufallsereignisse (GDD 5 und 6): Rechnungshof-Prüfung, Effizienz-Unfälle, Fördermittelbescheid.
@@ -68,7 +73,10 @@ function spawnEvents(state: GameState, dt: number): void {
     state.playTime >= state.auditCooldownUntil &&
     chance(
       state,
-      AUDIT.chancePerSecond * (1 + AUDIT.scandalFactor * state.scandal) * networkAuditFactor(state),
+      AUDIT.chancePerSecond *
+        (1 + AUDIT.scandalFactor * state.scandal) *
+        networkAuditFactor(state) *
+        politicsAuditFactor(state),
       dt,
     )
   ) {
@@ -80,7 +88,7 @@ function spawnEvents(state: GameState, dt: number): void {
   if (
     !state.accident &&
     state.playTime >= state.accidentCooldownUntil &&
-    chance(state, ACCIDENT.chancePerSecond, dt)
+    chance(state, ACCIDENT.chancePerSecond * politicsAccidentFactor(state), dt)
   ) {
     const owned = ownedChannels(state);
     if (owned.length > 0) startAccident(state, pick(state, owned));
@@ -247,7 +255,11 @@ export function specialFundsAmount(state: GameState): number {
 
 /** Sondermittel können beantragt werden, sobald die Kasse (fast) leer ist. */
 export function specialFundsAvailable(state: GameState): boolean {
-  return !state.yearEnd && state.cash <= state.budget * SPECIAL_FUNDS.availableBelowShare;
+  return (
+    !state.yearEnd &&
+    state.cash <= state.budget * SPECIAL_FUNDS.availableBelowShare &&
+    !politicsBlocksSpecialFunds(state)
+  );
 }
 
 export type SpecialFundsResult = 'ok' | 'not-available' | 'too-expensive';
