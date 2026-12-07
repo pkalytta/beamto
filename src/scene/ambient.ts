@@ -344,7 +344,11 @@ export class AmbientController {
     racks: readonly ProjectRack[] = [],
   ): void {
     this.owned = owned;
-    if (vis.accident !== this.vis.accident || vis.big !== this.vis.big) {
+    if (
+      vis.accident !== this.vis.accident ||
+      vis.big !== this.vis.big ||
+      vis.flowing !== this.vis.flowing
+    ) {
       this.vis = { ...vis };
       for (const e of this.entries.values()) this.applyState(e);
       for (const f of this.figures.values()) {
@@ -496,7 +500,8 @@ export class AmbientController {
   }
 
   private loop(o: Phaser.GameObjects.Sprite, key: string | null, still: number): void {
-    if (!key || this.reduced) {
+    // Kasse leer: Alle legen die Arbeit nieder (Ruhebild statt Grundschleife).
+    if (!key || this.reduced || !this.vis.flowing) {
       o.anims.stop();
       o.setFrame(still);
       return;

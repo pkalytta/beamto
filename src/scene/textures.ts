@@ -680,9 +680,13 @@ const FIRE_DIMS: Record<FireSize, [number, number]> = { s: [8, 9], m: [10, 14], 
 function paintFlame(p: Painter, ox: number, w: number, h: number, frame: number): void {
   const rand = seeded(w * 1000 + frame * 17 + 3);
   const mid = (w - 1) / 2;
+  // Kleine Flammen (Papierkorb) flackern stärker, sonst sieht man bei 8 px kaum Bewegung.
+  const low = w <= 8 ? 0.3 : 0.55;
+  // Die Flammenspitze wandert je Bild seitlich, damit das Feuer „züngelt“.
+  const lean = w <= 8 ? (frame % 2 === 0 ? -1 : 1) * (frame % 3 === 0 ? 0 : 1) : 0;
   for (let c = 0; c < w; c++) {
-    const t = 1 - Math.abs(c - mid) / (mid + 1);
-    const hc = Math.max(1, Math.round(h * t ** 0.9 * (0.55 + 0.45 * rand())));
+    const t = 1 - Math.abs(c - mid - lean) / (mid + 1);
+    const hc = Math.max(1, Math.round(h * Math.max(0.1, t) ** 0.9 * (low + (1 - low) * rand())));
     const mid1 = Math.round(hc * 0.75);
     const core = Math.round(hc * 0.45);
     p.rect(ox + c, h - hc, 1, hc, PAL.stampRed);
@@ -743,7 +747,7 @@ export function createTextures(scene: Phaser.Scene): void {
       scene.anims.create({
         key,
         frames: scene.anims.generateFrameNumbers(key, { start: 0, end: FIRE_FRAMES - 1 }),
-        frameRate: size === 'l' ? 12 : 9,
+        frameRate: size === 'l' ? 12 : size === 's' ? 11 : 9,
         repeat: -1,
       });
     }

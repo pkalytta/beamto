@@ -13,6 +13,8 @@ import {
   type BuildingLayout,
   type PlacedObject,
 } from './layout';
+import { PAL } from './pixels';
+import { labelScaleFor, PixelLabel } from './pixelLabel';
 import { ProjectSite } from './projectSite';
 import {
   artFrames,
@@ -84,11 +86,11 @@ export class OfficeScene extends Phaser.Scene {
   private staticImage: Phaser.GameObjects.Image | null = null;
   private staticFlip = 0;
   private readonly views = new Map<string, ObjectView>();
-  private readonly roomLabels = new Map<string, Phaser.GameObjects.Text>();
-  private readonly overflowLabels = new Map<string, Phaser.GameObjects.Text>();
-  private readonly noticeLabels = new Map<string, Phaser.GameObjects.Text>();
-  private plazaSign: Phaser.GameObjects.Text | null = null;
-  private plazaPlate: Phaser.GameObjects.Text | null = null;
+  private readonly roomLabels = new Map<string, PixelLabel>();
+  private readonly overflowLabels = new Map<string, PixelLabel>();
+  private readonly noticeLabels = new Map<string, PixelLabel>();
+  private plazaSign: PixelLabel | null = null;
+  private plazaPlate: PixelLabel | null = null;
   /** Zoom, für den die Beschriftungen zuletzt skaliert wurden. */
   private labelZoom = 0;
   // Auswahl: Pfeil über dem angeklickten Objekt
@@ -259,43 +261,26 @@ export class OfficeScene extends Phaser.Scene {
         continue;
       }
       const p = signPosition(room);
-      const label = this.add
-        .text(p.x, p.y, room.sign, {
-          fontFamily: 'VT323',
-          fontSize: '8px',
-          color: '#2B2420',
-          backgroundColor: '#F3EBD8',
-          padding: { x: 2, y: 0 },
-        })
+      const label = new PixelLabel(this, p.x, p.y, room.sign, {
+        color: PAL.ink,
+        background: PAL.paper,
+      })
         .setOrigin(0.5)
-        .setResolution(4)
         .setDepth(OVERLAY_DEPTH - 5);
       this.roomLabels.set(room.id, label);
     }
 
     // Behördenschild auf dem Vorplatz: groß „BAMA“, darunter das ausgeschriebene Schild.
     if (!this.plazaSign || !this.plazaPlate) {
-      this.plazaSign = this.add
-        .text(0, 0, 'BAMA', {
-          fontFamily: 'VT323',
-          fontSize: '20px',
-          color: '#FFCF3F',
-          backgroundColor: '#2B2420',
-          padding: { x: 3, y: 0 },
-        })
-        .setOrigin(0.5, 1)
-        .setResolution(4);
-      this.plazaPlate = this.add
-        .text(0, 0, 'Bundesamt für\nMittelabfluss', {
-          fontFamily: '"Pixelify Sans"',
-          fontSize: '12px',
-          color: '#2B2420',
-          backgroundColor: '#F3EBD8',
-          align: 'center',
-          padding: { x: 2, y: 0 },
-        })
-        .setOrigin(0.5, 0)
-        .setResolution(4);
+      this.plazaSign = new PixelLabel(this, 0, 0, 'BAMA', {
+        color: PAL.ember,
+        background: PAL.ink,
+        size: 2,
+      }).setOrigin(0.5, 1);
+      this.plazaPlate = new PixelLabel(this, 0, 0, 'Bundesamt für\nMittelabfluss', {
+        color: PAL.ink,
+        background: PAL.paper,
+      }).setOrigin(0.5, 0);
     }
     const { plaza } = layout;
     const s = isoToScreen(plaza.x + plaza.w - 1.5, plaza.y + 0.8, 14);
@@ -305,7 +290,7 @@ export class OfficeScene extends Phaser.Scene {
   }
 
   /** Alle Beschriftungen in der Welt (Türschilder, Überhang, Aushänge, Behördenschild). */
-  private labels(): Phaser.GameObjects.Text[] {
+  private labels(): PixelLabel[] {
     return [
       ...this.roomLabels.values(),
       ...this.overflowLabels.values(),
@@ -316,21 +301,18 @@ export class OfficeScene extends Phaser.Scene {
   }
 
   /**
-   * Hält die Beschriftungen lesbar: Unter Zoom 1 wachsen sie gegenläufig mit, und die Textur wird in
-   * der Auflösung gerendert, in der sie auf dem Bildschirm erscheint (sonst verschluckt das
-   * Verkleinern einzelne Pixelstriche).
+   * Hält die Beschriftungen scharf und gleich groß: Die Pixelschrift erscheint unabhängig vom Kamera-Zoom
+   * mit ganzzahliger Bildschirmgröße (labelScaleFor). Der Auswahlpfeil wächst nur unter Zoom 1 gegenläufig mit.
    */
   private syncLabelScale(force: boolean): void {
     const zoom = this.cameras.main.zoom;
     if (!force && zoom === this.labelZoom) return;
     this.labelZoom = zoom;
-    const scale = zoom < 1 ? 1 / zoom : 1;
-    const resolution = Math.max(1, Math.round(zoom * scale));
+    const scale = labelScaleFor(zoom);
     for (const label of this.labels()) {
       if (label.scaleX !== scale) label.setScale(scale);
-      if (label.style.resolution !== resolution) label.setResolution(resolution);
     }
-    this.marker?.setScale(scale);
+    this.marker?.setScale(zoom < 1 ? 1 / zoom : 1);
   }
 
   private createView(obj: PlacedObject): ObjectView {
@@ -480,16 +462,12 @@ export class OfficeScene extends Phaser.Scene {
       let label = this.overflowLabels.get(id);
       if (!label) {
         const p = isoToScreen(room.x + 4, room.y + 4, 0);
-        label = this.add
-          .text(p.x, p.y, '', {
-            fontFamily: 'VT323',
-            fontSize: '8px',
-            color: '#FFCF3F',
-            backgroundColor: '#2B2420',
-            padding: { x: 2, y: 1 },
-          })
+        label = new PixelLabel(this, p.x, p.y, '', {
+          color: PAL.ember,
+          background: PAL.ink,
+          padY: 2,
+        })
           .setOrigin(0.5)
-          .setResolution(4)
           .setDepth(OVERLAY_DEPTH - 3);
         this.overflowLabels.set(id, label);
       }
@@ -511,16 +489,11 @@ export class OfficeScene extends Phaser.Scene {
       const room = rooms.get(id);
       if (!room || this.noticeLabels.has(id)) continue;
       const p = isoToScreen(room.x + 4, room.y + 3.2, 0);
-      const label = this.add
-        .text(p.x, p.y, text, {
-          fontFamily: 'VT323',
-          fontSize: '8px',
-          color: '#B8322A',
-          backgroundColor: '#F3EBD8',
-          padding: { x: 2, y: 0 },
-        })
+      const label = new PixelLabel(this, p.x, p.y, text, {
+        color: PAL.stampRed,
+        background: PAL.paper,
+      })
         .setOrigin(0.5)
-        .setResolution(4)
         .setDepth(OVERLAY_DEPTH - 4);
       this.noticeLabels.set(id, label);
     }
@@ -541,9 +514,9 @@ export class OfficeScene extends Phaser.Scene {
       !force &&
       next.accident === v.accident &&
       next.big === v.big &&
-      next.scandal === v.scandal
+      next.scandal === v.scandal &&
+      next.flowing === v.flowing
     ) {
-      v.flowing = next.flowing;
       return;
     }
     const pressChanged = force || next.scandal !== v.scandal;
@@ -564,13 +537,15 @@ export class OfficeScene extends Phaser.Scene {
       }
     }
     if (view.fire) {
-      view.fire.setVisible(!grey);
+      // Kasse leer: Das Feuer geht überall aus, auch im Dienstofen.
+      const lit = !grey && this.visuals.flowing;
+      view.fire.setVisible(lit);
       const size: FireSize =
         obj.kind === 'stove' ? (this.visuals.big ? 'l' : 'm') : this.visuals.big ? 'm' : 's';
       const key = `fire-${size}`;
-      if (!grey && view.fire.anims.currentAnim?.key !== key) {
+      if (lit && (!view.fire.anims.isPlaying || view.fire.anims.currentAnim?.key !== key)) {
         view.fire.anims.play({ key, startFrame: Math.abs(obj.unit + 1) % FIRE_FRAMES });
-      } else if (grey) {
+      } else if (!lit) {
         view.fire.anims.stop();
       }
     }
@@ -640,6 +615,7 @@ export class OfficeScene extends Phaser.Scene {
     const big = this.visuals.big;
     for (const view of this.views.values()) {
       if (!view.smoke || view.grey) continue;
+      if (!this.visuals.flowing) continue;
       view.smokeIn -= delta;
       if (view.smokeIn > 0) continue;
       const base = view.obj.kind === 'stove' ? 650 : 1400;
