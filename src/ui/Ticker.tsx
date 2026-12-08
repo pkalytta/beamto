@@ -1,14 +1,24 @@
 import { scandalLevel } from '../core/economy';
 import type { GameController } from '../game';
+import { dateGags, markAprilFools } from './eggs';
 
 /**
  * Nachrichtenticker: zuerst die neuesten Eilmeldungen, dann Füllmeldungen der Redaktion
- * passend zur Skandal-Stufe (beide aus src/core/headlines.ts).
+ * passend zur Skandal-Stufe (beide aus src/core/headlines.ts). Dazu die Datums-Gags aus ./eggs.ts.
  */
 export function Ticker({ game }: { game: GameController }) {
   const s = game.state;
   const level = scandalLevel(s);
-  const items = [...s.news, ...s.headlines.filler.filter((f) => !s.news.includes(f))];
+  // Datums-Gags (Easter Eggs, GDD 14) nach dem echten Datum, nur in der Anzeige.
+  const today = new Date();
+  const items = markAprilFools(
+    [
+      ...s.news,
+      ...dateGags(today, s.history.length),
+      ...s.headlines.filler.filter((f) => !s.news.includes(f)),
+    ],
+    today,
+  );
   const line = `+++ ${items.join(' +++ ')} +++`;
   const label = ['Meldungen', 'Lokalpresse', 'Eilmeldung', 'U-Ausschuss'][level];
 

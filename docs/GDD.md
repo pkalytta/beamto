@@ -1295,3 +1295,46 @@ Nachtragshaushalt, Jubiläumsbeschaffung.
     `projectSite.ts`, Glaskasten, Dienstzimmer). Mit „Bewegung reduzieren“ ohne Aufploppen. „Flurfunk“ an/aus in den
     Einstellungen, je Gerät unter `amt-fuer-mittelabfluss/flurfunk` (`src/ui/flurfunkStore.ts`). Tests:
     `tests/chatter.test.ts`.
+- [x] **Easter Eggs:** versteckte Gags ohne relevanten Spielvorteil (höchstens ein kleiner Orden), von der
+  Spielleitung freigegeben. Kern bleibt deterministisch: Auslöser sitzen im UI, der Spiel-Zufall wird nie
+  berührt. Anhang „Unerledigte Vorgänge“ (Abschnitt 20 der Dienstanweisung) gibt vage Hinweise. Tests:
+  `tests/eggs.test.ts`, Komet in `tests/consulting.test.ts`.
+  - [x] **Beratungshaus „Komet“** („Komet – wir schlagen ein.“, erfunden): ab Rang 2 im Beratungsportal, aber nur
+    in etwa jedem vierten Quartal (Hash aus Namens-Seed, Haushaltsjahr und Quartal, `kometInTown` in
+    `src/core/consulting.ts`). Die einzige Firma, die liefert: 120.000 € Honorar, 300 €/s, 150 s Laufzeit, Ergebnis
+    Vorgänge für 60 % des Honorars, danach geht Komet von selbst (kein Folgeauftrag, nicht kündbar, kein Würfeln).
+    Keine SMS aufs Diensthandy (auch freihändig nicht), übersteht Berateraffären, nicht im Vergabevermerk
+    nachträglich. Eigene, freundliche Meldungen (`komet-start`, `komet-deliver`), nie in negativen Schlagzeilen;
+    Stammpersonal reagiert mit eigenen Sprüchen (Reaktion `komet`). Im Glaskasten fünf feste Figuren in Pullovern
+    mit Kometen-Anstecker, Namensschild beim Antippen und eigene Sprechblasen (Erkennungsspruch zuerst und etwa
+    jedes zweite Mal): Martin Wippe (Projektleitung), Waldo Anti-Kanow (Architektur, „Ich bin sicher nicht vom
+    KGB.“), Peter Davids (Entwicklung), Mario Stüber (Betrieb), Klaus Fromm (Qualitätssicherung). Nie in Rügen,
+    Affären oder Ausschüssen. Orden „Ein Komet im Behördenhimmel“ (Ehrennadel) für die erste Beauftragung. Die
+    Bots beauftragen Komet nicht (Simulation unverändert). Daten in `src/content/consulting.ts` (`KOMET`,
+    `KOMET_TEAM`), Szene `src/scene/consultingSite.ts`, Schilder `src/scene/nameTexts.ts`.
+  - [x] **Aktenzeichen rückwärts:** Wer das Aktenzeichen der Personalakte („P-526 01/2027“) rückwärts eintippt
+    („720210625P“, Trennzeichen egal, nicht in Eingabefeldern), bekommt den Stempel „Vorgang erledigt“ und den
+    versteckten Orden „Vorgang erledigt“ (`src/ui/EasterEggs.tsx`, `src/core/eggs.ts`).
+  - [x] **Konami-Code:** ↑↑↓↓←→←→ B A schaltet 30 s den Hausmeister:in-Modus ein: Szene im Kellerlicht mit
+    flackernder Neonröhre, Zettel mit Spruch von Hausmeister Kowalski. Keine Wirkung auf die Wirtschaft.
+  - [x] **Spielfigur „Kafka“:** Heißt die Spielfigur Kafka (Vor- oder Nachname), hat jeder Umlaufzettel eine
+    zweite Seite („Anlage“), die man vor dem Abzeichnen umblättern muss (`KafkaPages`).
+  - [x] **Akten-Konfetti:** Zehnmal kurz hintereinander auf einen Aktenschrank klicken (Dienstzimmer, Büros) lässt
+    Papierschnipsel regnen (`makeCabinet` in `src/scene/OfficeScene.ts`). Einen Schredder gibt es in der Szene
+    nicht, daher der Aktenschrank.
+  - [x] **Datums-Gags** (echtes Datum, nur im Ticker, `src/ui/eggs.ts`): am 1. April wird die erste Meldung als
+    „ausnahmsweise erfunden“ markiert, am 29. Februar eine Schalttag-Meldung, an Freitag dem 13. verweigert das
+    Faxgerät aus Aberglauben, Dienstjubiläen nach 10, 25 und 40 abgeschlossenen Haushaltsjahren.
+  - [x] **Fußnoten-Kaskade:** Am Ende der Dienstanweisung (Abschnitt 20, „Schlussbestimmungen“) verweist jede
+    Fußnote auf die nächste; wer bis zur letzten aufklappt, bekommt den versteckten Orden „Sie lesen das
+    wirklich?“.
+  - [x] **„Sind Sie noch da?“:** Nach 10 Minuten ohne Eingabe bei sichtbarem Tab kommt ein Umlaufzettel „Bitte
+    Anwesenheit abzeichnen.“ (aus, wenn Umlaufzettel abgeschaltet sind).
+  - [x] **Abschnitt „Unerledigte Vorgänge“** in der Dienstanweisung mit vagen Hinweisen auf alle Eggs.
+  - [ ] **Kasse genau 0,00 € zum Jahresende → Orden „Punktlandung“:** nicht gebaut, weil es den Orden
+    „Punktlandung“ schon gibt (genau 100,00 %, Kasse erst in der letzten Dezemberwoche leer). Ein zweiter Orden
+    für „Kasse leer“ wäre kein Easter Egg, das passiert in fast jedem vollständigen Jahr.
+  - Versteckte Orden (`secret: true` in `src/content/achievements.ts`) stehen in der Personalakte bis zur
+    Verleihung als „Verschlusssache“; sie zählen wie alle Orden zum Ordensbonus (+1 %). Ohne neuen Teilzustand im
+    Spielstand: verliehen ist verliehen (`state.orders`); der Komet-Zähler steckt in
+    `state.consulting.stats.komet` (Sanitizer, alte Stände laden mit 0).

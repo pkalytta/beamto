@@ -14,6 +14,9 @@ export const CONSULTING_TRIGGERS = [
   'consulting-affair',
   'consulting-reset',
   'consulting-backdate',
+  // Easter Egg „Komet“: eigene, freundliche Meldungen (Komet taucht nie in den übrigen auf).
+  'komet-start',
+  'komet-deliver',
 ] as const;
 
 export type ConsultingTrigger = (typeof CONSULTING_TRIGGERS)[number];
@@ -29,6 +32,8 @@ export const CONSULTING_TRIGGER_PARAMS: Readonly<
   'consulting-affair': [],
   'consulting-reset': [],
   'consulting-backdate': [],
+  'komet-start': ['betrag'],
+  'komet-deliver': [],
 };
 
 const ALL: readonly HeadlineLevel[] = [0, 1, 2, 3];
@@ -94,5 +99,18 @@ export const CONSULTING_HEADLINES: readonly HeadlineTemplate[] = [
     'Vergabevermerke für Beraterverträge nachträglich angelegt, Datum „etwa damals“',
     'BAMA findet fehlende Vergabevermerke, Druckdatum: heute',
     'Vergabeakte Beratung jetzt vollständig, Tinte noch feucht',
+  ]),
+  ...group('komet-start', 'komet-start', [
+    'Kleines Haus „Komet“ erhält Auftrag über {betrag}, Angebot hatte nur zwei Seiten',
+    'Komet zieht in den Glaskasten: fünf Leute, kein Flipchart, ein Zeitplan',
+    'BAMA beauftragt Komet. {sprecher}: „Wir wissen auch nicht genau, wie das passiert ist“',
+    'Komet startet im BAMA, Projektplan passt auf eine Seite und wird eingehalten',
+  ]),
+  ...group('komet-ergebnis', 'komet-deliver', [
+    'Komet liefert pünktlich. Amt ratlos, Abnahme ohne Mängel',
+    'Sensation in Bonn: Beratungshaus liefert, was bestellt war',
+    'Komet übergibt laufendes Fachverfahren und geht. Kein Folgeauftrag, kein Anschlussangebot',
+    'Komet räumt den Glaskasten auf und verabschiedet sich. Pförtner gerührt',
+    'Projekt von Komet fertig, Dokumentation liegt bei. {sprecher}: „Das ist neu für uns“',
   ]),
 ];

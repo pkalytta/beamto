@@ -75,6 +75,7 @@ export type HelpChapterId =
   | 'itprojekte'
   | 'bauprojekte'
   | 'glossar'
+  | 'unerledigt'
   | 'lobby'
   | 'beratung';
 
@@ -91,6 +92,11 @@ export interface HelpSection {
   readonly facts?: readonly HelpFact[];
   /** Satirischer Randvermerk (kursiv, Kugelschreiberblau). */
   readonly note?: string;
+  /**
+   * Fußnoten-Kaskade (Easter Egg, GDD 14): Jede Fußnote verweist auf die nächste und klappt beim Anklicken auf.
+   * Wer bis zur letzten liest, bekommt den Orden „Sie lesen das wirklich?“.
+   */
+  readonly footnotes?: readonly string[];
 }
 
 export interface HelpChapter {
@@ -181,6 +187,49 @@ export function seilschaftenFor(spent: number): number {
 // --- Kapitel ------------------------------------------------------------------
 
 const firstRank = RANKS[0]!;
+
+/**
+ * Anhang „Unerledigte Vorgänge“ (Easter Eggs, GDD 14): vage Hinweise auf versteckte Vorgänge und am Ende die
+ * Fußnoten-Kaskade. Absichtlich ohne Zahlen und ohne Anleitung.
+ */
+const UNERLEDIGT_CHAPTER: HelpChapter = {
+  id: 'unerledigt',
+  number: '20',
+  title: 'Unerledigte Vorgänge',
+  intro:
+    'Anhang zur Dienstanweisung. Die folgenden Vorgänge sind seit Jahren offen. Zuständigkeit ungeklärt, Wiedervorlage unbestimmt.',
+  sections: [
+    {
+      title: 'Offene Wiedervorlagen',
+      text: [
+        'Vorgang 1: Ein Aktenzeichen, das man von hinten liest, gilt als erledigt. Wer seines kennt, sollte es einmal ausprobieren.',
+        'Vorgang 2: Der Hausmeister schwört auf eine Tastenfolge aus seiner Jugend. Hoch, runter, links, rechts, und dann irgendwas mit Buchstaben.',
+        'Vorgang 3: Ein Aktenschrank im Dienstzimmer ist voller, als er aussieht. Er öffnet sich erst, wenn man oft genug klopft.',
+        'Vorgang 4: Gelegentlich bewirbt sich ein kleines Beratungshaus, das tatsächlich liefert. Nicht in jedem Quartal, nicht ab Rang 1.',
+        'Vorgang 5: Wer heißt wie ein bekannter Schriftsteller mit Behördenerfahrung, bekommt mehr Papier.',
+        'Vorgang 6: An manchen Kalendertagen arbeitet die Nachrichtenredaktion anders. Das Faxgerät ist abergläubisch.',
+        'Vorgang 7: Wer lange nichts tut, wird irgendwann gefragt, ob er noch da ist. Das ist keine Kritik.',
+      ],
+      note: 'Diese Liste ist unvollständig. Die Vollständigkeit wurde im Mitzeichnungsverfahren nicht festgestellt.',
+    },
+    {
+      title: 'Schlussbestimmungen',
+      text: [
+        'Diese Dienstanweisung tritt am Tag nach ihrer Bekanntgabe in Kraft, sofern sie gelesen wurde. Ergänzende Hinweise ergeben sich aus den Fußnoten.',
+      ],
+      footnotes: [
+        'Siehe hierzu die Erläuterungen in Fußnote 2.',
+        'Die Erläuterungen ergeben sich aus der Gesamtschau mit Fußnote 3.',
+        'Fußnote 3 gilt nur in Verbindung mit Fußnote 4, sofern Fußnote 2 nicht entgegensteht.',
+        'Entfällt. Siehe aber Fußnote 5.',
+        'Die Fußnoten 1 bis 4 sind in der Reihenfolge ihrer Bearbeitung zu lesen. Ausnahmen regelt Fußnote 6.',
+        'Ausnahmen werden nicht zugelassen. Einzelheiten in Fußnote 7.',
+        'Dieser Fußnote ist nichts hinzuzufügen. Außer Fußnote 8.',
+        'Sie lesen das wirklich?',
+      ],
+    },
+  ],
+};
 
 export const HELP_CHAPTERS: readonly HelpChapter[] = [
   {
@@ -908,6 +957,7 @@ export const HELP_CHAPTERS: readonly HelpChapter[] = [
       },
     ],
   },
+  UNERLEDIGT_CHAPTER,
 ];
 
 export const HELP_BY_ID: Readonly<Record<HelpChapterId, HelpChapter>> = Object.fromEntries(

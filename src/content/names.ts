@@ -369,6 +369,12 @@ export const RESERVED_LAST_NAMES = [
   'Schnittmenge',
   'Nebenkost',
   'Testat',
+  // Komet-Team (Easter Egg, src/content/consulting.ts): nie in anderen, gar negativen Rollen
+  'Wippe',
+  'Anti-Kanow',
+  'Davids',
+  'Stüber',
+  'Fromm',
 ] as const;
 
 // --- Figuren in der Szene ----------------------------------------------------------

@@ -34,7 +34,10 @@ import type { HelpChapter, HintDef } from './help';
 const NBSP = ' ';
 const pct = (share: number): string => formatPercent(share, 0);
 const seconds = (s: number): string => `${formatNumber(s)}${NBSP}s`;
-const firms: readonly ConsultingFirmDef[] = CONSULTING_FIRMS;
+/** Die üblichen Häuser; das seltene Haus (Easter Egg „Komet“) steht nur als Gerücht im Randvermerk. */
+const firms: readonly ConsultingFirmDef[] = (
+  CONSULTING_FIRMS as readonly ConsultingFirmDef[]
+).filter((f) => !f.rare);
 
 function rankName(rank: number): string {
   return RANKS[rank - 1]?.title ?? `Rang ${rank}`;
@@ -65,7 +68,7 @@ export const CONSULTING_HELP_CHAPTER: HelpChapter = {
         label: `${f.name}: ${f.product}`,
         value: `${formatMoney(f.fee)} · ${formatRate(f.rate)} · ${periodText(f.seconds)} · ${deliverableText(f.deliverable)}${f.minRank > CONSULTING.minRank ? ` · ab ${rankName(f.minRank)}` : ''}`,
       })),
-      note: 'Alle Beratungshäuser sind frei erfunden. Ähnlichkeiten mit echten Foliensätzen sind unvermeidlich.',
+      note: 'Alle Beratungshäuser sind frei erfunden. Ähnlichkeiten mit echten Foliensätzen sind unvermeidlich. Gerüchten zufolge bewirbt sich in manchen Quartalen ein kleines Haus, das tatsächlich liefert.',
     },
     {
       title: 'Ergebnis und Folgeauftrag-Automatik',

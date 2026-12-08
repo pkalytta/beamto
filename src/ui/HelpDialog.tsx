@@ -160,7 +160,11 @@ function HelpWindow({ game, audio }: { game: GameController; audio: AudioControl
                 ‹ Inhaltsverzeichnis
               </button>
             </div>
-            <ChapterView chapter={chapter} state={game.state} />
+            <ChapterView
+              chapter={chapter}
+              state={game.state}
+              onFootnotesRead={() => game.awardSecretOrder('fussnoten')}
+            />
             <nav
               aria-label="Blättern"
               class="flex flex-wrap justify-between gap-2 border-t-2 border-pc-face px-4 py-3"
@@ -194,7 +198,16 @@ function HelpWindow({ game, audio }: { game: GameController; audio: AudioControl
 }
 
 /** Ein Kapitel als Dokument: Kopf, Einleitung, Abschnitte, Kennzahlen, Randvermerke, „Ihr Stand“. */
-export function ChapterView({ chapter, state }: { chapter: HelpChapter; state: GameState }) {
+export function ChapterView({
+  chapter,
+  state,
+  onFootnotesRead,
+}: {
+  chapter: HelpChapter;
+  state: GameState;
+  /** Letzte Fußnote der Kaskade aufgeklappt (Easter Egg „Sie lesen das wirklich?“). */
+  onFootnotesRead?: () => void;
+}) {
   const live = chapter.live?.(state) ?? [];
   return (
     <article class="px-4 py-3 text-ink lg:px-6 lg:py-4" data-testid="help-chapter">
@@ -224,6 +237,13 @@ export function ChapterView({ chapter, state }: { chapter: HelpChapter; state: G
               <Digits text={paragraph} />
             </p>
           ))}
+          {section.footnotes && section.footnotes.length > 0 && (
+            <Footnotes
+              key={`${chapter.id}:${section.title}`}
+              notes={section.footnotes}
+              onRead={onFootnotesRead}
+            />
+          )}
           {section.facts && section.facts.length > 0 && <Facts facts={section.facts} />}
           {section.note && (
             <p class="mt-2 -rotate-1 text-sm text-ink-blue italic">
@@ -251,6 +271,52 @@ export function ChapterView({ chapter, state }: { chapter: HelpChapter; state: G
         </section>
       )}
     </article>
+  );
+}
+
+/**
+ * Fußnoten-Kaskade: Ein Verweis klappt die nächste Fußnote auf, die wieder auf die nächste verweist. Bei der
+ * letzten meldet sie `onRead` (versteckter Orden).
+ */
+function Footnotes({
+  notes,
+  onRead,
+}: {
+  notes: readonly string[];
+  onRead?: (() => void) | undefined;
+}) {
+  const [open, setOpen] = useState(0);
+  const more = (): void => {
+    const next = Math.min(open + 1, notes.length);
+    setOpen(next);
+    if (next === notes.length) onRead?.();
+  };
+  const marker = (n: number) => (
+    <button
+      type="button"
+      class="ml-1 align-super font-pc text-base leading-3 text-ink-blue underline decoration-dotted"
+      onClick={more}
+      aria-label={`Fußnote ${n} aufklappen`}
+      data-footnote={n}
+    >
+      {n}
+    </button>
+  );
+  return (
+    <div class="mb-2 text-sm leading-5">
+      <p>Zu den Fußnoten.{open === 0 && marker(1)}</p>
+      {open > 0 && (
+        <ol class="mt-2 border-t-2 border-paper-line pt-1 text-sm leading-4">
+          {notes.slice(0, open).map((note, i) => (
+            <li class="py-0.5" data-footnote-text={i + 1}>
+              <span class="mr-1 align-super font-pc text-base leading-3">{i + 1}</span>
+              <Digits text={note} class="font-pc text-base leading-3" />
+              {i === open - 1 && open < notes.length && marker(open + 1)}
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
   );
 }
 

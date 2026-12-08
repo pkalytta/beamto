@@ -27,6 +27,7 @@ import {
   engagementFiles,
   engagementSecondsLeft,
   isHandyInquiry,
+  isRareFirm,
   lockedFirms,
   noticeSecondsLeft,
   periodText,
@@ -353,44 +354,50 @@ function EngagementRow({ game, e }: { game: GameController; e: Engagement }) {
       <p class="mt-1 text-base leading-5">
         Laufzeitende in {num(Math.ceil(left))} s · Ergebnis: {deliverableText(def.deliverable)}
       </p>
-      <div class="mt-1 flex flex-wrap items-center gap-2">
-        {e.cancelled ? (
-          <>
-            <span class="border-2 border-stamp-green px-1 text-base leading-5 text-stamp-green">
-              Gekündigt zum Laufzeitende
-            </span>
-            {notice > 0 && (
+      {isRareFirm(e.firm) ? (
+        <p class="mt-1 text-base leading-5 text-stamp-green" data-komet-engagement>
+          Endet mit der Lieferung. Kein Folgeauftrag, keine SMS, keine Kündigung nötig.
+        </p>
+      ) : (
+        <div class="mt-1 flex flex-wrap items-center gap-2">
+          {e.cancelled ? (
+            <>
+              <span class="border-2 border-stamp-green px-1 text-base leading-5 text-stamp-green">
+                Gekündigt zum Laufzeitende
+              </span>
+              {notice > 0 && (
+                <button
+                  type="button"
+                  class="bevel px-2 text-base leading-5"
+                  disabled={busy}
+                  onClick={() => game.run((st) => revokeCancellation(st, e.uid))}
+                >
+                  Kündigung zurückziehen
+                </button>
+              )}
+            </>
+          ) : notice > 0 ? (
+            <>
               <button
                 type="button"
-                class="bevel px-2 text-base leading-5"
+                class="stamp stamp-red"
                 disabled={busy}
-                onClick={() => game.run((st) => revokeCancellation(st, e.uid))}
+                onClick={() => game.run((st) => cancelFollowUp(st, e.uid))}
+                data-cancel-followup={def.id}
               >
-                Kündigung zurückziehen
+                <span>Folgeauftrag kündigen</span>
               </button>
-            )}
-          </>
-        ) : notice > 0 ? (
-          <>
-            <button
-              type="button"
-              class="stamp stamp-red"
-              disabled={busy}
-              onClick={() => game.run((st) => cancelFollowUp(st, e.uid))}
-              data-cancel-followup={def.id}
-            >
-              <span>Folgeauftrag kündigen</span>
-            </button>
-            <span class="text-base leading-5 text-pc-dark">
-              Kündigungsfrist noch {num(Math.ceil(notice))} s
+              <span class="text-base leading-5 text-pc-dark">
+                Kündigungsfrist noch {num(Math.ceil(notice))} s
+              </span>
+            </>
+          ) : (
+            <span class="text-base leading-5 text-stamp-red">
+              Kündigungsfrist verstrichen: verlängert sich automatisch
             </span>
-          </>
-        ) : (
-          <span class="text-base leading-5 text-stamp-red">
-            Kündigungsfrist verstrichen: verlängert sich automatisch
-          </span>
-        )}
-      </div>
+          )}
+        </div>
+      )}
     </li>
   );
 }
@@ -438,28 +445,49 @@ function FirmCard({ game, firm }: { game: GameController; firm: ConsultingFirmDe
     game.run((st) => commissionConsulting(st, id, mode));
   };
   const reason = check !== 'ok' && checkDirect !== 'ok' ? CHECK_TEXT[checkDirect] : null;
-  const stats: [string, string][] = [
-    ['Honorar', formatMoney(fee)],
-    ['Tagessatz', formatRate(firm.rate)],
-    ['Laufzeit', periodText(firm.seconds)],
-    [
-      'Vorgänge',
-      `${num(engagementFiles(id, 'ausschreibung'))} / ${num(engagementFiles(id, 'freihaendig'))} freih.`,
-    ],
-    ['Folgeauftrag', `Tagessatz +${pct(firm.rateGrowth)}`],
-    ['Trotz Kündigung', `${pct(firm.stickiness)} verlängert`],
-    [
-      'Diensthandy',
-      `+${pct(commissionRisk(s, id, 'ausschreibung'))} / +${pct(commissionRisk(s, id, 'freihaendig'))} freih.`,
-    ],
-  ];
+  const rare = firm.rare === true;
+  const stats: [string, string][] = rare
+    ? [
+        ['Honorar', formatMoney(fee)],
+        ['Tagessatz', formatRate(firm.rate)],
+        ['Laufzeit', periodText(firm.seconds)],
+        [
+          'Vorgänge',
+          `${num(engagementFiles(id, 'ausschreibung'))} / ${num(engagementFiles(id, 'freihaendig'))} freih.`,
+        ],
+        ['Folgeauftrag', 'keiner (wirklich)'],
+        ['Diensthandy', 'keine SMS'],
+        ['Im Haus', 'nur dieses Quartal'],
+      ]
+    : [
+        ['Honorar', formatMoney(fee)],
+        ['Tagessatz', formatRate(firm.rate)],
+        ['Laufzeit', periodText(firm.seconds)],
+        [
+          'Vorgänge',
+          `${num(engagementFiles(id, 'ausschreibung'))} / ${num(engagementFiles(id, 'freihaendig'))} freih.`,
+        ],
+        ['Folgeauftrag', `Tagessatz +${pct(firm.rateGrowth)}`],
+        ['Trotz Kündigung', `${pct(firm.stickiness)} verlängert`],
+        [
+          'Diensthandy',
+          `+${pct(commissionRisk(s, id, 'ausschreibung'))} / +${pct(commissionRisk(s, id, 'freihaendig'))} freih.`,
+        ],
+      ];
   return (
     <li
-      class={`paper flex flex-col p-2 font-body ${running ? 'opacity-70' : ''}`}
+      class={`paper flex flex-col p-2 font-body ${running ? 'opacity-70' : ''} ${
+        rare ? 'border-ink-blue' : ''
+      }`}
       data-firm={firm.id}
     >
-      <p class="font-display text-base leading-5">
+      <p class="flex items-baseline justify-between gap-2 font-display text-base leading-5">
         <Digits text={firm.name} />
+        {rare && (
+          <span class="-rotate-2 border-2 border-double border-ink-blue px-1 text-sm leading-4 text-ink-blue uppercase">
+            Selten
+          </span>
+        )}
       </p>
       <p class="text-sm leading-4 text-ink-blue">Ansprechperson: {firm.contact}</p>
       <p class="mb-1 text-sm leading-4 text-pc-dark italic">

@@ -213,3 +213,53 @@
     animation: none;
   }
 }
+
+/* Easter Eggs (GDD 14): Stempel „Vorgang erledigt“ knallt in harten Stufen aufs Blatt. */
+@keyframes egg-stamp {
+  0% {
+    transform: rotate(-8deg) scale(2.5);
+    opacity: 0;
+  }
+  50% {
+    transform: rotate(-8deg) scale(0.9);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(-8deg) scale(1);
+    opacity: 1;
+  }
+}
+
+.egg-stamp {
+  transform: rotate(-8deg);
+  animation: egg-stamp 240ms steps(3, end) 1;
+}
+
+/* Hausmeister:in-Modus (Konami-Code): Neonröhre im Keller, rein optisch. */
+@keyframes egg-neon {
+  0%,
+  92% {
+    filter: sepia(0.55) saturate(0.7) brightness(0.92);
+  }
+  94% {
+    filter: sepia(0.55) saturate(0.7) brightness(0.6);
+  }
+  96%,
+  100% {
+    filter: sepia(0.55) saturate(0.7) brightness(0.92);
+  }
+}
+
+.hausmeister canvas {
+  animation: egg-neon 3s steps(1, end) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .egg-stamp {
+    animation: none;
+  }
+  .hausmeister canvas {
+    animation: none;
+    filter: sepia(0.55) saturate(0.7) brightness(0.92);
+  }
+}

@@ -2,6 +2,7 @@
  * Texte für Namensschilder und Türschild-Langnamen in der Szene (GDD 14, „Lustige Namen“ und „Lustigere
  * Abteilungsnamen“). Rein funktional (ohne Phaser), damit testbar; gezeichnet wird in nameplates.ts.
  */
+import { KOMET_TEAM, kometName, type KometMember } from '../content/consulting';
 import { QUOTES } from '../content/headlines';
 import {
   ENSEMBLE,
@@ -264,4 +265,29 @@ export function deskTag(
     role: `Sachbearbeitung, Büro ${room.sign}`,
     saying: sayingFor('desk', ctx, obj.id, tap),
   };
+}
+
+// --- Komet (Easter Egg, GDD 14) --------------------------------------------------
+
+/** Mitglied des Komet-Teams zur Figuren-Kennung `komet:<id>`, sonst null. */
+export function kometMember(figureId: string): KometMember | null {
+  if (!figureId.startsWith('komet:')) return null;
+  const id = figureId.slice('komet:'.length);
+  return KOMET_TEAM.find((m) => m.id === id) ?? null;
+}
+
+/**
+ * Spruch Nummer `tap` eines Komet-Mitglieds: Der Erkennungsspruch kommt zuerst und danach jedes zweite Mal,
+ * dazwischen die übrigen Sprüche der Reihe nach.
+ */
+export function kometSaying(member: KometMember, tap: number): string {
+  if (tap % 2 === 0 || member.sayings.length === 0) return member.signature;
+  return member.sayings[Math.floor(tap / 2) % member.sayings.length]!;
+}
+
+/** Namensschild einer Komet-Figur: fester Name, Rolle bei Komet, freundlicher Spruch. */
+export function kometTag(figureId: string, tap = 0): NameTag | null {
+  const member = kometMember(figureId);
+  if (!member) return null;
+  return { name: kometName(member), role: member.role, saying: kometSaying(member, tap) };
 }
