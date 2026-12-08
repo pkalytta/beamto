@@ -1,6 +1,7 @@
 import { staffCount } from './staffing';
 import { BALANCE, OFFLINE, SPECIAL_FUNDS, YEAR_SECONDS } from '../content/balance';
 import { announce } from './headlines';
+import { networkOfflineBonus } from './network';
 import { random } from './rng';
 import { advance } from './simulation';
 import type { GameState } from './state';
@@ -65,7 +66,7 @@ function freezeAuditDeadlines(state: GameState, seconds: number): void {
 
 /** Effizienz im Homeoffice: Spielzeit je Sekunde Abwesenheit (Verdienstkreuz „Dienstjubiläum“ erhöht). */
 export function offlineEfficiency(state: GameState): number {
-  return OFFLINE.efficiency + orderBonuses(state).offlineEfficiency;
+  return OFFLINE.efficiency + orderBonuses(state).offlineEfficiency + networkOfflineBonus(state);
 }
 
 /** Würfelt, wie viele der `staff` Mitarbeitenden nicht erreichbar waren (0 bis staff). */

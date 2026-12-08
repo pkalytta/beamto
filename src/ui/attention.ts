@@ -1,7 +1,6 @@
 import { ORDER_BY_ID, ORDER_IDS } from '../content/achievements';
 import { CHANNEL_BY_ID, channelsForRank } from '../content/channels';
 import { CONSULTING } from '../content/consulting';
-import { NETWORK_NODES } from '../content/network';
 import type { OrgUnitType } from '../content/org';
 import { rankDef } from '../content/ranks';
 import { UPGRADE_BY_ID, UPGRADE_IDS } from '../content/upgrades';
@@ -14,7 +13,7 @@ import {
   noticeSecondsLeft,
 } from '../core/consulting';
 import { firmOf } from '../core/consultingState';
-import { canUnlockNode } from '../core/network';
+import { networkSomethingAffordable } from '../core/network';
 import { canAttachUnit, canRestaff, orgAvailable } from '../core/org';
 import { supplementaryAvailable } from '../core/politics';
 import { PHASE_PILOT } from '../content/projects';
@@ -202,8 +201,8 @@ export function attentionItems(state: GameState): AttentionItem[] {
     }
   }
 
-  // Netzwerk: Seilschaften ausgebbar (bis zur nächsten Beförderung mit neuen Seilschaften).
-  if (NETWORK_NODES.some((n) => canUnlockNode(state, n.id) === 'ok')) {
+  // Netzwerk: Knoten oder Netzwerkpflege knüpfbar (bis zu neuen Seilschaften, etwa bei der Beförderung).
+  if (networkSomethingAffordable(state)) {
     add('netzwerk', `netzwerk:${state.seilschaftenEarned}`, 'Seilschaften ausgebbar');
   }
 

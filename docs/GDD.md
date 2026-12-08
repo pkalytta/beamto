@@ -604,12 +604,33 @@ Externe:r weiter und verkauft dem BAMA Gutachten (ein neuer Spielmodus, nur als 
 | **Ausgabereste übertragen** | 25 % des Haushaltsrests verfallen nicht |
 | **Doppelhaushalt** | Jahresabschluss nur alle 2 Jahre, das Budget dafür doppelt |
 
-Zusätzlich gibt jede Seilschaft passiv **+2 % auf alle Verbrennungsraten**.
+Zusätzlich gibt jede je erhaltene Seilschaft passiv **+2 % auf alle Verbrennungsraten** (Ausgeben schmälert ihn nicht).
 
 **Umsetzung in M8 (`src/content/network.ts`):** Baum mit Vorgängern und Kosten in Seilschaften: Parteibuch (1) →
 Stammtisch (1), Golfclub (2), Vetternwirtschaft (2); Stammtisch → Fraktionsdisziplin (2), Schwager im Bauamt (3,
 wirkt erst mit Bau-Kanälen); Golfclub → Drehtür (3); Fraktionsdisziplin → Ausgabereste übertragen (4).
 Der Doppelhaushalt folgt später. Der passive Bonus zählt alle je erhaltenen Seilschaften, auch ausgegebene.
+
+**Neue Ebenen und Dauerknoten (Stand 08.12.2026):** Ab Rang 3 gibt es 30 bis 90 Seilschaften je Beförderung, der
+Grundbaum kostet aber nur 18. Deshalb öffnen sich zwei weitere Ebenen mit eigener Wurzel (`fromRank`, vorher sichtbar
+und als „ab Rang n“ gesperrt):
+
+| Ebene | Knoten (Kosten) | Effekt |
+|---|---|---|
+| ab Rang 3 | Kaminabend im Ministerium (8) | Sondermittel −25 % Vorgänge |
+| | → Ehrenmitglied im Förderverein (12) | Rechnungshof kommt 25 % seltener |
+| | → Beiratsvorsitz (16) | Genehmigungen −25 % Vorgänge |
+| | Förderverein → Hintergrundkreis Hauptstadtpresse (20) | Skandal wächst 20 % langsamer |
+| | Beiratsvorsitz → Ministerialrat a. D. als Pate (24) | Gegengutachten fliegen halb so oft auf |
+| ab Rang 4 | Aufsichtsratsmandat (20) | IT +40 % Rate (Kanäle und IT-Projekte) |
+| | → Kuratorium der Stiftung Amtskultur (25) | OEs −25 % Preis (auch Wiederbesetzung) |
+| | → Parlamentarischer Abend (30) | Homeoffice-Effizienz +15 Prozentpunkte |
+| | Kuratorium → Bundesverdienst-Netzwerk (35) | Planstellen −25 % Preis |
+| | Parl. Abend → Ständiger Gast im Haushaltsausschuss (40) | 50 % des Haushaltsrests verfallen nicht |
+
+Dazu ab Rang 3 der wiederholbare Dauerknoten **Netzwerkpflege** als Senke für übrige Seilschaften: Stufe n kostet
+`ceil(5 × 1,2^n)` (5, 6, 8, 9, 11 …), jede Stufe gibt +2 % auf alle Raten (additiv, in der Laufbahn-Multiplikation).
+Werte in `NETWORK_NODES` und `NETWORK_CARE`, Wirkungen zentral in `src/core/network.ts`. Balancing: BALANCING.md 21.
 
 ---
 

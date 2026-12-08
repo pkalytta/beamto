@@ -1,7 +1,13 @@
 import { ORDER_IDS, type OrderId } from '../content/achievements';
 import { BALANCE, YEAR_SECONDS } from '../content/balance';
 import { CHANNEL_IDS, type ChannelCategory, type ChannelId } from '../content/channels';
-import { NETWORK_IDS, type NetworkNodeId } from '../content/network';
+import {
+  NETWORK_BY_ID,
+  NETWORK_CARE,
+  NETWORK_IDS,
+  nodeFromRank,
+  type NetworkNodeId,
+} from '../content/network';
 import { ORG_UNIT_TYPES, RESPONSIBILITIES, type OrgUnitType } from '../content/org';
 import { MAX_RANK } from '../content/ranks';
 import { TUTORIAL_STEP_COUNT } from '../content/tutorial';
@@ -424,7 +430,8 @@ function sanitizeState(raw: RawState): GameState {
     rankSpent: amount(raw.rankSpent, amount(raw.lifetimeSpent, base.lifetimeSpent)),
     seilschaften: count(raw.seilschaften, base.seilschaften),
     seilschaftenEarned: count(raw.seilschaftenEarned, base.seilschaftenEarned),
-    network: networkRecord(raw.network),
+    network: {},
+    networkCare: 0,
     org: base.org,
     promotions: promotions(raw.promotions),
     lobby: sanitizeLobby(raw.lobby, base.lobby),
@@ -433,6 +440,9 @@ function sanitizeState(raw: RawState): GameState {
     consulting: sanitizeConsulting(raw.consulting, base.consulting, BALANCE.firstYear),
     names: sanitizeNames(raw.names, base.names),
   };
+  // Knoten und Netzwerkpflege höherer Ebenen gibt es erst ab ihrem Rang (ältere Stände kennen beides nicht).
+  state.network = networkRecord(raw.network, state.rank);
+  state.networkCare = state.rank >= NETWORK_CARE.fromRank ? count(raw.networkCare, 0) : 0;
   state.org = orgState(raw.org, state.rank);
   // Ab Rang 3 hängen Sachgebiete unter Referaten (repariert auch Stände ohne Referat Z 4), ab Rang 4 Referate
   // unter Abteilungen (repariert Stände ohne Abteilung 2).
@@ -446,10 +456,12 @@ function sanitizeState(raw: RawState): GameState {
   return state;
 }
 
-function networkRecord(value: unknown): Partial<Record<NetworkNodeId, boolean>> {
+function networkRecord(value: unknown, rank: number): Partial<Record<NetworkNodeId, boolean>> {
   const out: Partial<Record<NetworkNodeId, boolean>> = {};
   if (!isRecord(value)) return out;
-  for (const id of NETWORK_IDS) if (value[id] === true) out[id] = true;
+  for (const id of NETWORK_IDS) {
+    if (value[id] === true && rank >= nodeFromRank(NETWORK_BY_ID[id])) out[id] = true;
+  }
   return out;
 }
 

@@ -6,7 +6,7 @@ import { spend } from './ledger';
 import { addNote, type GameState } from './state';
 import { scandalGainFactor } from './upgrades';
 import { orderBonuses } from './orderEffects';
-import { networkScandalDecayFactor } from './network';
+import { networkScandalDecayFactor, networkScandalGainFactor } from './network';
 import { lobbyScandalFactor } from './lobbyState';
 import {
   politicsReportFactor,
@@ -64,7 +64,8 @@ export function scandalForSpending(state: GameState, euros: number, weight: numb
       weight *
       scandalGainFactor(state) *
       lobbyScandalFactor(state) *
-      politicsScandalGainFactor(state)) /
+      politicsScandalGainFactor(state) *
+      networkScandalGainFactor(state)) /
     requiredRate(state)
   );
 }

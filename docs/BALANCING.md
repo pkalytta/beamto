@@ -1008,3 +1008,63 @@ eine andere Art von Bonus, berechnet an einer Stelle (`orderBonuses()` in `src/c
 
 Beförderungsjahre unverändert, die Ansätze liegen am Ende 23–31 % höher (Medaillen, Schaufel und Lückenloser
 Mittelabfluss). Offline-Effizienz und U-Ausschuss-Dauer spielen in der Simulation kaum eine Rolle.
+
+## 21. Netzwerk: neue Ebenen ab Rang 3 und 4, Dauerknoten Netzwerkpflege (08.12.2026)
+
+Rückmeldung der Spielleitung: Ab Rang 3 gibt es 30 bis 90 Seilschaften je Beförderung (Bots: 27–34 nach Rang 2,
+78–107 nach Rang 3), der Netzwerk-Baum hatte aber nur 8 Knoten für zusammen 18 Seilschaften. Entscheidung: neue
+Knoten je Rang plus ein wiederholbarer Dauerknoten.
+
+- **Passiver Bonus geprüft:** `seilschaftMultiplier` zählt `seilschaftenEarned` (je erhalten), nicht den Bestand.
+  Ausgeben wird also nicht bestraft; der Dialog sagt das schon. Unverändert +2 % je Seilschaft.
+- **Ebene ab Rang 3** (80 Seilschaften), **ab Rang 4** (150): je fünf Knoten mit eigener Wurzel, `fromRank` sperrt sie
+  hart bis zum Rang (Karte „Gesperrt: ab Rang n“). Werte und Effekte in GDD 7.1, Berechnung zentral in
+  `src/core/network.ts` (neue Wirkungsarten `specialFundsFiles`, `approvalFiles`, `counterReportRisk`,
+  `scandalGain`, `orgPrice`, `postPrice`, `offlineEfficiency`; Förderverein und Haushaltsausschuss nutzen
+  `auditChance` und `carryOver`).
+- **Netzwerkpflege** (`NETWORK_CARE`, ab Rang 3): Stufe n kostet `ceil(5 × 1,2^n)`, jede Stufe +2 % auf alle Raten
+  (`1 + 0,02 × Stufe`, Faktor in `careerMultiplier`). 10 Stufen kosten 133 Seilschaften für +20 %, also deutlich
+  weniger als der passive Bonus derselben Seilschaften (+266 %): eine Senke, keine Pflicht.
+- **Bot:** knüpft nach jeder Beförderung wie bisher die billigsten verfügbaren Knoten, danach Netzwerkpflege mit dem
+  Rest. Am Ende der 20 Jahre (active) 13–14 Knoten und Stufe 1–3.
+
+**Zwischenstände (active, Seeds 1–5, Jahr in Rang 4, in dem „übertrifft“ erreicht wird):**
+
+| Variante | „übertrifft“ R4 | im 2. Jahr |
+|---|---|---|
+| vorher | 3/3/2/2/3 | 2/5 |
+| erster Entwurf (Förderverein Vorgänge +25 %, Kaminabend und Beirat −40 %) | 2/2/2/2/2 | 5/5 |
+| ohne Ebene 3 | – | 2/5 |
+| ohne Förderverein (Vorgänge) | – | 1/5 |
+| Förderverein → Rechnungshof −25 %, Kaminabend/Beirat −40 % | 2/3/2/3/2 | 3/5 |
+| **übernommen:** dazu Kaminabend und Beirat −25 % | 3/2/2/3/3 | **2/5** |
+
+Mehr Vorgänge sind in Rang 3/4 der Engpass (Zeichnungsbefugnis, Sondermittel ×100): +25 % Vorgänge aus Rang 3
+trugen sich in Rang 4 weiter und brachten „übertrifft“ überall ins 2. Jahr. Der Förderverein wirkt deshalb auf den
+Rechnungshof. Schon vorher erreichten zwei von fünf Seeds „übertrifft“ im 2. Jahr in Rang 4 (seit Abschnitt 20); das
+bleibt so (2/5), wird aber nicht häufiger.
+
+**Volllauf `npm run sim -- --seeds 5 --years 20 --summary`, vorher → nachher (Median):**
+
+- **Rang 1 und 2:** alle Zeilen identisch (idle komplett; greedy bis 2039; active bis 2034). In active 2035 weichen
+  nur Dezember-Anteil und Berater ab (13,5 → 13,3 %, 5,7 → 5,9 %), weil zwei Seeds dort schon in Rang 3 sind.
+- **Beförderungsjahre** unverändert: active Rang 3 ab 2036, Rang 4 ab 2040; greedy Rang 3 ab 2040 (Median).
+
+| active (Median) | Ansatz | Quote | Rate |
+|---|---|---|---|
+| 2037 (Rang 3) | 1,88 → 1,94 Mrd. € | 100 → 100 % | 1,41 → 1,36 Mio. €/s |
+| 2039 (Rang 3) | 5,50 → 5,50 Mrd. € | 87,6 → 92,1 % | 3,63 → 3,92 Mio. €/s |
+| 2040 (1. Jahr Rang 4) | 5,59 → 7,21 Mrd. € | 100 → 100 % | 23,3 → 24,7 Mio. €/s |
+| 2042 | 142,1 → 138,5 Mrd. € | 100 → 100 % | 67,5 → 133,1 Mio. €/s |
+| 2044 | 276,4 → 328,2 Mrd. € | 80,0 → 99,5 % | 115,3 → 190,8 Mio. €/s |
+| 2046 | 353,1 → 498,5 Mrd. € | 70,8 → 57,1 % | 169,4 → 214,3 Mio. €/s |
+
+| greedy (Median, Rang 3) | Ansatz | Rate |
+|---|---|---|
+| 2041 | 653 → 653 Mio. € | 816 → 847 Tsd. €/s |
+| 2043 | 2,55 → 2,66 Mrd. € | 2,22 → 2,29 Mio. €/s |
+| 2046 | 5,69 → 5,80 Mrd. € | 3,74 → 3,83 Mio. €/s |
+
+Rang 3 wird leicht schneller (active: „übertrifft“ in Rang 3 in 3 statt 1 Seed schon im 2. Jahr, Rate −4 bis +8 %),
+Rang 4 deutlich reicher ab dem 3. Jahr (Aufsichtsrat, Netzwerkpflege, Ausgabereste 50 %). „Herausragend“ in Rang 4:
+Jahr 4/4/3/4/4 statt 4/4/4/4/4 (Rang 5 bleibt gesperrt).

@@ -3,7 +3,13 @@ import { CHANNEL_BY_ID, CHANNEL_IDS, type ChannelDef, type ChannelId } from '../
 import { rankDef } from '../content/ranks';
 import { isDecember } from './calendar';
 import { orderBonuses } from './orderEffects';
-import { networkCategoryPrice, networkCategoryRate, seilschaftMultiplier } from './network';
+import {
+  networkApprovalFactor,
+  networkCareMultiplier,
+  networkCategoryPrice,
+  networkCategoryRate,
+  seilschaftMultiplier,
+} from './network';
 import { heritageMultiplier, orgBaseRate, orgFilesRate, responsibilityFactor } from './org';
 import {
   approvalFactor,
@@ -61,7 +67,7 @@ export function nextPurchaseFiles(state: GameState, id: ChannelId): number {
  */
 export function approvalFiles(state: GameState, id: ChannelId): number {
   const base = CHANNEL_BY_ID[id].approvalFiles ?? 0;
-  const factor = approvalFactor(state);
+  const factor = approvalFactor(state) * networkApprovalFactor(state);
   return factor === 1 ? base : Math.ceil(base * factor);
 }
 
@@ -95,9 +101,14 @@ export function orderFilesFactor(state: GameState): number {
   return orderBonuses(state).files;
 }
 
-/** Dauerhafte Boni aus der Laufbahn: Orden, Seilschaften, „Erbhof“ erhaltener OEs. */
+/** Dauerhafte Boni aus der Laufbahn: Orden, Seilschaften, Netzwerkpflege, „Erbhof“ erhaltener OEs. */
 export function careerMultiplier(state: GameState): number {
-  return orderBurnFactor(state) * seilschaftMultiplier(state) * heritageMultiplier(state);
+  return (
+    orderBurnFactor(state) *
+    seilschaftMultiplier(state) *
+    networkCareMultiplier(state) *
+    heritageMultiplier(state)
+  );
 }
 
 /** Dezemberfieber: Grundmultiplikator plus Anträge und Verdienstkreuz „Goldene Schaufel“. */

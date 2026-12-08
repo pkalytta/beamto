@@ -31,7 +31,7 @@ import {
 } from '../../src/core/scandal';
 import { NETWORK_BY_ID, NETWORK_IDS } from '../../src/content/network';
 import { appraisal, canPromote } from '../../src/core/career';
-import { unlockNode } from '../../src/core/network';
+import { tendNetwork, unlockNode } from '../../src/core/network';
 import {
   attachUnit,
   canAttachUnit,
@@ -543,7 +543,10 @@ export function botWantsPromotion(_bot: Bot, state: GameState): boolean {
   return canPromote(state) === 'ok' && appraisal(state) === 2;
 }
 
-/** Nach der Beförderung: Seilschaften in die billigsten verfügbaren Netzwerk-Knoten stecken. */
+/**
+ * Nach der Beförderung: Seilschaften in die billigsten verfügbaren Netzwerk-Knoten stecken (ab Rang 3 auch die
+ * neuen Ebenen), den Rest in die Netzwerkpflege.
+ */
 export function botAfterPromotion(_bot: Bot, state: GameState): void {
   const order = [...NETWORK_IDS].sort((a, b) => NETWORK_BY_ID[a].cost - NETWORK_BY_ID[b].cost);
   let progress = true;
@@ -551,4 +554,5 @@ export function botAfterPromotion(_bot: Bot, state: GameState): void {
     progress = false;
     for (const id of order) if (unlockNode(state, id) === 'ok') progress = true;
   }
+  while (tendNetwork(state) === 'ok');
 }

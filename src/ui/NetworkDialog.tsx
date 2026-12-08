@@ -1,5 +1,6 @@
 import { useEffect } from 'preact/hooks';
-import { NETWORK_BY_ID, type NetworkNodeId } from '../content/network';
+import { NETWORK_BY_ID, NETWORK_CARE, type NetworkNodeId } from '../content/network';
+import { rankDef } from '../content/ranks';
 import { formatFactor, formatPercent } from '../core/format';
 import { seilschaftMultiplier } from '../core/network';
 import type { GameState } from '../core/state';
@@ -8,6 +9,8 @@ import { SEEN_DETAIL } from './attention';
 import { useSeenWhile } from './AttentionDot';
 import {
   BONUS_PER_SEILSCHAFT,
+  careView,
+  NETWORK_TIERS,
   networkTree,
   nodeView,
   seilschaftBonus,
@@ -18,7 +21,12 @@ import {
 import { Digits } from './Digits';
 import { HelpTip } from './HelpTip';
 
-const TREE: NetworkTree = networkTree();
+/** Eine Pinnwand je Ebene (Grundbaum, ab Rang 3, ab Rang 4). */
+const TREES: readonly { readonly tier: number; readonly tree: NetworkTree }[] = NETWORK_TIERS.map(
+  (tier) => ({ tier, tree: networkTree(tier) }),
+);
+/** Alle Pinnwände teilen sich die Spaltenbreite des breitesten Baums, schmalere stehen mittig. */
+const COLUMNS = Math.max(...TREES.map((t) => t.tree.columns));
 
 /** Höhe der Verbindungszeile zwischen zwei Ebenen (px). */
 const STRING_ROW = 24;
@@ -48,6 +56,7 @@ export function NetworkDialog({ game }: { game: GameController }) {
   const unlock = (id: NetworkNodeId): void => {
     game.unlockNode(id);
   };
+  const care = careView(s);
 
   return (
     <div
@@ -88,6 +97,12 @@ export function NetworkDialog({ game }: { game: GameController }) {
             {s.seilschaftenEarned} erhalten = +{formatPercent(seilschaftBonus(s), 0)} auf alle Raten
             ({formatFactor(seilschaftMultiplier(s))})
           </p>
+          {care.level > 0 && (
+            <p class="w-full lg:text-right">
+              {NETWORK_CARE.name} Stufe {care.level} = +{formatPercent(care.bonus, 0)} auf alle
+              Raten
+            </p>
+          )}
         </div>
 
         <div class="min-h-0 flex-1 overflow-y-auto border-y-2 border-pc-dark bg-desk-wood px-2 pt-4 pb-3">
@@ -97,13 +112,24 @@ export function NetworkDialog({ game }: { game: GameController }) {
               Kaffee ausgeben, niemandem widersprechen.
             </p>
           )}
-          <PinBoard state={s} onUnlock={unlock} />
-          <PinList state={s} onUnlock={unlock} />
+          {TREES.map(({ tier, tree }) => (
+            <section class="mb-4 flex flex-col gap-3" data-tier={tier}>
+              {tier > 1 && <TierHeading tier={tier} rank={s.rank} />}
+              <PinBoard state={s} tree={tree} onUnlock={unlock} />
+              <PinList state={s} tree={tree} onUnlock={unlock} />
+            </section>
+          ))}
+          <section class="flex flex-col gap-3" data-tier="care">
+            <TierHeading tier={NETWORK_CARE.fromRank} rank={s.rank} label="Dauerknoten" />
+            <div class="flex lg:mx-auto lg:w-1/2 lg:px-2">
+              <CareCard state={s} onTend={() => game.tendNetwork()} />
+            </div>
+          </section>
         </div>
 
         <p class="px-2 py-1 font-pc text-base leading-5 text-pc-dark">
-          Kontakte bleiben bei jeder Beförderung erhalten. Freischalten kostet Seilschaften, der
-          passive Bonus zählt alle je erhaltenen.
+          Kontakte bleiben bei jeder Beförderung erhalten. Neue Ebenen öffnen sich ab Rang 3 und 4.
+          Freischalten kostet Seilschaften, der passive Bonus zählt alle je erhaltenen.
         </p>
       </section>
     </div>
@@ -113,47 +139,82 @@ export function NetworkDialog({ game }: { game: GameController }) {
 /** Desktop: Baum als Raster. Jede Ebene eine Kartenzeile, dazwischen eine Zeile mit den Fäden. */
 function PinBoard({
   state,
+  tree,
   onUnlock,
 }: {
   state: GameState;
+  tree: NetworkTree;
   onUnlock: (id: NetworkNodeId) => void;
 }) {
   const rows: string[] = [];
-  for (let level = 0; level < TREE.levels; level++) {
+  for (let level = 0; level < tree.levels; level++) {
     rows.push('auto');
-    if (level < TREE.levels - 1) rows.push(`${STRING_ROW}px`);
+    if (level < tree.levels - 1) rows.push(`${STRING_ROW}px`);
   }
+  // Schmalere Bäume mittig unter den breitesten.
+  const offset = (COLUMNS - tree.columns) / 2;
   return (
     <div
       class="grid max-lg:hidden"
       style={{
-        gridTemplateColumns: `repeat(${TREE.columns * SUB}, minmax(0, 1fr))`,
+        gridTemplateColumns: `repeat(${COLUMNS * SUB}, minmax(0, 1fr))`,
         gridTemplateRows: rows.join(' '),
       }}
     >
-      {TREE.nodes.map((node) => (
+      {tree.nodes.map((node) => (
         <div
           class="flex px-2"
           style={{
-            gridColumn: `${node.col * SUB + 1} / span ${SUB}`,
+            gridColumn: `${(node.col + offset) * SUB + 1} / span ${SUB}`,
             gridRow: node.depth * 2 + 1,
           }}
         >
           <NodeCard state={state} node={node} onUnlock={onUnlock} />
         </div>
       ))}
-      {Array.from({ length: TREE.levels - 1 }, (_, level) => (
-        <Strings state={state} level={level} />
+      {Array.from({ length: tree.levels - 1 }, (_, level) => (
+        <Strings state={state} tree={tree} offset={offset} level={level} />
       ))}
     </div>
   );
 }
 
+/** Trennzeile über einer Ebene: „Ab Rang 3 (Abteilungsleiter:in)“, gesperrt bis dahin. */
+function TierHeading({ tier, rank, label }: { tier: number; rank: number; label?: string }) {
+  const open = rank >= tier;
+  return (
+    <h3
+      class={`flex flex-wrap items-center gap-x-2 border-2 px-2 py-1 font-display text-base leading-5 ${
+        open
+          ? 'border-ink bg-paper text-ink'
+          : 'border-dashed border-paper-line bg-folder-beige/70 text-ink/60'
+      }`}
+    >
+      {label && <span>{label} ·</span>}
+      <span>
+        Ab Rang <span class="font-pc text-xl leading-4">{tier}</span>
+      </span>
+      <span class="text-sm">({rankDef(tier).title})</span>
+      {!open && <span class="ml-auto text-sm text-stamp-red">noch gesperrt</span>}
+    </h3>
+  );
+}
+
 /** Rote Fäden von den Karten einer Ebene zu ihren Nachfolgern (rechtwinklig, im Pixel-Stil, ohne SVG-Skalierung). */
-function Strings({ state, level }: { state: GameState; level: number }) {
-  const x = (col: number): number => ((col + 0.5) / TREE.columns) * 100;
-  const byId = new Map(TREE.nodes.map((n) => [n.id, n]));
-  const edges = TREE.edges
+function Strings({
+  state,
+  tree,
+  offset,
+  level,
+}: {
+  state: GameState;
+  tree: NetworkTree;
+  offset: number;
+  level: number;
+}) {
+  const x = (col: number): number => ((col + offset + 0.5) / COLUMNS) * 100;
+  const byId = new Map(tree.nodes.map((n) => [n.id, n]));
+  const edges = tree.edges
     .map((e) => ({
       from: byId.get(e.from)!,
       to: byId.get(e.to)!,
@@ -205,10 +266,18 @@ function Strings({ state, level }: { state: GameState; level: number }) {
 }
 
 /** Mobil: eingerückte Liste in Baum-Reihenfolge. */
-function PinList({ state, onUnlock }: { state: GameState; onUnlock: (id: NetworkNodeId) => void }) {
+function PinList({
+  state,
+  tree,
+  onUnlock,
+}: {
+  state: GameState;
+  tree: NetworkTree;
+  onUnlock: (id: NetworkNodeId) => void;
+}) {
   return (
     <ul class="flex flex-col gap-3 lg:hidden">
-      {TREE.nodes.map((node) => (
+      {tree.nodes.map((node) => (
         <li
           class={`flex ${node.depth > 0 ? 'border-l-2 border-stamp-red pl-3' : ''}`}
           style={{ marginLeft: `${Math.max(node.depth - 1, 0) * 16 + (node.depth > 0 ? 8 : 0)}px` }}
@@ -232,7 +301,7 @@ export function NodeCard({
   const def = NETWORK_BY_ID[node.id];
   const view = nodeView(state, node.id);
   const owned = view.status === 'owned';
-  const locked = view.status === 'locked';
+  const locked = view.status === 'locked' || view.status === 'rank';
 
   return (
     <article
@@ -298,9 +367,89 @@ export function NodeCard({
             </span>
           </>
         )}
-        {locked && (
+        {view.status === 'rank' && (
+          <span class="text-sm leading-4">
+            Gesperrt: ab Rang <span class="font-pc text-lg leading-4">{view.fromRank}</span>
+          </span>
+        )}
+        {view.status === 'locked' && (
           <span class="text-sm leading-4">
             Gesperrt: Vorgänger fehlt ({view.missing.join(', ')})
+          </span>
+        )}
+      </footer>
+    </article>
+  );
+}
+
+/** Dauerknoten „Netzwerkpflege“: beliebig oft knüpfbar, jede Stufe teurer. */
+export function CareCard({ state, onTend }: { state: GameState; onTend: () => void }) {
+  const view = careView(state);
+  const locked = view.status === 'rank';
+  return (
+    <article
+      class={`relative flex w-full flex-col gap-1 border-2 p-2 pt-3 ${
+        locked
+          ? 'border-dashed border-paper-line bg-folder-beige/70 text-ink/60'
+          : 'border-ink bg-paper shadow-hard'
+      }`}
+      aria-label={NETWORK_CARE.name}
+      data-node="netzwerkpflege"
+      data-status={view.status}
+    >
+      <span
+        class={`absolute -top-2 left-1/2 h-3 w-3 -translate-x-1/2 border-2 border-ink ${
+          view.level > 0 ? 'bg-stamp-red' : 'bg-pc-shadow'
+        }`}
+        aria-hidden="true"
+      />
+      <header class="flex items-start justify-between gap-2">
+        <h3 class="font-display text-base leading-5">
+          {NETWORK_CARE.name} · Stufe <span class="font-pc text-xl leading-4">{view.level}</span>
+        </h3>
+        <span
+          class="flex shrink-0 items-center gap-1 border-2 border-ink bg-ember px-1 font-pc text-xl leading-5 text-ink tabular-nums"
+          title={`Nächste Stufe: ${view.cost} ${seilschaftenWord(view.cost)}`}
+        >
+          {view.cost}
+          <SeilschaftIcon class="h-3 w-3" />
+        </span>
+      </header>
+      <p class="text-sm leading-4">
+        <Digits
+          text={`Je Stufe +${formatPercent(view.perLevel, 0)} auf alle Raten, beliebig oft. Jede Stufe kostet ${formatFactor(NETWORK_CARE.costGrowth)} der vorigen.`}
+          class="font-pc text-lg leading-4"
+        />
+      </p>
+      <p class="text-sm leading-4">
+        <Digits
+          text={`Bisher: +${formatPercent(view.bonus, 0)} auf alle Raten`}
+          class="font-pc text-lg leading-4"
+        />
+      </p>
+      <p class="text-sm leading-4 text-ink-blue italic">
+        „<Digits text={NETWORK_CARE.flavor} class="font-pc text-lg leading-4 not-italic" />“
+      </p>
+      <footer class="mt-auto flex flex-wrap items-center gap-2 pt-1">
+        {view.status === 'ok' && (
+          <button type="button" class="stamp stamp-green -rotate-1" onClick={onTend}>
+            <span>Kontakt pflegen</span>
+          </button>
+        )}
+        {view.status === 'too-expensive' && (
+          <>
+            <button type="button" class="stamp -rotate-1" disabled>
+              <span>Kontakt pflegen</span>
+            </button>
+            <span class="text-sm leading-4 text-stamp-red">
+              Zu teuer: <span class="font-pc text-lg leading-4">{view.shortfall}</span>{' '}
+              {seilschaftenWord(view.shortfall)} {view.shortfall === 1 ? 'fehlt' : 'fehlen'}
+            </span>
+          </>
+        )}
+        {locked && (
+          <span class="text-sm leading-4">
+            Gesperrt: ab Rang <span class="font-pc text-lg leading-4">{view.fromRank}</span>
           </span>
         )}
       </footer>
