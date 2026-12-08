@@ -19,8 +19,8 @@ import { SeilschaftIcon } from './NetworkDialog';
 import { BlockBar, OrgChartIcon } from './TopBar';
 
 /**
- * Kompakte Kopfzeile für die mobile Ansicht (GDD 12.2): Datum, Kassenbestand, Quote und ⚙.
- * Die übrigen Angaben der Desktop-Kopfzeile klappen auf Antippen auf.
+ * Kompakte Kopfzeile für die mobile Ansicht (GDD 12.2): Datum, Kassenbestand, Quote und ⚙,
+ * darunter Vorgänge und Verbrennung. Rang, Name, Beurteilung und Netzwerk klappen über „Details“ auf.
  */
 export function MobileTopBar({
   game,
@@ -44,8 +44,8 @@ export function MobileTopBar({
   const orgNew = useAttention(game, ['organigramm'], SEEN_ENTRY);
 
   return (
-    <header class="bevel shrink-0 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] lg:hidden">
-      <div class="flex items-stretch gap-2 px-2 py-1">
+    <header class="bevel relative shrink-0 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] lg:hidden">
+      <div class="flex items-stretch gap-2 px-2 pt-1">
         <div
           class={`flex shrink-0 items-center gap-1 border-2 border-ink px-2 text-white ${
             december ? 'animate-pulse bg-fire' : 'bg-stamp-red'
@@ -58,14 +58,7 @@ export function MobileTopBar({
           </span>
         </div>
 
-        <button
-          type="button"
-          class="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left"
-          aria-expanded={open}
-          aria-controls="mobile-topbar-details"
-          aria-label={`Haushaltsdaten ein- oder ausklappen${attentionSuffix(folded)}`}
-          onClick={() => setOpen(!open)}
-        >
+        <div class="flex min-h-11 min-w-0 flex-1 items-center gap-2">
           <span class="shrink-0 border-2 border-pc-dark bg-term-bg px-2 font-pc text-[32px] leading-7 text-money tabular-nums">
             {formatMoney(s.cash)}
           </span>
@@ -76,11 +69,7 @@ export function MobileTopBar({
             </span>
             <BlockBar share={q} />
           </span>
-          <span class="relative shrink-0 font-pc text-xl leading-5" aria-hidden="true">
-            {open ? '▴' : '▾'}
-            {folded.length > 0 && !open && <AttentionDot silent />}
-          </span>
-        </button>
+        </div>
 
         {/* Unter 480 px reicht der Platz neben Kasse und Quote nicht: dann steht „?“ in der aufgeklappten Zeile. */}
         <button
@@ -104,18 +93,54 @@ export function MobileTopBar({
         </button>
       </div>
 
+      {/* Zweite Zeile: Vorgänge und Verbrennung wie auf dem Desktop, rechts der Knopf für die Details. */}
+      <div class="flex items-center gap-2 px-2 py-1 font-pc text-xl leading-5 tabular-nums">
+        <span class="paper min-w-0 truncate px-2 py-0.5 shadow-none" title="Vorgänge">
+          📁 {formatNumber(s.files)}
+        </span>
+        <span
+          class="min-w-0 truncate border-2 border-pc-dark bg-night px-2 py-0.5 text-ember"
+          title="Verbrennung"
+        >
+          🔥 {formatRate(burnRate(s))}
+        </span>
+        {/* Sichtbar 32 px hoch, die Tap-Fläche reicht per Pseudo-Element auf 44 px. */}
+        <button
+          type="button"
+          class="relative ml-auto flex h-8 shrink-0 before:absolute before:-inset-1.5 before:content-[''] active:translate-x-px active:translate-y-px"
+          aria-expanded={open}
+          aria-controls="mobile-topbar-details"
+          aria-label={`Details zu Haushalt und Laufbahn ${open ? 'einklappen' : 'ausklappen'}${attentionSuffix(folded)}`}
+          onClick={() => setOpen(!open)}
+        >
+          <span class="bevel flex items-center gap-2 px-2">
+            <span class="font-display text-base leading-5">Details</span>
+            <span aria-hidden="true">{open ? '▴' : '▾'}</span>
+          </span>
+          {folded.length > 0 && !open && <AttentionDot silent />}
+        </button>
+      </div>
+
+      {open && (
+        <button
+          type="button"
+          class="fixed inset-0 z-20 cursor-default bg-black/40"
+          aria-label="Details schließen"
+          onClick={() => setOpen(false)}
+        />
+      )}
       {open && (
         <div
           id="mobile-topbar-details"
-          class="grid grid-cols-2 gap-x-3 border-t-2 border-pc-shadow px-2 py-1 font-pc text-xl leading-6 tabular-nums"
+          class="bevel absolute inset-x-0 top-full z-20 grid max-h-[70dvh] grid-cols-2 gap-x-3 overflow-y-auto border-t-2 border-pc-shadow px-2 py-1 font-pc text-xl leading-6 tabular-nums shadow-hard"
         >
           <span>Haushaltsjahr {s.year}</span>
           <span class={december ? 'text-stamp-red' : 'text-ink-blue'}>
             {december ? 'Dezemberfieber! ×2' : `Noch ${daysLeft(s.year, s.elapsedInYear)} Tage`}
           </span>
-          <span>📁 Vorgänge: {formatNumber(s.files)}</span>
-          <span>🔥 {formatRate(burnRate(s))}</span>
-          <span class="col-span-2">Mittelabfluss: {formatMoney(s.spentThisYear)}</span>
+          <span class="col-span-2">
+            Mittelabfluss: {formatMoney(s.spentThisYear)} ({formatPercent(q)})
+          </span>
           <span class="col-span-2 mt-1 border-t-2 border-dotted border-pc-shadow pt-1">
             <span class="block truncate">{playerFullName(s)}</span>
             {playerRankTitle(s)}, {def.grade} · {def.areaShort}

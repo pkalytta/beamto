@@ -7,13 +7,24 @@ import {
 } from '../content/channels';
 import { approvalFiles, channelRate, nextPrice, nextPurchaseFiles } from '../core/economy';
 import { formatMoney, formatNumber, formatRate } from '../core/format';
-import { canBuy, needsApproval } from '../core/simulation';
+import { canBuy, needsApproval, type BuyResult } from '../core/simulation';
 import { LobbyChannelBadge } from './Lobby';
 import type { GameController } from '../game';
 import { SEEN_DETAIL } from './attention';
 import { AttentionDot, seenOnInteraction, useAttention } from './AttentionDot';
 import { Digits } from './Digits';
 import { HelpTip } from './HelpTip';
+
+/**
+ * Warum „Kaufen“ gerade nicht geht: steht unter der Zeile und als Tooltip am Knopf.
+ * Nach dem 31.12. steht der Jahresabschluss ohnehin im Vordergrund, dafür keine Zeile.
+ */
+const BUY_REASONS: Partial<Record<BuyResult, string>> = {
+  'too-expensive': 'Zu wenig Geld',
+  'not-enough-files': 'Zu wenige Vorgänge',
+  blocked: 'Vergabesperre nach Lobbyaffäre',
+  frozen: 'Haushaltssperre oder vorläufige Haushaltsführung',
+};
 
 /** So lange bleibt ein in der Szene angeklickter Kanal hervorgehoben. */
 const SELECTION_MS = 4000;
@@ -98,6 +109,9 @@ function ChannelRow({
   const status = canBuy(s, id);
   const buyable = status === 'ok';
   const files = nextPurchaseFiles(s, id);
+  const reason = BUY_REASONS[status];
+  const approvalReason =
+    s.yearEnd === null && s.files < approvalCost ? BUY_REASONS['not-enough-files'] : undefined;
   const fresh = useAttention(game, ['kanaele'], SEEN_DETAIL, id);
 
   return (
@@ -147,12 +161,18 @@ function ChannelRow({
             <Visibility level={def.visibility} />
           </div>
         )}
+        {(locked ? approvalReason : reason) && (
+          <p class="mt-1 text-sm leading-4 text-stamp-red" data-testid="buy-reason">
+            {locked ? approvalReason : reason}
+          </p>
+        )}
       </div>
       {locked ? (
         <button
           type="button"
           class="stamp stamp-green shrink-0 rotate-1"
           disabled={s.files < approvalCost || s.yearEnd !== null}
+          title={approvalReason}
           onClick={() => game.approve(id)}
         >
           <span>Genehmigen</span>
@@ -162,9 +182,7 @@ function ChannelRow({
           type="button"
           class="stamp stamp-blue shrink-0 -rotate-1"
           disabled={!buyable}
-          title={
-            status === 'frozen' ? 'Haushaltssperre oder vorläufige Haushaltsführung' : undefined
-          }
+          title={reason}
           onClick={() => game.buy(id)}
         >
           <span>Kaufen</span>
