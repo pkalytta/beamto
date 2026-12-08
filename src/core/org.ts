@@ -3,6 +3,7 @@ import type { PostId } from '../content/staffing';
 import {
   ABTEILUNGEN,
   ORG,
+  duplicateBonus,
   ORG_UNIT_TYPES,
   OWN_UNIT,
   REFERAT_CODES,
@@ -456,12 +457,12 @@ export function orgFilesRate(state: GameState): number {
 
 /**
  * Zuständigkeiten (GDD 8.4): Die erste besetzte OE einer Kategorie gibt +25 %, jede weitere
- * (Doppelzuständigkeit) noch einmal +50 %.
+ * (Doppelzuständigkeit) noch einmal +50 % (ab Rang 4 nur +10 %).
  */
 export function responsibilityFactor(state: GameState, category: ChannelCategory): number {
   const n = staffedUnits(state).filter((u) => u.responsibility === category).length;
   if (n === 0) return 1;
-  return 1 + ORG.responsibilityBonus + ORG.duplicateBonus * (n - 1);
+  return 1 + ORG.responsibilityBonus + duplicateBonus(state.rank) * (n - 1);
 }
 
 /** „Erbhof“: Jede erhaltene OE gibt dauerhaft +1 % auf alle Raten, auch unbesetzt. */

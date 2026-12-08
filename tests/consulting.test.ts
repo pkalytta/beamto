@@ -5,6 +5,7 @@ import {
   CONSULTING_FIRM_BY_ID,
   CONSULTING_FIRM_IDS,
   CONSULTING_FIRMS,
+  consultingPriceTier,
   KOMET,
   KOMET_TEAM,
   type ConsultingFirmDef,
@@ -39,6 +40,7 @@ import {
   startConsultingAffair,
   tickConsulting,
 } from '../src/core/consulting';
+import { firmRate } from '../src/core/consultingState';
 import { burnRate, capacityRate, globalMultiplier, visibleRate } from '../src/core/economy';
 import { formatNumber, formatPercent } from '../src/core/format';
 import { applyOffline } from '../src/core/offline';
@@ -241,6 +243,41 @@ describe('Beratung: Raten', () => {
     expect(commissionRisk(g, 'mckonsult', 'ausschreibung')).toBeCloseTo(
       risk * (CONSULTING.networkRisk.golfclub ?? 1),
     );
+  });
+});
+
+describe('Beratung: Preisliste nach Rang', () => {
+  it('ab Rang 4 kosten Honorar und Tagessatz das Zehnfache, Komet bleibt beim alten Preis', () => {
+    const tier = CONSULTING.priceTiers[0];
+    expect(tier.fromRank).toBe(4);
+    expect(tier.factor).toBe(10);
+    expect(consultingPriceTier(3)).toBeNull();
+    expect(consultingPriceTier(4)).toBe(tier);
+
+    const s = rank3();
+    const fee3 = engagementFee(s, 'mckonsult');
+    commissionConsulting(s, 'mckonsult');
+    const rate3 = consultingBaseRate(s);
+    s.rank = 4;
+    expect(engagementFee(s, 'mckonsult')).toBe(fee3 * tier.factor);
+    expect(engagementFee(s, 'folie')).toBe(CONSULTING_FIRM_BY_ID.folie.fee * tier.factor);
+    // Laufende Verträge rechnen nach der neuen Preisliste ab.
+    expect(consultingBaseRate(s)).toBeCloseTo(rate3 * tier.factor);
+    expect(firmRate(s, CONSULTING_FIRM_BY_ID.synergon)).toBe(
+      CONSULTING_FIRM_BY_ID.synergon.rate * tier.factor,
+    );
+    expect(engagementFee(s, 'komet')).toBe(CONSULTING_FIRM_BY_ID.komet.fee);
+    expect(firmRate(s, CONSULTING_FIRM_BY_ID.komet)).toBe(CONSULTING_FIRM_BY_ID.komet.rate);
+    expect(commissionRisk(s, 'komet', 'freihaendig')).toBe(0);
+  });
+
+  it('die Prozesslandkarte wird teurer, aber nicht größer', () => {
+    const s = rank3();
+    commissionConsulting(s, 'synergon');
+    const e = only(s, 'synergon');
+    const files3 = deliverableAmount(s, e);
+    s.rank = 4;
+    expect(deliverableAmount(s, e)).toBe(files3);
   });
 });
 

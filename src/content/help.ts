@@ -799,7 +799,7 @@ export const HELP_CHAPTERS: readonly HelpChapter[] = [
       {
         title: 'Zuständigkeiten',
         text: [
-          `Jedes Sachgebiet kann für eine Kanal-Kategorie zuständig sein. Die erste Zuständigkeit gibt der ganzen Kategorie +${pct(ORG.responsibilityBonus)}, jede weitere derselben Kategorie (Doppelzuständigkeit) noch einmal +${pct(ORG.duplicateBonus)}.`,
+          `Jedes Sachgebiet kann für eine Kanal-Kategorie zuständig sein. Die erste Zuständigkeit gibt der ganzen Kategorie +${pct(ORG.responsibilityBonus)}, jede weitere derselben Kategorie (Doppelzuständigkeit) noch einmal +${pct(ORG.duplicateBonusEarly)}, ab Rang ${ORG.duplicateBonusFromRank} nur noch +${pct(ORG.duplicateBonus)} (im Vizepräsidium ist man ohnehin für alles zuständig).`,
           'Ohne zuständiges Sachgebiet verbrennt jeder Kanal trotzdem seine volle Grundrate. Zuständigkeit ist ein Bonus, keine Pflicht, und kostenlos änderbar.',
         ],
         facts: Object.values(RESPONSIBILITIES).map((r) => ({

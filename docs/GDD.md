@@ -675,7 +675,8 @@ Jedes Referat bekommt ein Themengebiet. Es stärkt Ausgabenkanäle derselben Kat
   lassen (es wird eine neue Arbeitsgruppe gegründet, die ebenfalls Geld verbrennt).
 - **Zuordnung ist ein Bonus, keine Pflicht.** Jeder Kanal verbrennt auch ohne zuständiges Referat seine volle Grundrate.
   Ein zuständiges Referat gibt der ganzen Kanal-Kategorie **+25 %**, jedes weitere Referat derselben Zuständigkeit
-  (Doppelzuständigkeit, siehe oben) noch einmal +50 %.
+  (Doppelzuständigkeit, siehe oben) noch einmal +50 %, ab Rang 4 nur noch +10 % (im Vizepräsidium wäre sonst
+  „alles auf eine Kategorie“ die dominante Strategie, siehe BALANCING.md Abschnitt 19).
 
 ### 8.5 Darstellung
 

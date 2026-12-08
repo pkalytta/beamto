@@ -93,8 +93,14 @@ export const ORG = {
   heritagePerUnit: 0.01,
   /** Erste Zuständigkeit einer Kategorie: Bonus auf deren Kanäle. */
   responsibilityBonus: 0.25,
-  /** Jede weitere Zuständigkeit derselben Kategorie (Doppelzuständigkeit). */
-  duplicateBonus: 0.5,
+  /**
+   * Jede weitere Zuständigkeit derselben Kategorie (Doppelzuständigkeit), ab Rang `duplicateBonusFromRank`. Im
+   * Vizepräsidium mit Dutzenden OEs wäre ein höherer Satz die dominante Strategie (alles auf eine Kategorie).
+   */
+  duplicateBonus: 0.1,
+  /** Davor (Rang 2 und 3, höchstens 4 bzw. 16 OEs) gilt der alte Satz. */
+  duplicateBonusEarly: 0.5,
+  duplicateBonusFromRank: 4,
   /**
    * Ab Rang 3: Jedes weitere Referat ist größer als das vorige (Parkinson). Seine Sachgebiete kosten und
    * verbrennen je Stufe so viel mehr (Referat Z 4 = Stufe 0, Referat 21 = Stufe 1 …) …
@@ -110,6 +116,11 @@ export const ORG = {
    */
   abteilungTierStep: 0.5,
 } as const;
+
+/** Bonus je weiterer Zuständigkeit derselben Kategorie im Rang (Doppelzuständigkeit). */
+export function duplicateBonus(rank: number): number {
+  return rank >= ORG.duplicateBonusFromRank ? ORG.duplicateBonus : ORG.duplicateBonusEarly;
+}
 
 /** Langnamen-Varianten einer Zuständigkeit für Referate und Sachgebiete (GDD 14, „Lustigere Abteilungsnamen“). */
 export interface UnitNamePool {

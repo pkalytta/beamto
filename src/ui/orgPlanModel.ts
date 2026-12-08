@@ -1,5 +1,12 @@
 import type { ChannelCategory } from '../content/channels';
-import { ORG, ORG_UNIT_TYPES, OWN_UNIT, RESPONSIBILITIES, type OrgUnitType } from '../content/org';
+import {
+  ORG,
+  ORG_UNIT_TYPES,
+  OWN_UNIT,
+  RESPONSIBILITIES,
+  duplicateBonus,
+  type OrgUnitType,
+} from '../content/org';
 import { rankDef } from '../content/ranks';
 import { playerFormalName, playerRankTitle, unitLongName, unitTitle } from '../core/names';
 import { globalMultiplier, orderMultiplier, orgRate } from '../core/economy';
@@ -325,7 +332,7 @@ export function responsibilityPreview(
   if (category === null) return { factor: 1, duplicate: false };
   const others = staffedWith(state, category, unitId);
   return {
-    factor: 1 + ORG.responsibilityBonus + ORG.duplicateBonus * others,
+    factor: 1 + ORG.responsibilityBonus + duplicateBonus(state.rank) * others,
     duplicate: others > 0,
   };
 }

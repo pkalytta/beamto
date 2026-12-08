@@ -3,6 +3,7 @@ import {
   CONSULTING,
   CONSULTING_FIRM_BY_ID,
   CONSULTING_FIRMS,
+  consultingPriceScale,
   type AwardMode,
   type ConsultingDeliverable,
   type ConsultingFirmDef,
@@ -110,9 +111,12 @@ export function findEngagement(state: GameState, uid: number): Engagement | unde
 
 // --- Kosten und Risiko -----------------------------------------------------------
 
-/** Honorar bei Beauftragung: Der „Golfclub“ macht Beratung billiger. */
+/** Honorar bei Beauftragung (Preisliste des Rangs): Der „Golfclub“ macht Beratung billiger. */
 export function engagementFee(state: GameState, firm: ConsultingFirmId): number {
-  return Math.ceil(CONSULTING_FIRM_BY_ID[firm].fee * networkCategoryPrice(state, 'beratung'));
+  const def: ConsultingFirmDef = CONSULTING_FIRM_BY_ID[firm];
+  return Math.ceil(
+    def.fee * consultingPriceScale(state.rank, def) * networkCategoryPrice(state, 'beratung'),
+  );
 }
 
 /** Vorgänge für den Vergabevermerk: freihändig nur ein Bruchteil. */
@@ -249,13 +253,17 @@ export function revokeCancellation(state: GameState, uid: number): CancelResult 
 
 // --- Ergebnis und Verlängerung -----------------------------------------------------
 
-/** Wert eines Ergebnisses beim aktuellen Stand des Vertrags (für Anzeige und Wirkung). */
+/** Wert eines Ergebnisses beim aktuellen Stand des Vertrags (für Anzeige und Wirkung, Vorgänge ohne Preisliste). */
 export function deliverableAmount(state: GameState, e: Engagement): number {
   const d = firmOf(e).deliverable;
   const base = engagementFee(state, e.firm) * generationFactor(e);
   switch (d.kind) {
     case 'files':
-      return Math.ceil((base * d.share) / BALANCE.eurosPerFile);
+      // Die Prozesslandkarte wird mit der Preisliste der Hausleitung teurer, aber nicht größer: Sonst würde ein
+      // Vertrag ab Rang 4 Vorgänge für Milliarden an Käufen liefern (ein Vorgang deckt dort ohnehin mehr ab).
+      return Math.ceil(
+        (base * d.share) / consultingPriceScale(state.rank, firmOf(e)) / BALANCE.eurosPerFile,
+      );
     case 'invoice':
       return Math.ceil(base * d.share);
     default:

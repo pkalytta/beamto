@@ -2,6 +2,7 @@ import {
   CONSULTING,
   CONSULTING_FIRM_BY_ID,
   CONSULTING_FIRM_IDS,
+  consultingPriceScale,
   type ConsultingFirmDef,
   type ConsultingFirmId,
 } from '../content/consulting';
@@ -138,9 +139,17 @@ export function consultingCategoryFactor(state: GameState): number {
   );
 }
 
+/**
+ * Tagessatz eines Hauses im aktuellen Rang (Preisliste, ohne Verlängerung, Zuständigkeit und Netzwerk).
+ * Laufende Verträge rechnen nach einer Beförderung nach der neuen Preisliste ab.
+ */
+export function firmRate(state: Pick<GameState, 'rank'>, firm: ConsultingFirmDef): number {
+  return firm.rate * consultingPriceScale(state.rank, firm);
+}
+
 /** Tagessatz eines Vertrags in €/s, ohne globale Multiplikatoren. */
 export function engagementBaseRate(state: GameState, e: Engagement): number {
-  return firmOf(e).rate * generationFactor(e) * consultingCategoryFactor(state);
+  return firmRate(state, firmOf(e)) * generationFactor(e) * consultingCategoryFactor(state);
 }
 
 /** Tagessätze aller Verträge in €/s, ohne globale Multiplikatoren. */
@@ -148,7 +157,9 @@ export function consultingBaseRate(state: GameState): number {
   const list = state.consulting.engagements;
   if (list.length === 0) return 0;
   const category = consultingCategoryFactor(state);
-  return list.reduce((sum, e) => sum + firmOf(e).rate * generationFactor(e), 0) * category;
+  return (
+    list.reduce((sum, e) => sum + firmRate(state, firmOf(e)) * generationFactor(e), 0) * category
+  );
 }
 
 /** Sichtbare Verbrennung der Beratung (kaum sichtbar), ohne globale Multiplikatoren. */
