@@ -904,29 +904,6 @@ je Haushaltsjahr im Keller um 30 % mit Zinseszins (nach 5 Jahren ×3,7, nach 10 
 `npm run sim -- --seeds 5 --years 20 --summary` (mit Abschnitt 18): Beförderungsjahre unverändert bis auf den aktiven
 Bot, der Rang 4 ein Jahr früher erreicht (2040 statt 2041).
 
-## 20. Orden mit Bonus je Stufe (08.12.2026)
-
-Entscheidung der Spielleitung: Orden galten als zu schwach (jeder pauschal +1 % auf alle Raten). Neu gibt jede Stufe
-eine andere Art von Bonus, berechnet an einer Stelle (`orderBonuses()` in `src/core/orderEffects.ts`):
-
-- Ehrennadel: `ORDER_BONUS.filesPerNadel` +2 % Vorgänge je Nadel (additiv).
-- Verdienstmedaille: `ORDER_BONUS.burnPerMedaille` +3 % Verbrennung je Medaille (additiv).
-- Verdienstkreuz am Bande: Sondereffekt `effect` am Orden. Goldene Schaufel Dezemberfieber +0,25; Millionengrab
-  Kanalpreise −5 %; Lückenloser Mittelabfluss Ansatzwachstum ×2,2 statt ×2; Dienstjubiläum Homeoffice-Effizienz
-  35 % statt 25 %; Stammgast im Ausschuss U-Ausschuss 25 % kürzer; Beraterrepublik Tagessätze der Beratung +20 %.
-
-`npm run sim -- --seeds 5 --years 20 --summary`, Median:
-
-| | vorher | nachher |
-|---|---|---|
-| Rang 2 ab idle / greedy / active | 2035 / 2033 / 2031 | 2035 / 2033 / 2031 |
-| Rang 3 ab greedy / active | 2040 / 2036 | 2040 / 2036 |
-| Rang 4 ab active | 2040 | 2040 |
-| Ansatz 2046 idle / greedy / active | 7,04 Mio. / 4,34 Mrd. / 218 Mrd. € | 8,97 Mio. / 5,69 Mrd. / 268 Mrd. € |
-
-Beförderungsjahre unverändert, die Ansätze liegen am Ende 23–31 % höher (Medaillen, Schaufel und Lückenloser
-Mittelabfluss). Offline-Effizienz und U-Ausschuss-Dauer spielen in der Simulation kaum eine Rolle.
-
 ## 19. Rang 4 nachgeschärft: Doppelzuständigkeit, Schwellen, Zeichnungsbefugnis, Beratung (08.12.2026)
 
 Beschluss der Spielleitung nach Abschnitt 17: Alle OEs auf dieselbe Zuständigkeit zu stapeln war in Rang 4 die
@@ -1008,3 +985,26 @@ herein: Statt 0 bis 1 Digitalisierungsoffensiven kauft active jetzt 2 bis 4.
   Er nutzt die teure Beratung stärker (bis 25 % im 2. Jahr) und kassiert etwas mehr Affären (Summe 2050/2051: 7
   statt 4).
 - **Berater-Anteil** in Rang 4 (active, Median je Jahr) jetzt 1,1 bis 5,0 %, vorher 0,2 bis 1,0 %.
+
+## 20. Orden mit Bonus je Stufe (08.12.2026)
+
+Entscheidung der Spielleitung: Orden galten als zu schwach (jeder pauschal +1 % auf alle Raten). Neu gibt jede Stufe
+eine andere Art von Bonus, berechnet an einer Stelle (`orderBonuses()` in `src/core/orderEffects.ts`):
+
+- Ehrennadel: `ORDER_BONUS.filesPerNadel` +2 % Vorgänge je Nadel (additiv).
+- Verdienstmedaille: `ORDER_BONUS.burnPerMedaille` +3 % Verbrennung je Medaille (additiv).
+- Verdienstkreuz am Bande: Sondereffekt `effect` am Orden. Goldene Schaufel Dezemberfieber +0,25; Millionengrab
+  Kanalpreise −5 %; Lückenloser Mittelabfluss Ansatzwachstum ×2,2 statt ×2; Dienstjubiläum Homeoffice-Effizienz
+  35 % statt 25 %; Stammgast im Ausschuss U-Ausschuss 25 % kürzer; Beraterrepublik Tagessätze der Beratung +20 %.
+
+`npm run sim -- --seeds 5 --years 20 --summary`, Median:
+
+| | vorher | nachher |
+|---|---|---|
+| Rang 2 ab idle / greedy / active | 2035 / 2033 / 2031 | 2035 / 2033 / 2031 |
+| Rang 3 ab greedy / active | 2040 / 2036 | 2040 / 2036 |
+| Rang 4 ab active | 2040 | 2040 |
+| Ansatz 2046 idle / greedy / active | 7,04 Mio. / 4,34 Mrd. / 218 Mrd. € | 8,97 Mio. / 5,69 Mrd. / 268 Mrd. € |
+
+Beförderungsjahre unverändert, die Ansätze liegen am Ende 23–31 % höher (Medaillen, Schaufel und Lückenloser
+Mittelabfluss). Offline-Effizienz und U-Ausschuss-Dauer spielen in der Simulation kaum eine Rolle.
