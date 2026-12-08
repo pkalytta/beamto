@@ -31,7 +31,7 @@ import {
 import { LOBBY_HELP_CHAPTER, LOBBY_HINT } from './lobbyHelp';
 import { CONSULTING_HELP_CHAPTER, CONSULTING_HINT } from './consultingHelp';
 import { STAFFING_HELP_CHAPTER, STAFFING_HINT } from './staffingHelp';
-import { NETWORK_NODES } from './network';
+import { NETWORK_CARE, NETWORK_NODES, nodeFromRank } from './network';
 import { BAU_PROJECT_CHAPTER, IT_PROJECT_CHAPTER, PROJECT_HINT_TEXT } from './projectHelp';
 import { ABTEILUNGEN, ORG, ORG_UNIT_TYPES, OWN_UNIT, RESPONSIBILITIES, STABSSTELLEN } from './org';
 import { APPRAISAL_LABELS, RANKS, SEILSCHAFTEN, seilschaftDivisor } from './ranks';
@@ -55,7 +55,7 @@ import {
   formatPercent,
   formatRate,
 } from '../core/format';
-import { seilschaftMultiplier } from '../core/network';
+import { networkCareCost, networkCareMultiplier, seilschaftMultiplier } from '../core/network';
 import {
   hasAbteilungen,
   hasReferate,
@@ -773,19 +773,45 @@ export const HELP_CHAPTERS: readonly HelpChapter[] = [
       {
         title: 'Kontakte knüpfen',
         text: [
-          'Im Netzwerk-Baum schalten Sie mit Seilschaften Knoten frei. Jeder Knoten braucht seinen Vorgänger. Was ab einem höheren Rang wirkt, lässt sich schon vorher knüpfen.',
+          'Im Netzwerk-Baum schalten Sie mit Seilschaften Knoten frei. Jeder Knoten braucht seinen Vorgänger. Was im Grundbaum erst ab einem höheren Rang wirkt (Bauprojekte), lässt sich schon vorher knüpfen.',
         ],
-        facts: NETWORK_NODES.map((n) => ({
+        facts: NETWORK_NODES.filter((n) => nodeFromRank(n) === 1).map((n) => ({
           label: `${n.name} (${n.cost})`,
           value: n.summary,
         })),
         note: 'Alle Kontakte sind erfunden. Ähnlichkeiten mit echten Stammtischen sind statistisch unvermeidlich.',
+      },
+      {
+        title: 'Neue Ebenen ab Rang 3 und 4',
+        text: [
+          'Ab Rang 3 und ab Rang 4 öffnet sich je eine eigene Ebene mit eigener Wurzel. Vorher sind die Karten zu sehen, aber gesperrt („ab Rang …“). Die Kontakte sind teurer und wirken auf Rechnungshof, Genehmigungen, Sondermittel, Gegengutachten, Skandal, IT, Organigramm, Stellenplan, Homeoffice und Ausgabereste.',
+        ],
+        facts: NETWORK_NODES.filter((n) => nodeFromRank(n) > 1).map((n) => ({
+          label: `${n.name} (${n.cost}, ab Rang ${nodeFromRank(n)})`,
+          value: n.summary,
+        })),
+      },
+      {
+        title: NETWORK_CARE.name,
+        text: [
+          `Ab Rang ${NETWORK_CARE.fromRank} lässt sich die ${NETWORK_CARE.name} beliebig oft knüpfen: Jede Stufe gibt +${pct(NETWORK_CARE.ratePerLevel)} auf alle Raten. Die erste Stufe kostet ${num(NETWORK_CARE.baseCost)} Seilschaften, jede weitere ${formatFactor(NETWORK_CARE.costGrowth)} der vorigen (aufgerundet).`,
+          'So bleibt keine Seilschaft ungenutzt. Ausgeben kostet nichts vom passiven Bonus.',
+        ],
+        facts: [0, 1, 2, 4, 9].map((level) => ({
+          label: `Stufe ${level + 1}`,
+          value: `${num(networkCareCost(level))} Seilschaften`,
+        })),
+        note: 'Wer keine Karte zum Geburtstag schreibt, wird beim Ruhestand nicht mehr eingeladen.',
       },
     ],
     live: (s) => [
       { label: 'Verfügbar', value: num(s.seilschaften) },
       { label: 'Je erhalten', value: num(s.seilschaftenEarned) },
       { label: 'Bonus auf alle Raten', value: formatChange(seilschaftMultiplier(s)) },
+      {
+        label: `${NETWORK_CARE.name}`,
+        value: `Stufe ${num(s.networkCare)} (${formatChange(networkCareMultiplier(s))}), nächste ${num(networkCareCost(s.networkCare))}`,
+      },
     ],
   },
   {

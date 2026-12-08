@@ -58,7 +58,7 @@ import {
 import type { ChannelCategory } from './content/channels';
 import type { NetworkNodeId } from './content/network';
 import { promote } from './core/career';
-import { unlockNode, type UnlockCheck } from './core/network';
+import { tendNetwork, unlockNode, type CareCheck, type UnlockCheck } from './core/network';
 import {
   attachUnit,
   restaffUnit,
@@ -246,6 +246,11 @@ export class GameController {
 
   unlockNode(id: NetworkNodeId): UnlockCheck {
     return this.act(() => unlockNode(this.state, id));
+  }
+
+  /** Eine Stufe des Dauerknotens „Netzwerkpflege“ kaufen. */
+  tendNetwork(): CareCheck {
+    return this.act(() => tendNetwork(this.state));
   }
 
   /**

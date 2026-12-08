@@ -11,6 +11,7 @@ import {
   type PostId,
 } from '../content/staffing';
 import { pushNews } from './headlines';
+import { networkPostPriceFactor } from './network';
 import { spend } from './ledger';
 import { formalName, genderize, personAt } from './names';
 import { unitTier, type OrgUnit, type Post, type PostMode } from './org';
@@ -57,7 +58,7 @@ export function postScale(state: GameState, unitId: number): number {
 }
 
 export function postPrice(state: GameState, unitId: number, id: PostId): number {
-  return Math.ceil(POST_BY_ID[id].price * postScale(state, unitId));
+  return Math.ceil(POST_BY_ID[id].price * postScale(state, unitId) * networkPostPriceFactor(state));
 }
 
 /** Besoldung einer besetzten Stelle in €/s (Grundrate ohne globale Multiplikatoren). */

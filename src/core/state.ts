@@ -218,6 +218,8 @@ export interface GameState {
   seilschaftenEarned: number;
   /** Freigeschaltete Knoten im Netzwerk-Baum. */
   network: Partial<Record<NetworkNodeId, boolean>>;
+  /** Stufe des Dauerknotens „Netzwerkpflege“. */
+  networkCare: number;
   /** Organigramm: angehängte Organisationseinheiten (GDD 8). */
   org: OrgState;
   /** Personalakte: Beurteilungen und Beförderungen, älteste zuerst. */
@@ -286,6 +288,7 @@ export function createInitialState(seed = 1): GameState {
     seilschaften: 0,
     seilschaftenEarned: 0,
     network: {},
+    networkCare: 0,
     org: createOrgState(),
     promotions: [],
     lobby: createLobbyState(seed),

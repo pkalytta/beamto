@@ -14,6 +14,7 @@ import {
   type OrgUnitType,
 } from '../content/org';
 import { pushNews } from './headlines';
+import { networkOrgPriceFactor } from './network';
 import { spend } from './ledger';
 import { unitLeadName, unitTitle } from './names';
 import type { GameState } from './state';
@@ -240,7 +241,10 @@ export function unitPrice(
   parent: number | null | undefined = defaultParent(state, type),
 ): number {
   const p = parent ?? null;
-  return priceAt(type, takenFor(state, type, p), priceTier(state, type, p));
+  return Math.ceil(
+    priceAt(type, takenFor(state, type, p), priceTier(state, type, p)) *
+      networkOrgPriceFactor(state),
+  );
 }
 
 /** Wiederbesetzung einer vorhandenen OE: Anteil des Preises, den sie an ihrer Position gekostet hat. */
@@ -253,7 +257,9 @@ export function restaffPrice(state: GameState, unitId: number): number {
       ? referate(state).indexOf(unit)
       : childrenOf(state, parent, unit.type).indexOf(unit);
   return Math.ceil(
-    priceAt(unit.type, Math.max(index, 0), priceTier(state, unit.type, parent)) * ORG.restaffShare,
+    priceAt(unit.type, Math.max(index, 0), priceTier(state, unit.type, parent)) *
+      ORG.restaffShare *
+      networkOrgPriceFactor(state),
   );
 }
 

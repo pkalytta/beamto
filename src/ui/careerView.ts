@@ -1,4 +1,10 @@
-import { NETWORK_BY_ID, NETWORK_NODES, type NetworkNodeId } from '../content/network';
+import {
+  NETWORK_BY_ID,
+  NETWORK_CARE,
+  NETWORK_NODES,
+  nodeFromRank,
+  type NetworkNodeId,
+} from '../content/network';
 import {
   APPRAISAL_LABELS,
   rankDef,
@@ -13,7 +19,14 @@ import {
   promotionBudget,
   seilschaftenForPromotion,
 } from '../core/career';
-import { canUnlockNode, keepsStaffOnPromotion, seilschaftMultiplier } from '../core/network';
+import {
+  canTendNetwork,
+  canUnlockNode,
+  keepsStaffOnPromotion,
+  networkCareCost,
+  networkCareMultiplier,
+  seilschaftMultiplier,
+} from '../core/network';
 import type { GameState } from '../core/state';
 
 /*
@@ -156,12 +169,19 @@ export interface NetworkTree {
   readonly edges: readonly { readonly from: NetworkNodeId; readonly to: NetworkNodeId }[];
 }
 
+/** Ränge, ab denen eine Ebene des Netzwerks beginnt, aufsteigend (1 = Grundbaum, dann 3, 4). */
+export const NETWORK_TIERS: readonly number[] = [
+  ...new Set(NETWORK_NODES.map((n) => nodeFromRank(n))),
+].sort((a, b) => a - b);
+
 /**
- * Legt den Netzwerk-Baum aus den Vorgängern aus: Blätter bekommen je eine Spalte (in der Reihenfolge von
- * NETWORK_NODES), Eltern stehen mittig über ihren Kindern.
+ * Legt eine Ebene des Netzwerk-Baums (alle Knoten mit `fromRank` = `tier`) aus den Vorgängern aus: Blätter
+ * bekommen je eine Spalte (in der Reihenfolge von NETWORK_NODES), Eltern stehen mittig über ihren Kindern.
  */
-export function networkTree(): NetworkTree {
-  const ids = NETWORK_NODES.map((n) => n.id as NetworkNodeId);
+export function networkTree(tier = 1): NetworkTree {
+  const ids = NETWORK_NODES.filter((n) => nodeFromRank(n) === tier).map(
+    (n) => n.id as NetworkNodeId,
+  );
   const parentOf = (id: NetworkNodeId): NetworkNodeId | null =>
     (NETWORK_BY_ID[id].requires[0] as NetworkNodeId | undefined) ?? null;
   const children = (id: NetworkNodeId | null): NetworkNodeId[] =>
@@ -189,10 +209,12 @@ export function networkTree(): NetworkTree {
   return { nodes, columns: nextLeaf, levels, edges };
 }
 
-export type NodeStatus = 'owned' | 'ok' | 'locked' | 'too-expensive';
+export type NodeStatus = 'owned' | 'ok' | 'rank' | 'locked' | 'too-expensive';
 
 export interface NodeView {
   readonly status: NodeStatus;
+  /** Ab diesem Rang knüpfbar (bei `rank`). */
+  readonly fromRank: number;
   /** Namen der fehlenden Vorgänger (bei `locked`). */
   readonly missing: readonly string[];
   /** Wie viele Seilschaften fehlen (bei `too-expensive`). */
@@ -203,6 +225,7 @@ export function nodeView(state: GameState, id: NetworkNodeId): NodeView {
   const def = NETWORK_BY_ID[id];
   return {
     status: canUnlockNode(state, id),
+    fromRank: nodeFromRank(def),
     missing: def.requires
       .filter((r) => !state.network[r as NetworkNodeId])
       .map((r) => NETWORK_BY_ID[r as NetworkNodeId].name),
@@ -221,3 +244,31 @@ export function seilschaftBonus(state: GameState): number {
 
 /** Bonus je erhaltener Seilschaft (0,02). */
 export const BONUS_PER_SEILSCHAFT = SEILSCHAFTEN.ratePerSeilschaft;
+
+// --- Dauerknoten „Netzwerkpflege“ ---------------------------------------------
+
+export interface CareView {
+  readonly status: 'ok' | 'rank' | 'too-expensive';
+  readonly level: number;
+  /** Kosten der nächsten Stufe. */
+  readonly cost: number;
+  readonly shortfall: number;
+  /** Bonus aller bisherigen Stufen als Anteil (0,06 = +6 %). */
+  readonly bonus: number;
+  /** Bonus je Stufe als Anteil. */
+  readonly perLevel: number;
+  readonly fromRank: number;
+}
+
+export function careView(state: GameState): CareView {
+  const cost = networkCareCost(state.networkCare);
+  return {
+    status: canTendNetwork(state),
+    level: state.networkCare,
+    cost,
+    shortfall: Math.max(cost - state.seilschaften, 0),
+    bonus: networkCareMultiplier(state) - 1,
+    perLevel: NETWORK_CARE.ratePerLevel,
+    fromRank: NETWORK_CARE.fromRank,
+  };
+}

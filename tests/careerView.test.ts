@@ -7,6 +7,7 @@ import { closeYear } from '../src/core/simulation';
 import { GameController } from '../src/game';
 import {
   appraisalView,
+  NETWORK_TIERS,
   networkTree,
   nodeView,
   promotionOffer,
@@ -53,8 +54,11 @@ describe('Netzwerk-Baum: Auslegung', () => {
   const tree = networkTree();
   const byId = new Map(tree.nodes.map((n) => [n.id, n]));
 
+  const all = NETWORK_TIERS.map((tier) => networkTree(tier));
+
   it('enthält jeden Knoten genau einmal, Eltern vor Kindern', () => {
-    expect(tree.nodes.map((n) => n.id).sort()).toEqual([...NETWORK_IDS].sort());
+    expect(NETWORK_TIERS).toEqual([1, 3, 4]);
+    expect(all.flatMap((t) => t.nodes.map((n) => n.id)).sort()).toEqual([...NETWORK_IDS].sort());
     tree.nodes.forEach((n, i) => {
       if (n.parent) {
         expect(tree.nodes.findIndex((p) => p.id === n.parent)).toBeLessThan(i);
@@ -92,7 +96,11 @@ describe('Netzwerk-Baum: Auslegung', () => {
   it('kennt alle Vorgänger-Beziehungen als Fäden', () => {
     expect(tree.edges).toContainEqual({ from: 'parteibuch', to: 'stammtisch' });
     expect(tree.edges).toContainEqual({ from: 'fraktionsdisziplin', to: 'ausgabereste' });
-    expect(tree.edges).toHaveLength(NETWORK_IDS.length - 1);
+    // Jede Ebene ist ein eigener Baum mit genau einer Wurzel.
+    for (const t of all) {
+      expect(t.nodes.filter((n) => n.parent === null)).toHaveLength(1);
+      expect(t.edges).toHaveLength(t.nodes.length - 1);
+    }
   });
 });
 

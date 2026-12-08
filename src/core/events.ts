@@ -8,7 +8,11 @@ import { grantFunds, spend } from './ledger';
 import { chance, pick, random } from './rng';
 import { addScandal } from './scandal';
 import type { GameState } from './state';
-import { networkAuditFactor } from './network';
+import {
+  networkAuditFactor,
+  networkCounterReportFactor,
+  networkSpecialFundsFactor,
+} from './network';
 import {
   politicsAccidentFactor,
   politicsAuditFactor,
@@ -129,9 +133,11 @@ export function counterReportCost(state: GameState): number {
 
 /** Risiko, dass das nächste Gegengutachten als Gefälligkeitsgutachten auffliegt (0 bis 1). */
 export function counterReportRisk(state: GameState): number {
-  return Math.min(
-    AUDIT.counterReportRisk + AUDIT.counterReportRiskStep * state.usesThisYear.counterReport,
-    AUDIT.counterReportRiskMax,
+  return (
+    Math.min(
+      AUDIT.counterReportRisk + AUDIT.counterReportRiskStep * state.usesThisYear.counterReport,
+      AUDIT.counterReportRiskMax,
+    ) * networkCounterReportFactor(state)
   );
 }
 
@@ -267,6 +273,7 @@ export function specialFundsCost(state: GameState): number {
   return Math.ceil(
     SPECIAL_FUNDS.files *
       (rankDef(state.rank).specialFundsFiles ?? 1) *
+      networkSpecialFundsFactor(state) *
       SPECIAL_FUNDS.costGrowth ** state.usesThisYear.specialFunds,
   );
 }
