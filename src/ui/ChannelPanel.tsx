@@ -5,7 +5,14 @@ import {
   type ChannelDef,
   type ChannelId,
 } from '../content/channels';
-import { approvalFiles, channelRate, nextPrice, nextPurchaseFiles } from '../core/economy';
+import { STAFFING } from '../content/balance';
+import {
+  approvalFiles,
+  channelRate,
+  filesRate,
+  nextPrice,
+  nextPurchaseFiles,
+} from '../core/economy';
 import { formatMoney, formatNumber, formatRate } from '../core/format';
 import { canBuy, needsApproval, type BuyResult } from '../core/simulation';
 import { LobbyChannelBadge } from './Lobby';
@@ -80,6 +87,7 @@ export function ChannelPanel({ game }: { game: GameController }) {
           <HelpTip game={game} chapter="kanaele" />
         </div>
         <ul ref={list} class="space-y-2">
+          {game.state.rank >= STAFFING.minRank && <StaffingPointer game={game} />}
           {channelsForRank(game.state.rank)
             .map((id) => CHANNEL_BY_ID[id])
             .map((c) => (
@@ -88,6 +96,37 @@ export function ChannelPanel({ game }: { game: GameController }) {
         </ul>
       </div>
     </section>
+  );
+}
+
+/**
+ * Ab Rang 2 gibt es keine Bürosachbearbeitung mehr als Kanal: Vorgänge kommen aus Sachgebieten und Planstellen
+ * im Organigramm. Die Karte zeigt, wo.
+ */
+function StaffingPointer({ game }: { game: GameController }) {
+  return (
+    <li class="paper flex items-center gap-2 border-2 border-dashed border-pc-shadow px-2 py-1 shadow-none">
+      <p class="min-w-0 flex-1 text-sm">
+        <span class="font-display text-base">Vorgänge</span>{' '}
+        <span class="whitespace-nowrap">
+          📁{' '}
+          <Digits
+            text={formatRate(filesRate(game.state), 'Vorgänge/s')}
+            class="font-pc text-lg leading-4"
+          />
+        </span>
+        <br />
+        Mehr Vorgänge: Sachgebiete einrichten und Planstellen besetzen (Sachbearbeitung,
+        Geschäftszimmer, Poststelle).
+      </p>
+      <button
+        type="button"
+        class="bevel shrink-0 px-2 py-0.5 font-display text-sm text-ink"
+        onClick={() => game.openOrgPlan()}
+      >
+        Orga-Plan
+      </button>
+    </li>
   );
 }
 
