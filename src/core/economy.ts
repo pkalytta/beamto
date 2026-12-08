@@ -1,15 +1,8 @@
-import {
-  ACCIDENT,
-  AUDIT,
-  BALANCE,
-  GRANT,
-  ORDER_BONUS,
-  SCANDAL,
-  YEAR_SECONDS,
-} from '../content/balance';
+import { ACCIDENT, AUDIT, BALANCE, GRANT, SCANDAL, YEAR_SECONDS } from '../content/balance';
 import { CHANNEL_BY_ID, CHANNEL_IDS, type ChannelDef, type ChannelId } from '../content/channels';
 import { rankDef } from '../content/ranks';
 import { isDecember } from './calendar';
+import { orderBonuses } from './orderEffects';
 import { networkCategoryPrice, networkCategoryRate, seilschaftMultiplier } from './network';
 import { heritageMultiplier, orgBaseRate, orgFilesRate, responsibilityFactor } from './org';
 import {
@@ -48,6 +41,7 @@ export function nextPrice(state: GameState, id: ChannelId): number {
     def,
     state.owned[id],
     priceFactor(state, id) *
+      orderBonuses(state).channelPrice *
       networkCategoryPrice(state, def.category) *
       lobbyPriceFactor(state, id),
   );
@@ -91,19 +85,34 @@ export function isRushActive(state: GameState): boolean {
   return state.playTime < state.rushUntil;
 }
 
-/** Verdienstorden: Jeder verliehene Orden gibt einen festen Bonus auf alle Raten (GDD 10.1). */
-export function orderMultiplier(state: GameState): number {
-  return 1 + ORDER_BONUS.ratePerOrder * Object.keys(state.orders).length;
+/** Verdienstmedaillen: Faktor auf die Verbrennung (GDD 10.1). */
+export function orderBurnFactor(state: GameState): number {
+  return orderBonuses(state).burn;
+}
+
+/** Ehrennadeln: Faktor auf die Vorgänge pro Sekunde (GDD 10.1). */
+export function orderFilesFactor(state: GameState): number {
+  return orderBonuses(state).files;
 }
 
 /** Dauerhafte Boni aus der Laufbahn: Orden, Seilschaften, „Erbhof“ erhaltener OEs. */
 export function careerMultiplier(state: GameState): number {
-  return orderMultiplier(state) * seilschaftMultiplier(state) * heritageMultiplier(state);
+  return orderBurnFactor(state) * seilschaftMultiplier(state) * heritageMultiplier(state);
+}
+
+/** Dezemberfieber: Grundmultiplikator plus Anträge und Verdienstkreuz „Goldene Schaufel“. */
+export function decemberMultiplier(state: GameState): number {
+  return BALANCE.decemberMultiplier + decemberBonus(state) + orderBonuses(state).december;
+}
+
+/** Budgetwachstum bei vollständigem Abfluss, mit Verdienstkreuz „Lückenloser Mittelabfluss“. */
+export function budgetGrowth(state: GameState): number {
+  return BALANCE.budgetGrowth + orderBonuses(state).budgetGrowth;
 }
 
 /** Multiplikator auf alle Kanäle: Dezemberfieber, Presse, U-Ausschuss, Mittelabfluss-Rausch, Laufbahn. */
 export function globalMultiplier(state: GameState): number {
-  let m = isDecember(state.elapsedInYear) ? BALANCE.decemberMultiplier + decemberBonus(state) : 1;
+  let m = isDecember(state.elapsedInYear) ? decemberMultiplier(state) : 1;
   m *= careerMultiplier(state);
   const level = scandalLevel(state);
   m *= level === 3 ? SCANDAL.inquiryMultiplier : SCANDAL.levelMultipliers[level];
@@ -199,7 +208,7 @@ export function filesRate(state: GameState): number {
     (BALANCE.baseFilesPerSecond + fromChannels + orgFilesRate(state) + staffFilesRate(state)) *
     filesFactor(state) *
     staffFilesFactor(state) *
-    orderMultiplier(state) *
+    orderFilesFactor(state) *
     lobbyFilesFactor(state) *
     politicsFilesFactor(state)
   );
@@ -228,6 +237,8 @@ export interface BudgetCalculation {
   readonly spent: number;
   readonly quota: number;
   readonly rule: BudgetRule;
+  /** Wachstumsfaktor bei vollständigem Abfluss (mit Verdienstkreuz höher). */
+  readonly growth: number;
   /** Ergebnis der Regel: Abfluss × Wachstum bzw. Abfluss oder Untergrenze. */
   readonly ruleAmount: number;
   /** Untergrenze bei Kürzung: alter Ansatz × `budgetFloorShare`. */
@@ -266,12 +277,12 @@ export function budgetCalculation(
   spent: number,
   capacity = 0,
   reprimands = 0,
+  growth: number = BALANCE.budgetGrowth,
 ): BudgetCalculation {
   const q = quota(spent, budget);
   const floorAmount = budget * BALANCE.budgetFloorShare;
   const rule: BudgetRule = q >= 1 ? 'growth' : spent >= floorAmount ? 'cut' : 'floor';
-  const ruleAmount =
-    rule === 'growth' ? spent * BALANCE.budgetGrowth : Math.max(spent, floorAmount);
+  const ruleAmount = rule === 'growth' ? spent * growth : Math.max(spent, floorAmount);
   const demand = capacity * YEAR_SECONDS * BALANCE.capacityBudgetFactor;
   const beforeReprimands = Math.round(Math.max(ruleAmount, demand));
   const factor = reprimandFactor(reprimands);
@@ -280,6 +291,7 @@ export function budgetCalculation(
     spent,
     quota: q,
     rule,
+    growth,
     ruleAmount,
     floorAmount,
     capacity,

@@ -7,6 +7,7 @@ import {
 } from '../content/consulting';
 import { DIGITAL_OFFENSIVE_CONSULTING } from '../content/channels';
 import { networkCategoryRate } from './network';
+import { orderBonuses } from './orderEffects';
 import { responsibilityFactor } from './org';
 import type { GameState } from './state';
 
@@ -129,12 +130,16 @@ export function digitalOffensiveFactor(state: Pick<GameState, 'owned'>): number 
   return n > 0 ? 1 + DIGITAL_OFFENSIVE_CONSULTING * n : 1;
 }
 
-/** Zuständigkeit „Beratung & Gutachten“ im Organigramm und Netzwerk („Drehtür“), dazu die Offensive. */
+/**
+ * Zuständigkeit „Beratung & Gutachten“ im Organigramm und Netzwerk („Drehtür“), dazu die Offensive und das
+ * Verdienstkreuz „Beraterrepublik“.
+ */
 export function consultingCategoryFactor(state: GameState): number {
   return (
     responsibilityFactor(state, 'beratung') *
     networkCategoryRate(state, 'beratung') *
-    digitalOffensiveFactor(state)
+    digitalOffensiveFactor(state) *
+    orderBonuses(state).consultingRate
   );
 }
 

@@ -232,7 +232,7 @@ export function budgetSummary(e: BudgetExplanation): string {
   if (e.rule === 'growth') {
     text = demand
       ? 'Vollständig abgeflossen, und Ihre Kanäle schaffen sogar mehr: Es gilt die Bedarfsanmeldung.'
-      : `Vollständig abgeflossen: Der Abfluss wird ${formatFactor(BALANCE.budgetGrowth)} genommen.`;
+      : `Vollständig abgeflossen: Der Abfluss wird ${formatFactor(e.growth)} genommen.${e.growth > BALANCE.budgetGrowth ? ' Das Verdienstkreuz „Lückenloser Mittelabfluss“ legt noch etwas drauf.' : ''}`;
   } else if (demand) {
     text =
       'Trotz Haushaltsrest: Ihre Kanäle melden mehr Bedarf an, als die Kürzung übrig ließe. Es gilt die Bedarfsanmeldung.';
@@ -257,7 +257,7 @@ export function budgetRows(e: BudgetExplanation): [string, string, boolean][] {
     ],
   ];
   if (e.rule === 'growth') {
-    rows.push([`Abfluss ${formatFactor(BALANCE.budgetGrowth)}`, formatMoney(e.ruleAmount), false]);
+    rows.push([`Abfluss ${formatFactor(e.growth)}`, formatMoney(e.ruleAmount), false]);
   } else if (e.rule === 'floor') {
     rows.push([
       `Kürzung, Untergrenze ${formatPercent(BALANCE.budgetFloorShare, 0)} des Ansatzes`,

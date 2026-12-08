@@ -2,7 +2,7 @@ import type { ChannelCategory } from '../content/channels';
 import { ORG, ORG_UNIT_TYPES, OWN_UNIT, RESPONSIBILITIES, type OrgUnitType } from '../content/org';
 import { rankDef } from '../content/ranks';
 import { playerFormalName, playerRankTitle, unitLongName, unitTitle } from '../core/names';
-import { globalMultiplier, orderMultiplier, orgRate } from '../core/economy';
+import { globalMultiplier, orderFilesFactor, orgRate } from '../core/economy';
 import {
   canAttachUnit,
   canRestaff,
@@ -304,7 +304,7 @@ export function ownUnit(rank: number): { short: string; name: string } {
 
 /** Faktor auf Vorgänge (Upgrades und Orden), wie in `filesRate`. */
 function filesMultiplier(state: GameState): number {
-  return filesFactor(state) * orderMultiplier(state) * staffFilesFactor(state);
+  return filesFactor(state) * orderFilesFactor(state) * staffFilesFactor(state);
 }
 
 /** Anzahl besetzter OEs je Zuständigkeit, optional ohne eine bestimmte OE. */

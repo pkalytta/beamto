@@ -5,6 +5,7 @@ import { announce } from './headlines';
 import { spend } from './ledger';
 import { addNote, type GameState } from './state';
 import { scandalGainFactor } from './upgrades';
+import { orderBonuses } from './orderEffects';
 import { networkScandalDecayFactor } from './network';
 import { lobbyScandalFactor } from './lobbyState';
 import {
@@ -22,9 +23,14 @@ function clamp01(x: number): number {
   return Math.min(Math.max(x, 0), 1);
 }
 
+/** Dauer eines Untersuchungsausschusses in Sekunden (Verdienstkreuz „Stammgast im Ausschuss“ kürzt). */
+export function inquirySeconds(state: GameState): number {
+  return SCANDAL.inquirySeconds * orderBonuses(state).inquiryDuration;
+}
+
 function startInquiry(state: GameState): void {
   state.scandal = 1;
-  state.inquiry = { until: state.playTime + SCANDAL.inquirySeconds, memoryGapUsed: false };
+  state.inquiry = { until: state.playTime + inquirySeconds(state), memoryGapUsed: false };
   state.stats.inquiriesThisYear += 1;
   announce(state, 'inquiry-start');
 }

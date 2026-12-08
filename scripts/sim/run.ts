@@ -6,7 +6,13 @@ import { BALANCE } from '../../src/content/balance';
 import { CHANNEL_IDS, type ChannelId } from '../../src/content/channels';
 import { isDecember } from '../../src/core/calendar';
 import { consultingBaseRate } from '../../src/core/consulting';
-import { budgetCalculation, capacityRate, globalMultiplier, quota } from '../../src/core/economy';
+import {
+  budgetCalculation,
+  budgetGrowth,
+  capacityRate,
+  globalMultiplier,
+  quota,
+} from '../../src/core/economy';
 import { rankDef } from '../../src/content/ranks';
 import { appraisal, promote } from '../../src/core/career';
 import { reorganizeForRank } from '../../src/core/org';
@@ -183,8 +189,13 @@ export function runCampaign(options: CampaignOptions): YearRow[] {
       end = {
         ...end,
         quota: 1,
-        nextBudget: budgetCalculation(end.budget, end.budget, capacityRate(state), end.reprimands)
-          .nextBudget,
+        nextBudget: budgetCalculation(
+          end.budget,
+          end.budget,
+          capacityRate(state),
+          end.reprimands,
+          budgetGrowth(state),
+        ).nextBudget,
       };
       state.yearEnd = end;
     }

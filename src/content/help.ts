@@ -5,7 +5,7 @@
  * Alle Zahlen kommen aus den Balancing-Konstanten und Inhalten, nie abgeschrieben: Nach jedem Balancing stimmt
  * die Dienstanweisung von selbst. Die Abschnitte „Ihr Stand“ rechnen mit dem Spielkern auf dem aktuellen Stand.
  */
-import { ORDERS } from './achievements';
+import { ORDER_BY_ID, ORDERS } from './achievements';
 import {
   ACCIDENT,
   AUDIT,
@@ -41,7 +41,8 @@ import { appraisal, seilschaftenForPromotion } from '../core/career';
 import {
   capacityRate,
   filesRate,
-  orderMultiplier,
+  orderBurnFactor,
+  orderFilesFactor,
   quota,
   reprimandFactor,
   scandalLevel,
@@ -63,8 +64,14 @@ import {
   orgSlots,
   staffedUnits,
 } from '../core/org';
-import { offlineCapSeconds } from '../core/offline';
+import { offlineCapSeconds, offlineEfficiency } from '../core/offline';
+import { describeCrossEffect, orderBonuses } from '../core/orderEffects';
 import type { GameState } from '../core/state';
+
+/** Sondereffekte aller Verdienstkreuze in einem Satz (für Kapitel „Orden“). */
+const CROSS_TEXT = `${ORDERS.filter((o) => o.tier === 'kreuz')
+  .map((o) => `„${o.name}“: ${'effect' in o ? describeCrossEffect(o.effect) : ''}`)
+  .join('; ')}.`;
 
 export type HelpChapterId =
   | 'grundlagen'
@@ -449,7 +456,7 @@ export const HELP_CHAPTERS: readonly HelpChapter[] = [
             DECEMBER_UPGRADE && DECEMBER_BONUS?.kind === 'december'
               ? ` Mit dem Antrag ${upgradeNumber(DECEMBER_UPGRADE)} „${DECEMBER_UPGRADE.name}“ sogar ${formatFactor(BALANCE.decemberMultiplier + DECEMBER_BONUS.bonus)}.`
               : ''
-          }`,
+          } Das Verdienstkreuz „${ORDER_BY_ID.schaufel.name}“ legt noch einmal etwas drauf.`,
           'Planen Sie Ihren Ansatz so, dass im Dezember noch etwas zum Verbrennen da ist. Wer im Oktober fertig ist, sitzt zwei Monate in der Haushaltssperre.',
         ],
       },
@@ -662,15 +669,22 @@ export const HELP_CHAPTERS: readonly HelpChapter[] = [
       {
         title: 'Verdienstorden',
         text: [
-          `Es gibt ${num(ORDERS.length)} Orden in drei Stufen: Ehrennadel, Verdienstmedaille und Verdienstkreuz am Bande. Jeder Orden gibt dauerhaft +${pct(ORDER_BONUS.ratePerOrder)} auf alle Raten, auch über Beförderungen hinweg.`,
-          'Die Bedingungen und Ihr Fortschritt stehen in der Personalakte unter „Orden“.',
+          `Es gibt ${num(ORDERS.length)} Orden in drei Stufen: Ehrennadel, Verdienstmedaille und Verdienstkreuz am Bande. Jede Stufe wirkt anders, dauerhaft und auch über Beförderungen hinweg.`,
+          `Ehrennadel: je +${pct(ORDER_BONUS.filesPerNadel)} auf die Vorgänge pro Sekunde. Verdienstmedaille: je +${pct(ORDER_BONUS.burnPerMedaille)} auf die Verbrennung (alle Kanäle, Organigramm, Projekte und Beratung). Gleiche Orden addieren sich.`,
+          `Verdienstkreuz am Bande: Jedes Kreuz hat einen eigenen Sondereffekt. ${CROSS_TEXT}`,
+          'Die Bedingungen, der Bonus jedes Ordens und Ihr Fortschritt stehen in der Personalakte unter „Orden“.',
         ],
         note: 'Alle Orden sind frei erfunden. Ähnlichkeiten mit echten Ehrenzeichen wären ein Versehen des Beschaffungswesens.',
       },
     ],
     live: (s) => [
       { label: 'Verliehene Orden', value: num(Object.keys(s.orders).length) },
-      { label: 'Bonus auf alle Raten', value: formatChange(orderMultiplier(s)) },
+      { label: 'Vorgänge (Ehrennadeln)', value: formatChange(orderFilesFactor(s)) },
+      { label: 'Verbrennung (Verdienstmedaillen)', value: formatChange(orderBurnFactor(s)) },
+      {
+        label: 'Sondereffekte (Verdienstkreuze)',
+        value: num(orderBonuses(s).crossEffects.length),
+      },
     ],
   },
   {
@@ -683,7 +697,7 @@ export const HELP_CHAPTERS: readonly HelpChapter[] = [
       {
         title: 'Regeln',
         text: [
-          `Ab ${num(OFFLINE.thresholdSeconds)} s Abwesenheit wird mit ${pct(OFFLINE.efficiency)} Effizienz nachgerechnet: Kalender, Verbrennung und Vorgänge laufen mit einem Viertel des Tempos. Die Quote bleibt fair, weil auch der Kalender langsamer läuft.`,
+          `Ab ${num(OFFLINE.thresholdSeconds)} s Abwesenheit wird mit ${pct(OFFLINE.efficiency)} Effizienz nachgerechnet: Kalender, Verbrennung und Vorgänge laufen mit einem Viertel des Tempos. Die Quote bleibt fair, weil auch der Kalender langsamer läuft. Das Verdienstkreuz „${ORDER_BY_ID.jubilaeum.name}“ erhöht die Effizienz.`,
           `Angerechnet werden höchstens ${hours(OFFLINE.maxSeconds)}${
             OFFLINE_UPGRADE && OFFLINE_BONUS?.kind === 'offlineCap'
               ? `, mit dem Antrag ${upgradeNumber(OFFLINE_UPGRADE)} „${OFFLINE_UPGRADE.name}“ ${hours(OFFLINE.maxSeconds + OFFLINE_BONUS.seconds)}`
@@ -694,7 +708,10 @@ export const HELP_CHAPTERS: readonly HelpChapter[] = [
         note: 'Gespeichert wird alle 30 Sekunden und beim Verlassen der Seite. Die Ablage ist zuverlässiger als die Registratur.',
       },
     ],
-    live: (s) => [{ label: 'Höchstens anrechenbar', value: hours(offlineCapSeconds(s)) }],
+    live: (s) => [
+      { label: 'Höchstens anrechenbar', value: hours(offlineCapSeconds(s)) },
+      { label: 'Effizienz im Homeoffice', value: pct(offlineEfficiency(s)) },
+    ],
   },
   {
     id: 'befoerderung',

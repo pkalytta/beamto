@@ -32,6 +32,11 @@ export interface YearEndReport {
    * Spielständen von vor der Erklärung „Warum ist mein Ansatz so?“.
    */
   readonly capacity?: number;
+  /**
+   * Wachstumsfaktor bei vollständigem Abfluss (Verdienstkreuz „Lückenloser Mittelabfluss“). Fehlt in älteren
+   * Berichten und wenn er dem Grundwert `BALANCE.budgetGrowth` entspricht.
+   */
+  readonly budgetGrowth?: number;
 }
 
 /** Zeile im Lebenslauf der Personalakte (GDD 10.2): ein abgeschlossenes Haushaltsjahr. */

@@ -1,5 +1,6 @@
 import { OFFLINE } from '../content/balance';
 import { formatMoney, formatNumber } from '../core/format';
+import { offlineEfficiency } from '../core/offline';
 import type { GameController } from '../game';
 import { HelpTip } from './HelpTip';
 
@@ -67,7 +68,8 @@ export function WelcomeBackModal({ game }: { game: GameController }) {
         </dl>
 
         <p class="mb-4 text-sm text-ink-blue italic">
-          Im Homeoffice arbeitet das Amt mit {Math.round(OFFLINE.efficiency * 100)} % Effizienz.
+          Im Homeoffice arbeitet das Amt mit {Math.round(offlineEfficiency(game.state) * 100)} %
+          Effizienz.
           {r.capped &&
             ` Angerechnet werden höchstens ${formatDuration(OFFLINE.maxSeconds)} (Vertrauensarbeitszeit noch nicht genehmigt).`}
         </p>

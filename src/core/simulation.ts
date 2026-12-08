@@ -3,6 +3,7 @@ import { CHANNEL_BY_ID, type ChannelDef, type ChannelId } from '../content/chann
 import {
   approvalFiles,
   budgetCalculation,
+  budgetGrowth,
   burnRate,
   capacityRate,
   carryOverAmount,
@@ -90,11 +91,13 @@ export function advanceTicks(state: GameState, seconds: number): void {
 export function closeYear(state: GameState): YearEndReport {
   // Grundrate zum Jahresende: Grundlage der Bedarfsanmeldung, gespeichert für die Erklärung im Bericht.
   const capacity = capacityRate(state);
+  const growth = budgetGrowth(state);
   const calc = budgetCalculation(
     state.budget,
     state.spentThisYear,
     capacity,
     state.reprimandsThisYear,
+    growth,
   );
   const report: YearEndReport = {
     year: state.year,
@@ -106,6 +109,7 @@ export function closeYear(state: GameState): YearEndReport {
     peakScandal: state.peakScandalThisYear,
     nextBudget: calc.nextBudget,
     capacity,
+    ...(growth === BALANCE.budgetGrowth ? {} : { budgetGrowth: growth }),
   };
   state.elapsedInYear = YEAR_SECONDS;
   state.yearEnd = report;

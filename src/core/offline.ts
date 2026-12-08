@@ -5,6 +5,7 @@ import { random } from './rng';
 import { advance } from './simulation';
 import type { GameState } from './state';
 import { offlineBonusSeconds } from './upgrades';
+import { orderBonuses } from './orderEffects';
 
 /*
  * Dienstschluss (GDD 9): Während die Spieler:in weg ist, arbeitet das Amt im Homeoffice weiter,
@@ -62,6 +63,11 @@ function freezeAuditDeadlines(state: GameState, seconds: number): void {
   }
 }
 
+/** Effizienz im Homeoffice: Spielzeit je Sekunde Abwesenheit (Verdienstkreuz „Dienstjubiläum“ erhöht). */
+export function offlineEfficiency(state: GameState): number {
+  return OFFLINE.efficiency + orderBonuses(state).offlineEfficiency;
+}
+
 /** Würfelt, wie viele der `staff` Mitarbeitenden nicht erreichbar waren (0 bis staff). */
 function rollUnreachable(state: GameState, staff: number): number {
   if (staff <= 0) return 0;
@@ -85,7 +91,7 @@ export function applyOffline(state: GameState, awaySeconds: number): OfflineRepo
   const playTimeBefore = state.playTime;
   const wasRunning = state.yearEnd === null;
 
-  let rest = seconds * OFFLINE.efficiency;
+  let rest = seconds * offlineEfficiency(state);
   if (wasRunning && rest > 0) {
     freezeAuditDeadlines(state, rest);
     while (rest > 1e-9 && !state.yearEnd) {

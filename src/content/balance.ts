@@ -161,10 +161,15 @@ export const OFFLINE = {
   unreachableShareMax: 0.3,
 } as const;
 
-/** Verdienstorden (GDD 10.1). */
+/**
+ * Verdienstorden (GDD 10.1): Bonus je Stufe, additiv. Verdienstkreuze am Bande haben stattdessen je einen
+ * Sondereffekt (`effect` in src/content/achievements.ts).
+ */
 export const ORDER_BONUS = {
-  /** Jeder Orden: +1 % auf alle Raten (Verbrennung und Vorgänge), additiv. */
-  ratePerOrder: 0.01,
+  /** Jede Ehrennadel: +2 % auf die Vorgänge pro Sekunde. */
+  filesPerNadel: 0.02,
+  /** Jede Verdienstmedaille: +3 % auf die Verbrennung (alle €-Raten). */
+  burnPerMedaille: 0.03,
 } as const;
 
 export const MONTHS_PER_YEAR = 12;

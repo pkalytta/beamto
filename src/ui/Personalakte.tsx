@@ -13,6 +13,7 @@ import {
   type OrderTier,
 } from '../content/achievements';
 import { ORDER_BONUS } from '../content/balance';
+import { describeOrderBonus, orderBonuses } from '../core/orderEffects';
 import { APPRAISAL_LABELS, rankDef } from '../content/ranks';
 import { MONTH_NAMES, monthIndex } from '../core/calendar';
 import { hasOrder, orderCount, orderProgress } from '../core/achievements';
@@ -648,6 +649,7 @@ const MONEY_ORDERS: ReadonlySet<OrderId> = new Set<OrderId>(['schippe', 'schaufe
 function Orden({ state }: { state: GameState }) {
   const awarded = ORDERS.filter((o) => hasOrder(state, o.id));
   const n = orderCount(state);
+  const b = orderBonuses(state);
   return (
     <div>
       <h3 class="mb-1 font-display text-base uppercase">Verdienstorden</h3>
@@ -655,14 +657,33 @@ function Orden({ state }: { state: GameState }) {
         <span class="font-pc text-xl leading-4">
           {n}/{ORDERS.length}
         </span>{' '}
-        Orden verliehen · jeder Orden{' '}
-        <span class="font-pc text-xl leading-4">+{formatPercent(ORDER_BONUS.ratePerOrder, 0)}</span>{' '}
-        auf alle Raten, zusammen{' '}
-        <span class="font-pc text-xl leading-4">
-          +{formatPercent(ORDER_BONUS.ratePerOrder * n, 0)}
-        </span>
-        .
+        Orden verliehen. Jede Stufe wirkt anders, dauerhaft und über Beförderungen hinweg.
       </p>
+
+      <dl class="mb-3 border-2 border-ink bg-paper p-2 text-sm" aria-label="Ordensboni">
+        <OrderSum label={TIER_PLURAL.nadel} count={b.nadeln}>
+          je <Digits text={`+${formatPercent(ORDER_BONUS.filesPerNadel, 0)}`} /> Vorgänge, zusammen{' '}
+          <Digits text={`+${formatPercent(b.files - 1, 0)}`} />
+        </OrderSum>
+        <OrderSum label={TIER_PLURAL.medaille} count={b.medaillen}>
+          je <Digits text={`+${formatPercent(ORDER_BONUS.burnPerMedaille, 0)}`} /> Verbrennung,
+          zusammen <Digits text={`+${formatPercent(b.burn - 1, 0)}`} />
+        </OrderSum>
+        <OrderSum label={TIER_PLURAL.kreuz} count={b.kreuze}>
+          {b.crossEffects.length === 0 ? (
+            <span class="italic">je ein Sondereffekt, noch keiner aktiv</span>
+          ) : (
+            <ul>
+              {b.crossEffects.map((o) => (
+                <li>
+                  <Digits text={describeOrderBonus(o)} />{' '}
+                  <span class="text-ink-blue">({o.name})</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </OrderSum>
+      </dl>
 
       <div
         class="mb-4 flex min-h-10 flex-wrap items-center gap-1 border-2 border-ink bg-desk-wood p-2"
@@ -695,6 +716,25 @@ function Orden({ state }: { state: GameState }) {
   );
 }
 
+function OrderSum({
+  label,
+  count,
+  children,
+}: {
+  label: string;
+  count: number;
+  children: ComponentChildren;
+}) {
+  return (
+    <div class="flex flex-col gap-x-2 border-b border-paper-line py-1 last:border-b-0 sm:flex-row">
+      <dt class="shrink-0 sm:w-56">
+        {label} <span class="font-pc text-xl leading-4">{count}</span>
+      </dt>
+      <dd class="min-w-0 text-stamp-green">{children}</dd>
+    </div>
+  );
+}
+
 function OrderCard({ state, order }: { state: GameState; order: OrderDef }) {
   const id = order.id as OrderId;
   const year = state.orders[id];
@@ -717,6 +757,13 @@ function OrderCard({ state, order }: { state: GameState; order: OrderDef }) {
         <p class="text-sm leading-4">
           {hidden ? 'Bedingung nur für den Dienstgebrauch (VS-NfD).' : order.text}
         </p>
+        {!hidden && (
+          <p
+            class={`mt-1 text-sm leading-4 font-bold ${got ? 'text-stamp-green' : 'text-pc-shadow'}`}
+          >
+            <Digits text={describeOrderBonus(order)} />
+          </p>
+        )}
         {got ? (
           <p class="mt-1 text-sm text-stamp-green">
             Verliehen <span class="font-pc text-xl leading-4">{year}</span> · {order.flavor}

@@ -30,7 +30,27 @@ export interface OrderDef {
   readonly ribbon: RibbonColors;
   /** Versteckter Orden (Easter Egg): Name und Bedingung erst nach der Verleihung sichtbar. */
   readonly secret?: boolean;
+  /** Sondereffekt eines Verdienstkreuzes (nur Stufe `kreuz`, berechnet in src/core/orderEffects.ts). */
+  readonly effect?: CrossEffect;
 }
+
+/**
+ * Sondereffekte der Verdienstkreuze am Bande. Ehrennadeln und Verdienstmedaillen geben feste Prozentsätze
+ * (`ORDER_BONUS` in balance.ts); jedes Kreuz hat einen eigenen Effekt, passend zu seiner Bedingung.
+ */
+export type CrossEffect =
+  /** Zusätzlicher Dezember-Multiplikator (addiert sich zum Dezemberfieber). */
+  | { readonly kind: 'december'; readonly bonus: number }
+  /** Faktor auf alle Kanalpreise (< 1 = Nachlass). */
+  | { readonly kind: 'channelPrice'; readonly factor: number }
+  /** Zusätzliches Budgetwachstum bei vollständigem Abfluss (addiert sich zu `budgetGrowth`). */
+  | { readonly kind: 'budgetGrowth'; readonly bonus: number }
+  /** Zusätzliche Effizienz im Homeoffice (addiert sich zu `OFFLINE.efficiency`). */
+  | { readonly kind: 'offlineEfficiency'; readonly bonus: number }
+  /** Faktor auf die Dauer eines Untersuchungsausschusses (< 1 = kürzer). */
+  | { readonly kind: 'inquiryDuration'; readonly factor: number }
+  /** Faktor auf die Tagessätze der Beratungshäuser (> 1 = mehr Verbrennung). */
+  | { readonly kind: 'consultingRate'; readonly factor: number };
 
 export const ORDERS = [
   // --- Ehrennadeln ----------------------------------------------------------
@@ -190,6 +210,7 @@ export const ORDERS = [
     flavor: 'Für das Ausheben einer Haushaltsgrube in Rekordzeit.',
     goal: 100_000,
     ribbon: ['#ffcf3f', '#b8322a'],
+    effect: { kind: 'december', bonus: 0.25 },
   },
   {
     id: 'million',
@@ -199,6 +220,7 @@ export const ORDERS = [
     flavor: 'Für die erste Million. Die nächste geht schneller.',
     goal: 1_000_000,
     ribbon: ['#7faf5a', '#ffcf3f'],
+    effect: { kind: 'channelPrice', factor: 0.95 },
   },
   {
     id: 'lueckenlos',
@@ -208,6 +230,7 @@ export const ORDERS = [
     flavor: 'Für fünf Jahre ohne einen einzigen Euro Haushaltsrest.',
     goal: 5,
     ribbon: ['#2f7a44', '#ffcf3f'],
+    effect: { kind: 'budgetGrowth', bonus: 0.2 },
   },
   {
     id: 'jubilaeum',
@@ -217,6 +240,7 @@ export const ORDERS = [
     flavor: 'Für zehn Jahre treue Dienste am selben Titel. Eine Beförderung ist in Prüfung.',
     goal: 10,
     ribbon: ['#1e3a6e', '#ffcf3f'],
+    effect: { kind: 'offlineEfficiency', bonus: 0.1 },
   },
   {
     id: 'stammgast',
@@ -226,6 +250,7 @@ export const ORDERS = [
     flavor: 'Der Ausschuss hat inzwischen einen Stuhl mit Ihrem Namen.',
     goal: 3,
     ribbon: ['#d7263d', '#ffcf3f'],
+    effect: { kind: 'inquiryDuration', factor: 0.75 },
   },
   // --- Projekte (GDD 4.3, 4.3a) ---------------------------------------------
   {
@@ -283,6 +308,7 @@ export const ORDERS = [
     flavor: 'Für ein Amt, das so gut beraten ist, dass es selbst nichts mehr entscheiden muss.',
     goal: 5,
     ribbon: ['#2b2420', '#ffcf3f'],
+    effect: { kind: 'consultingRate', factor: 1.2 },
   },
   {
     id: 'komet',

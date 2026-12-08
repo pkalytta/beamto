@@ -1,7 +1,6 @@
 import { useEffect } from 'preact/hooks';
 import { ORDER_BY_ID, ORDER_TIER_NAMES } from '../content/achievements';
-import { ORDER_BONUS } from '../content/balance';
-import { formatPercent } from '../core/format';
+import { describeOrderBonus } from '../core/orderEffects';
 import type { GameController } from '../game';
 import { OrderMedal } from './medals';
 import { Digits } from './Digits';
@@ -38,8 +37,8 @@ export function OrderToast({ game }: { game: GameController }) {
             <Digits text={order.name} />
           </span>
           <span class="mt-1 block text-sm leading-4">{order.flavor}</span>
-          <span class="mt-1 block font-pc text-base leading-4 text-stamp-green">
-            +{formatPercent(ORDER_BONUS.ratePerOrder, 0)} auf alle Raten
+          <span class="mt-1 block text-sm leading-4 font-bold text-stamp-green">
+            <Digits text={describeOrderBonus(order)} />
           </span>
         </span>
         <span class="pointer-events-none absolute top-2 right-2 rotate-6 border-[3px] border-double border-stamp-green bg-paper/80 px-1 font-display text-base text-stamp-green uppercase">

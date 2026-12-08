@@ -812,7 +812,8 @@ Beispiele:
 - „Pendler:in des Jahres“: 100 Dienstreisen Bonn–Berlin
 - „Im Graubuch erwähnt“, „Ein Fax gesendet“, „Fünf Umorganisationen in einem Jahr“, „Weggelobt“
 
-Jeder Orden gibt +1 % auf alle Raten.
+Jede Stufe gibt eine andere Art von Bonus: Ehrennadeln mehr Vorgänge, Verdienstmedaillen mehr Verbrennung,
+Verdienstkreuze am Bande je einen eigenen Sondereffekt.
 
 **Umgesetzt (M7):** 19 Orden in `src/content/achievements.ts`, Bedingungen in `src/core/achievements.ts`.
 Die Schwellen sind auf das jetzige Balancing (Rang 1, Startansatz 40.000 €, siehe BALANCING.md) skaliert:
@@ -851,8 +852,23 @@ Die Schwellen sind auf das jetzige Balancing (Rang 1, Startansatz 40.000 €, si
   verliehen bleibt verliehen. `GameState.orders` hält Id → Jahr der Verleihung.
 - Geprüft wird deterministisch einmal je Sekunde Spielzeit (in `advance`), zum Jahresabschluss und nach jeder Aktion.
   Die Prüfung ist billig: Zähler plus ein Durchlauf über den Lebenslauf.
-- Bonus: `ORDER_BONUS.ratePerOrder = 0,01` additiv auf Verbrennung und Vorgänge (`orderMultiplier()` in
-  `economy.ts`). Auch der Balancing-Bot bekommt die Orden.
+- Bonus je Stufe (berechnet an einer Stelle: `orderBonuses()` in `src/core/orderEffects.ts`; auch der Balancing-Bot
+  bekommt die Orden):
+  - Ehrennadel: `ORDER_BONUS.filesPerNadel = 0,02` je Nadel auf die Vorgänge pro Sekunde (additiv).
+  - Verdienstmedaille: `ORDER_BONUS.burnPerMedaille = 0,03` je Medaille auf die Verbrennung, also alle €-Raten
+    (additiv, über `careerMultiplier()`).
+  - Verdienstkreuz am Bande: Sondereffekt `effect` am Orden (`src/content/achievements.ts`):
+
+    | Kreuz | Sondereffekt |
+    |---|---|
+    | Goldene Schaufel | Dezemberfieber +0,25 (×2,25 statt ×2) |
+    | Millionengrab | alle Kanalpreise −5 % |
+    | Lückenloser Mittelabfluss | Ansatzwachstum bei vollem Abfluss +0,2 (×2,2 statt ×2) |
+    | Dienstjubiläum | Homeoffice-Effizienz +10 Prozentpunkte (35 % statt 25 %) |
+    | Stammgast im Ausschuss | Untersuchungsausschuss 25 % kürzer (90 s statt 120 s) |
+    | Beraterrepublik | Tagessätze der Beratung +20 % |
+- Anzeige: Verleihungs-Toast und jede Ordenskarte in der Personalakte nennen den Bonus des Ordens (auch vor der
+  Verleihung, außer bei Verschlusssachen); oben im Reiter stehen die Summen je Stufe und die aktiven Kreuz-Effekte.
 - Verleihung: Tickermeldung („Verliehen: … – Festakt mit Häppchen in Bonn“) und ein Toast „Verliehen“ mit Medaille.
 - Gestaltung (Pixel-Art, `src/ui/medals.tsx`), bewusst ohne Vorbild in echten Orden: Ehrennadel = bronzene
   Anstecknadel mit brennendem Geldschein; Verdienstmedaille = silberne Scheibe am Band mit demselben Motiv;

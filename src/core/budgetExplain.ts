@@ -34,6 +34,7 @@ export function explainBudget(report: YearEndReport, carryShare = 0): BudgetExpl
     report.spent,
     report.capacity ?? 0,
     report.reprimands,
+    report.budgetGrowth,
   );
   const matches = calc.nextBudget === report.nextBudget;
   // Ohne Grundrate: Ein höherer Bescheid lässt sich nur mit der Bedarfsanmeldung erklären.

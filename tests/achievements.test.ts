@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ORDER_IDS, ORDERS } from '../src/content/achievements';
 import { ORDER_BONUS, SCANDAL, YEAR_SECONDS } from '../src/content/balance';
 import { checkMeta, checkOrders, orderCount, orderProgress } from '../src/core/achievements';
-import { burnRate, filesRate, orderMultiplier } from '../src/core/economy';
+import { burnRate, filesRate, orderBurnFactor, orderFilesFactor } from '../src/core/economy';
 import { spend } from '../src/core/ledger';
 import { addScandal, claimMemoryGap } from '../src/core/scandal';
 import { advance, advanceTicks } from '../src/core/simulation';
@@ -26,11 +26,12 @@ describe('Verdienstorden: Verleihung', () => {
   it('beginnt ohne Orden und ohne Bonus', () => {
     const s = createInitialState();
     expect(orderCount(s)).toBe(0);
-    expect(orderMultiplier(s)).toBe(1);
+    expect(orderFilesFactor(s)).toBe(1);
+    expect(orderBurnFactor(s)).toBe(1);
     expect(checkOrders(s)).toEqual([]);
   });
 
-  it('verleiht einmalig, meldet es im Ticker und gibt +1 % auf alle Raten', () => {
+  it('verleiht einmalig, meldet es im Ticker und gibt der Ehrennadel +2 % Vorgänge', () => {
     const s = quietState();
     s.owned.kanonenofen = 2;
     const rate = burnRate(s);
@@ -40,9 +41,9 @@ describe('Verdienstorden: Verleihung', () => {
     expect(checkOrders(s)).toEqual(['handarbeit']);
     expect(s.orders.handarbeit).toBe(s.year);
     expect(s.news[0]).toContain('Ehrennadel für Handarbeit');
-    expect(orderMultiplier(s)).toBeCloseTo(1 + ORDER_BONUS.ratePerOrder);
-    expect(burnRate(s)).toBeCloseTo(rate * 1.01);
-    expect(filesRate(s)).toBeCloseTo(files * 1.01);
+    expect(orderFilesFactor(s)).toBeCloseTo(1 + ORDER_BONUS.filesPerNadel);
+    expect(burnRate(s)).toBeCloseTo(rate);
+    expect(filesRate(s)).toBeCloseTo(files * 1.02);
 
     // Verliehen ist verliehen: kein zweites Mal, auch nicht nach Rückgang des Zählers
     expect(checkOrders(s)).toEqual([]);
