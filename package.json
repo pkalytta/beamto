@@ -1,7 +1,7 @@
 {
   "name": "amt-fuer-mittelabfluss",
   "private": true,
-  "version": "0.0.1",
+  "version": "0.12.0",
   "description": "Beamten-Simulator als Idle-Game: Das Budget muss bis zum 31.12. weg.",
   "type": "module",
   "scripts": {

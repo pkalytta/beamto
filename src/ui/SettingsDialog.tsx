@@ -6,6 +6,8 @@ import { HINT_IDS } from '../content/help';
 import type { GameController } from '../game';
 import { attention } from './attentionStore';
 import { flurfunk } from './flurfunkStore';
+import { Digits } from './Digits';
+import { versionLine } from '../version';
 
 type Notice = { kind: 'ok' | 'error'; text: string } | null;
 type Tab = 'spielstand' | 'audio' | 'mitwirkende';
@@ -332,7 +334,10 @@ export function SettingsDialog({
           )}
         </div>
 
-        <footer class="flex justify-end gap-2 border-t-2 border-pc-shadow px-3 py-2">
+        <footer class="flex items-center justify-end gap-2 border-t-2 border-pc-shadow px-3 py-2">
+          <p class="mr-auto text-sm text-pc-shadow" data-testid="version">
+            <Digits text={versionLine()} class="font-pc text-lg leading-4" />
+          </p>
           <button type="button" class={`${BUTTON} min-w-24`} onClick={onClose}>
             Schließen
           </button>
