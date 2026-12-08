@@ -21,13 +21,19 @@ import {
   YEAR_SECONDS,
 } from './balance';
 import { POST_BY_ID } from './staffing';
-import { CHANNELS, type ChannelDef, type Visibility } from './channels';
+import {
+  CHANNEL_BY_ID,
+  CHANNELS,
+  DIGITAL_OFFENSIVE_CONSULTING,
+  type ChannelDef,
+  type Visibility,
+} from './channels';
 import { LOBBY_HELP_CHAPTER, LOBBY_HINT } from './lobbyHelp';
 import { CONSULTING_HELP_CHAPTER, CONSULTING_HINT } from './consultingHelp';
 import { STAFFING_HELP_CHAPTER, STAFFING_HINT } from './staffingHelp';
 import { NETWORK_NODES } from './network';
 import { BAU_PROJECT_CHAPTER, IT_PROJECT_CHAPTER, PROJECT_HINT_TEXT } from './projectHelp';
-import { ORG, ORG_UNIT_TYPES, OWN_UNIT, RESPONSIBILITIES } from './org';
+import { ABTEILUNGEN, ORG, ORG_UNIT_TYPES, OWN_UNIT, RESPONSIBILITIES, STABSSTELLEN } from './org';
 import { APPRAISAL_LABELS, RANKS, SEILSCHAFTEN } from './ranks';
 import { UPGRADE_PREVIEW, UPGRADES, type UpgradeDef } from './upgrades';
 import { POLITICS_CHAPTER, WAHL_HINT } from './politicsHelp';
@@ -49,7 +55,14 @@ import {
   formatRate,
 } from '../core/format';
 import { seilschaftMultiplier } from '../core/network';
-import { hasReferate, heritageMultiplier, orgAvailable, orgSlots, staffedUnits } from '../core/org';
+import {
+  hasAbteilungen,
+  hasReferate,
+  heritageMultiplier,
+  orgAvailable,
+  orgSlots,
+  staffedUnits,
+} from '../core/org';
 import { offlineCapSeconds } from '../core/offline';
 import type { GameState } from '../core/state';
 
@@ -169,7 +182,10 @@ const OFFLINE_BONUS = OFFLINE_UPGRADE?.effects.find((e) => e.kind === 'offlineCa
 const SACHGEBIET = ORG_UNIT_TYPES.sachgebiet;
 const REFERAT = ORG_UNIT_TYPES.referat;
 const WORKING_GROUP = ORG_UNIT_TYPES.arbeitsgruppe;
+const ABTEILUNG = ORG_UNIT_TYPES.abteilung;
+const STABSSTELLE = ORG_UNIT_TYPES.stabsstelle;
 const rank3 = RANKS[2]!;
+const rank4 = RANKS[3]!;
 /** Preise der Sachgebiete in der Reihenfolge des Anhängens. */
 export const SACHGEBIET_PRICES: readonly number[] = Array.from(
   { length: SACHGEBIET.slots },
@@ -355,6 +371,14 @@ export const HELP_CHAPTERS: readonly HelpChapter[] = [
         ],
         facts: ALL_CHANNELS.filter((c) => c.minRank === 3).map(channelFact),
         note: 'Das Antragsportal ist barrierefrei. Es gibt nur keine Anträge.',
+      },
+      {
+        title: `Rang 4: ${rank4.areaShort}`,
+        text: [
+          `Ab dem Vizepräsidium kommen diese Kanäle hinzu. Der Corporate-Design-Relaunch tauscht alle Türschilder im Haus aus. Die Cloud-Migration des Rechenzentrums kostet bei jedem Kauf ${pct(CHANNEL_BY_ID.rechenzentrum.filesLossOnPurchase ?? 0)} der Vorgänge (sie werden zurück aufs Fax migriert). Jede Stufe der Digitalisierungsoffensive verstärkt die Beraterverträge um ${pct(DIGITAL_OFFENSIVE_CONSULTING)}, macht sie aber auch anfälliger für Affären.`,
+        ],
+        facts: ALL_CHANNELS.filter((c) => c.minRank === 4).map(channelFact),
+        note: 'Die E-Dienstwagen sind vollelektrisch. Die Ladesäulen sind in der Ausschreibung.',
       },
     ],
   },
@@ -800,6 +824,23 @@ export const HELP_CHAPTERS: readonly HelpChapter[] = [
         note: 'Ein Referat ist ein Sachgebiet mit Vorzimmer. Eine Abteilung ist ein Referat mit Strategie.',
       },
       {
+        title: `Ab Rang ${ABTEILUNG.minRank}: Abteilungen und Stabsstellen`,
+        text: [
+          `Als Vizepräsidium gehört Ihnen ${OWN_UNIT[4].name}. Ihre alte Abteilung 2 bleibt mit allen Referaten als erste Abteilung erhalten und bekommt eine eigene Leitung.`,
+          `Unter das Vizepräsidium passen ${num(ABTEILUNG.slots)} Abteilungen (Abteilung 2 eingerechnet). Eine neue kostet ab ${money(ABTEILUNG.basePrice * ORG.tierScale ** ORG.abteilungTierStep)}, verbrennt ${formatRate(ABTEILUNG.rate)} mal ihre Größe, plus ${pct(ORG.parkinsonPerUnit)} je besetztem Referat darunter. Jede weitere Abteilung ist größer: Ihre Referate und Sachgebiete kosten und verbrennen ${formatFactor(ORG.tierScale ** ORG.abteilungTierStep)} je Abteilung mehr.`,
+          `Stabsstellen und Beauftragte hängen direkt an der Leitung (${num(STABSSTELLE.slots)} Plätze, ab ${money(STABSSTELLE.basePrice)}, jede weitere ${formatFactor(STABSSTELLE.priceGrowth)}). Sie haben eine feste Zuständigkeit und verbrennen ${formatRate(STABSSTELLE.rate)}.`,
+          'In der Szene bekommt jede weitere Abteilung ein eigenes Stockwerk im Gebäudeflügel, die Leitungsetage mit den Stabsstellen liegt ganz oben.',
+        ],
+        facts: [
+          ...ABTEILUNGEN.map((a) => ({ label: a.code, value: a.long })),
+          ...STABSSTELLEN.map((s) => ({
+            label: s.code,
+            value: `${s.long} · ${RESPONSIBILITIES[s.responsibility].label}`,
+          })),
+        ],
+        note: 'Eine Stabsstelle ist ein Referat ohne Linie. Eine Beauftragte ist eine Stabsstelle mit Briefkopf.',
+      },
+      {
         title: 'Arbeitsgruppen',
         text: [
           `Arbeitsgruppen hängen direkt an der Abteilung (${num(WORKING_GROUP.slots)} Plätze). Sie sind billig (ab ${money(WORKING_GROUP.basePrice)}, jede weitere ${formatFactor(WORKING_GROUP.priceGrowth)}), verbrennen ${formatRate(WORKING_GROUP.rate)} und erzeugen ${formatRate(WORKING_GROUP.files, 'Vorgänge/s')}.`,
@@ -818,15 +859,20 @@ export const HELP_CHAPTERS: readonly HelpChapter[] = [
     live: (s) =>
       orgAvailable(s)
         ? [
-            hasReferate(s)
+            hasAbteilungen(s)
               ? {
-                  label: 'Referate',
-                  value: `${num(s.org.units.filter((u) => u.type === 'referat').length)} von ${num(orgSlots(s))}`,
+                  label: 'Abteilungen',
+                  value: `${num(s.org.units.filter((u) => u.type === 'abteilung').length)} von ${num(orgSlots(s))}`,
                 }
-              : {
-                  label: 'Sachgebiete',
-                  value: `${num(s.org.units.length)} von ${num(orgSlots(s))}`,
-                },
+              : hasReferate(s)
+                ? {
+                    label: 'Referate',
+                    value: `${num(s.org.units.filter((u) => u.type === 'referat').length)} von ${num(orgSlots(s))}`,
+                  }
+                : {
+                    label: 'Sachgebiete',
+                    value: `${num(s.org.units.length)} von ${num(orgSlots(s))}`,
+                  },
             { label: 'Davon besetzt', value: num(staffedUnits(s).length) },
             { label: 'Erbhof-Bonus', value: formatChange(heritageMultiplier(s)) },
           ]
@@ -977,6 +1023,7 @@ export type HintId =
   | 'netzwerk'
   | 'rang2'
   | 'rang3'
+  | 'rang4'
   | 'rechnungshof'
   | 'ausschuss'
   | 'lobby'
@@ -1018,6 +1065,12 @@ export const HINTS: Readonly<Record<HintId, HintDef>> = {
     id: 'rang3',
     title: `Ernannt: ${rank3.title}, ${rank3.grade}`,
     text: `Sie verwalten jetzt eine ganze Etage. Neu: ${num(ALL_CHANNELS.filter((c) => c.minRank === rank3.rank).length)} weitere Kanäle, Referate mit eigenen Sachgebieten und befristete Arbeitsgruppen. Ihr altes Referat Z 4 bleibt, das Personal wird neu ausgeschrieben. Ein Vorgang deckt jetzt ${money(BALANCE.eurosPerFile * rank3.signing)} ab (Zeichnungsbefugnis). „Übertrifft“ gibt es ab ${money(rank3.appraisal[0])}.`,
+    chapter: 'organigramm',
+  },
+  rang4: {
+    id: 'rang4',
+    title: `Ernannt: ${rank4.title}, ${rank4.grade}`,
+    text: `Sie leiten jetzt einen ganzen Gebäudeflügel. Neu: ${num(ALL_CHANNELS.filter((c) => c.minRank === rank4.rank).length)} weitere Kanäle, Abteilungen mit eigenen Etagen und Stabsstellen direkt unter Ihnen. Ihre Abteilung 2 bleibt im Erdgeschoss, das Personal wird neu ausgeschrieben. Ein Vorgang deckt jetzt ${money(BALANCE.eurosPerFile * rank4.signing)} ab. „Übertrifft“ gibt es ab ${money(rank4.appraisal[0])}.`,
     chapter: 'organigramm',
   },
   rechnungshof: {

@@ -111,6 +111,7 @@ export function doorTitle(
   switch (room.kind) {
     case 'sachgebiet':
     case 'referatsleitung':
+    case 'stabsflur':
       return unit(room.sign) ?? { title: ROOM_TITLES[room.kind] ?? room.sign, person: null };
     case 'dienstzimmer':
       // Ab Rang 3 sitzt im alten Dienstzimmer die Leitung des Referats Z 4.
@@ -120,7 +121,14 @@ export function doorTitle(
       }
       return { title: ROOM_TITLES.dienstzimmer!, person: `${ctx.player}, ${ctx.playerTitle}` };
     case 'abteilungsleitung':
+      // Ab Rang 4 leiten andere die Abteilungen („AL 2“ → Abt. 2).
+      if (ctx.rank >= 4) {
+        const abt = unit(room.sign.replace(/^AL /, 'Abt. '));
+        if (abt) return abt;
+      }
       return { title: ROOM_TITLES.abteilungsleitung!, person: `${ctx.player}, ${ctx.playerTitle}` };
+    case 'vizepraesidium':
+      return { title: ROOM_TITLES.vizepraesidium!, person: `${ctx.player}, ${ctx.playerTitle}` };
     case 'buero':
     case 'heizraum': {
       // Mehrfach vorhandene Räume (Büros Z 5, Z 6 …, Heizräume HR 1, HR 2 …) heißen je Nummer verschieden.
@@ -220,9 +228,15 @@ export function deskTag(
     saying: sayingFor('chef', ctx, obj.id, tap),
   });
   if (obj.kind === 'chefdesk') {
-    if (room.kind === 'abteilungsleitung') return you();
+    if (room.kind === 'vizepraesidium') return you();
+    if (room.kind === 'abteilungsleitung' && ctx.rank < 4) return you();
     if (room.kind === 'dienstzimmer' && ctx.rank < 3) return you();
-    const code = room.kind === 'dienstzimmer' ? 'Ref. Z 4' : room.sign;
+    const code =
+      room.kind === 'dienstzimmer'
+        ? 'Ref. Z 4'
+        : room.kind === 'abteilungsleitung'
+          ? room.sign.replace(/^AL /, 'Abt. ')
+          : room.sign;
     const u = ctx.units.get(code);
     if (!u) return null;
     return { name: u.lead, role: `Leitung ${code}`, saying: sayingFor('chef', ctx, obj.id, tap) };
@@ -235,10 +249,22 @@ export function deskTag(
     };
   }
   if (room.kind === 'vorzimmer') {
+    // Vorzimmer „VZ“ (Rang 3), „VZ 1“, „VZ 3“, „VZ VP“ (ab Rang 4): je Vorzimmer eine andere Person.
+    const which = room.sign.replace(/^VZ\s*/, '');
     return {
-      name: formalName(personAt(ctx.seed, 'vorzimmer', 0)),
-      role: 'Vorzimmer der Abteilungsleitung',
+      name: formalName(
+        personAt(ctx.seed, 'vorzimmer', which ? which.length + which.charCodeAt(0) : 0),
+      ),
+      role: which === 'VP' ? 'Vorzimmer des Vizepräsidiums' : 'Vorzimmer der Abteilungsleitung',
       saying: sayingFor('vorzimmer', ctx, obj.id, tap),
+    };
+  }
+  if (room.kind === 'stabsflur') {
+    const u = ctx.units.get(room.sign);
+    return {
+      name: u?.lead ?? formalName(personAt(ctx.seed, `stab:${room.sign}`, 0)),
+      role: room.sign,
+      saying: sayingFor('desk', ctx, obj.id, tap),
     };
   }
   if (room.kind === 'sachgebiet') {

@@ -125,7 +125,11 @@ export function isStaff(role: SpeakerRole): boolean {
 
 /** Sitzt am Chefschreibtisch die Spielfigur selbst? (Die redet nicht in Blasen.) */
 export function isPlayerDesk(roomKind: string, rank: number): boolean {
-  return roomKind === 'abteilungsleitung' || (roomKind === 'dienstzimmer' && rank < 3);
+  return (
+    roomKind === 'vizepraesidium' ||
+    (roomKind === 'abteilungsleitung' && rank < 4) ||
+    (roomKind === 'dienstzimmer' && rank < 3)
+  );
 }
 
 /** Sprecher an einem Schreibtisch; null, wenn dort niemand (oder die Spielfigur) sitzt. */

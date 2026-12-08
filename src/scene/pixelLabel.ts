@@ -46,7 +46,7 @@ export class PixelLabel extends Phaser.GameObjects.Image {
     x: number,
     y: number,
     text: string,
-    private readonly labelStyle: PixelLabelStyle,
+    private labelStyle: PixelLabelStyle,
   ) {
     const key = `pixel-label-${nextId++}`;
     scene.textures.createCanvas(key, 1, 1);
@@ -93,6 +93,16 @@ export class PixelLabel extends Phaser.GameObjects.Image {
     this.setTexture(this.texKey);
     this.setSizeToFrame();
     return this;
+  }
+
+  /** Neue Farben, gleicher Text (z. B. Türschilder nach dem Corporate-Design-Relaunch). */
+  restyle(style: PixelLabelStyle): this {
+    const s = this.labelStyle;
+    if (s.color === style.color && s.background === style.background) return this;
+    this.labelStyle = { ...s, ...style };
+    const text = this.current ?? '';
+    this.current = null;
+    return this.setText(text);
   }
 
   override destroy(fromScene?: boolean): void {

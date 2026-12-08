@@ -41,8 +41,13 @@ import {
   type FireSize,
 } from './textures';
 
-/** Zoomstufen: ganzzahlig, nur bei sehr großen Gebäuden zusätzlich ½. */
-const ZOOMS = [0.25, 0.5, 1, 2, 3, 4, 5, 6] as const;
+/** Zoomstufen: ganzzahlig, nur bei sehr großen Gebäuden zusätzlich ½, ¼ und (Gebäudeflügel ab Rang 4) ⅛. */
+const ZOOMS = [0.125, 0.25, 0.5, 1, 2, 3, 4, 5, 6] as const;
+/** Unterhalb dieser Zoomstufe sind Türschilder, Aushänge und Überhang-Schilder ausgeblendet (zu viele). */
+const SIGN_MIN_ZOOM = 0.25;
+/** Türschilder: Behördenstandard und (nach dem Corporate-Design-Relaunch) die neue Hausfarbe. */
+const DOOR_STYLE = { color: PAL.ink, background: PAL.paper } as const;
+const CORPORATE_STYLE = { color: PAL.paper, background: 0x7a2a5a } as const;
 const DRAG_THRESHOLD = 4;
 /** Bildschirmpixel am unteren Rand, die beim Einpassen frei bleiben (Stempel-Button). */
 const FIT_BOTTOM_RESERVE = 110;
@@ -101,6 +106,9 @@ export class OfficeScene extends Phaser.Scene {
   private readonly roomLabels = new Map<string, PixelLabel>();
   private readonly overflowLabels = new Map<string, PixelLabel>();
   private readonly noticeLabels = new Map<string, PixelLabel>();
+  private readonly floorLabels = new Map<number, PixelLabel>();
+  /** Corporate-Design-Relaunch gekauft: Türschilder in der neuen Hausfarbe. */
+  private corporate = false;
   private plazaSign: PixelLabel | null = null;
   private plazaPlate: PixelLabel | null = null;
   /** Zoom, für den die Beschriftungen zuletzt skaliert wurden. */
@@ -273,7 +281,10 @@ export class OfficeScene extends Phaser.Scene {
         // Arbeitsgruppen tagen gemeinsam im AG-Raum.
         const room =
           layout.rooms.find((r) => r.sign === a.code) ??
-          (a.code.startsWith('AG') ? layout.rooms.find((r) => r.kind === 'agraum') : undefined);
+          (a.code.startsWith('AG') ? layout.rooms.find((r) => r.kind === 'agraum') : undefined) ??
+          (a.code.startsWith('Abt.')
+            ? layout.rooms.find((r) => r.sign === a.code.replace(/^Abt\.\s*/, 'AL '))
+            : undefined);
         return room ? center(room) : null;
       }
       case 'project':
@@ -284,6 +295,7 @@ export class OfficeScene extends Phaser.Scene {
       }
       case 'office': {
         const room =
+          layout.rooms.find((r) => r.kind === 'vizepraesidium') ??
           layout.rooms.find((r) => r.kind === 'abteilungsleitung') ??
           layout.rooms.find((r) => r.kind === 'dienstzimmer');
         return room ? center(room) : null;
@@ -317,6 +329,7 @@ export class OfficeScene extends Phaser.Scene {
     // Beförderung: Die Kamera zoomt heraus, auch wenn man sie vorher selbst bewegt hat.
     const promoted = this.layoutData !== null && this.layoutData.rank !== rank;
     if (promoted) this.userCamera = false;
+    this.corporate = (owned.corporate ?? 0) > 0;
     this.applyLayout(
       this.site.attach(computeLayout(owned, { rank, units }), this.game_.state),
       promoted,
@@ -355,6 +368,10 @@ export class OfficeScene extends Phaser.Scene {
 
     this.syncOverflow(layout);
     this.syncNotices(layout);
+    this.syncFloorLabels(layout);
+    // Corporate-Design-Relaunch: Alle Türschilder bekommen die neue Hausfarbe.
+    const door = this.corporate ? CORPORATE_STYLE : DOOR_STYLE;
+    for (const label of this.roomLabels.values()) label.restyle(door);
     if (roomsChanged) {
       this.placePress();
       if (!this.userCamera) this.fitCamera(promoted);
@@ -389,10 +406,7 @@ export class OfficeScene extends Phaser.Scene {
         continue;
       }
       const p = signPosition(room);
-      const label = new PixelLabel(this, p.x, p.y, room.sign, {
-        color: PAL.ink,
-        background: PAL.paper,
-      })
+      const label = new PixelLabel(this, p.x, p.y, room.sign, { ...DOOR_STYLE })
         .setOrigin(0.5)
         .setDepth(OVERLAY_DEPTH - 5);
       this.roomLabels.set(room.id, label);
@@ -418,9 +432,36 @@ export class OfficeScene extends Phaser.Scene {
     this.plazaPlate.setPosition(s.x, s.y).setDepth(depth);
   }
 
+  /** Stockwerksschilder ab Rang 4: links neben jedem Geschoss des Gebäudeflügels. */
+  private syncFloorLabels(layout: BuildingLayout): void {
+    const wanted = new Set(layout.floors.map((f) => f.level));
+    for (const [level, label] of this.floorLabels) {
+      if (!wanted.has(level)) {
+        label.destroy();
+        this.floorLabels.delete(level);
+      }
+    }
+    for (const floor of layout.floors) {
+      const { rect } = floor;
+      const p = isoToScreen(rect.x, rect.y + rect.d);
+      let label = this.floorLabels.get(floor.level);
+      if (!label) {
+        label = new PixelLabel(this, 0, 0, floor.label, {
+          color: PAL.ember,
+          background: PAL.ink,
+        })
+          .setOrigin(1, 0.5)
+          .setDepth(OVERLAY_DEPTH - 6);
+        this.floorLabels.set(floor.level, label);
+      }
+      label.setText(floor.label).setPosition(Math.round(p.x - 8), Math.round(p.y));
+    }
+  }
+
   /** Alle Beschriftungen in der Welt (Türschilder, Überhang, Aushänge, Behördenschild). */
   private labels(): PixelLabel[] {
     return [
+      ...this.floorLabels.values(),
       ...this.roomLabels.values(),
       ...this.overflowLabels.values(),
       ...this.noticeLabels.values(),
@@ -441,6 +482,15 @@ export class OfficeScene extends Phaser.Scene {
     const scale = labelScaleFor(zoom);
     for (const label of this.labels()) {
       if (label.scaleX !== scale) label.setScale(scale);
+    }
+    // Ganz weit draußen (Gebäudeflügel) blieben nur Schilderhaufen: Türschilder und Aushänge ausblenden.
+    const signs = zoom >= SIGN_MIN_ZOOM;
+    for (const label of [
+      ...this.roomLabels.values(),
+      ...this.overflowLabels.values(),
+      ...this.noticeLabels.values(),
+    ]) {
+      if (label.visible !== signs) label.setVisible(signs);
     }
     this.marker?.setScale(zoom < 1 ? 1 / zoom : 1);
   }
@@ -1057,9 +1107,17 @@ export class OfficeScene extends Phaser.Scene {
     const cam = this.cameras.main;
     const { width, height } = this.scale.gameSize;
     // Unten liegt der Stempel „Geldschein verbrennen“ über der Szene.
-    const reserve = height > 3 * FIT_BOTTOM_RESERVE ? FIT_BOTTOM_RESERVE : 0;
-    const fit = Math.min(width / b.width, (height - reserve) / b.height);
-    const zoom = [...ZOOMS].reverse().find((z) => z <= fit) ?? ZOOMS[0];
+    const pick = (r: number): number => {
+      const fit = Math.min(width / b.width, (height - r) / b.height);
+      return [...ZOOMS].reverse().find((z) => z <= fit) ?? ZOOMS[0];
+    };
+    let reserve = height > 3 * FIT_BOTTOM_RESERVE ? FIT_BOTTOM_RESERVE : 0;
+    let zoom = pick(reserve);
+    // Gebäudeflügel (Rang 4): Lieber verdeckt der Stempel etwas Rasen, als dass alles auf ⅛ schrumpft.
+    if (zoom < SIGN_MIN_ZOOM && reserve > 0 && pick(0) >= SIGN_MIN_ZOOM) {
+      reserve = 0;
+      zoom = pick(0);
+    }
     const apply = (z: number): void => {
       cam.setZoom(z);
       cam.centerOn(Math.round(b.x + b.width / 2), Math.round(b.y + b.height / 2 + reserve / 2 / z));
@@ -1112,7 +1170,7 @@ const OVERFLOW_NAMES: Readonly<Record<ChannelId, string>> = {
   modellregion: 'Modelle',
   interimsquartier: 'Container',
   efuhrpark: 'E-Wagen',
-  kantine: 'Tresen',
+  kantine: 'Tische',
   corporate: 'Logos',
   rechenzentrum: 'Faxe',
   aussenstelle: 'Busse',

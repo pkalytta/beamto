@@ -491,7 +491,8 @@ export class GameController {
     const s = this.state;
     if (!this.hintSettings.value.enabled) return;
     if (s.rank === 2 && !s.yearEnd) this.showHint('rang2');
-    if (s.rank >= 3 && !s.yearEnd) this.showHint('rang3');
+    if (s.rank === 3 && !s.yearEnd) this.showHint('rang3');
+    if (s.rank >= 4 && !s.yearEnd) this.showHint('rang4');
     if (s.audit && !s.yearEnd) this.showHint('rechnungshof');
     if (s.inquiry) this.showHint('ausschuss');
     if (s.lobby.offer && !s.yearEnd) this.showHint('lobby');

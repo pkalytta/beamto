@@ -12,10 +12,12 @@ import {
   type NameForm,
 } from '../content/names';
 import {
+  ABTEILUNGEN,
   GENERAL_NAMES,
   OWN_UNIT,
   REFERAT_CODES,
   RESPONSIBILITIES,
+  STABSSTELLEN,
   WORKING_GROUP_NAMES,
   type OrgUnitType,
 } from '../content/org';
@@ -348,6 +350,13 @@ export function unitLongName(state: GameState, unit: OrgUnit): string {
     const short = unit.code.replace(/^AG /, '');
     const def = WORKING_GROUP_NAMES.find((g) => g.name === short);
     return def ? def.long : `Arbeitsgruppe ${short}`;
+  }
+  // Abteilungen und Stabsstellen (ab Rang 4) haben feste Langnamen.
+  if (unit.type === 'abteilung') {
+    return ABTEILUNGEN.find((a) => a.code === unit.code)?.long ?? 'Abteilung ohne Eigenschaften';
+  }
+  if (unit.type === 'stabsstelle') {
+    return STABSSTELLEN.find((a) => a.code === unit.code)?.long ?? 'Stabsstelle für Sonderaufgaben';
   }
   if (unit.type === 'referat' && unit.code === `Ref. ${REFERAT_CODES[0]}` && !unit.responsibility) {
     return Z4_LONG;

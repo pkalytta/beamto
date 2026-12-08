@@ -5,6 +5,7 @@
 import type Phaser from 'phaser';
 import { isoToScreen, TILE_H, TILE_W } from './iso';
 import {
+  LEVEL_SHIFT,
   PARTITION_HEIGHT,
   ROOM_PITCH,
   ROOM_SIZE,
@@ -783,6 +784,104 @@ const ART: Readonly<Record<ArtKind, Art>> = {
       p.box(1.2, 0.3, 0.4, 0.3, 4, solid(PAL.steel), 20);
     },
   },
+
+  // --- Rang 4 ---------------------------------------------------------------
+  ecar: {
+    // E-Dienstwagen ohne Ladesäule: weiß, mit Stecker-Aufkleber und Ladekabel ins Leere
+    w: 1,
+    d: 2,
+    h: 20,
+    variants: 3,
+    paint(p, v) {
+      const c = [0xe8ecef, 0x9ac8e0, 0xc8d8c0][v % 3]!;
+      for (const [x, y] of [
+        [0.14, 0.3],
+        [0.74, 0.3],
+        [0.14, 1.45],
+        [0.74, 1.45],
+      ] as const) {
+        p.box(x, y, 0.12, 0.26, 4, solid(0x111111));
+      }
+      p.box(0.18, 0.15, 0.64, 1.7, 7, { ...solid(c), edge: shade(c, 0.7) }, 3);
+      p.box(0.24, 0.5, 0.52, 0.8, 6, { top: shade(c, 1.1), left: 0x2a3440, right: 0x222a34 }, 10);
+      p.quad(0.82, 0.9, 0.82, 1.2, 5, 8, PAL.money);
+      // Ladekabel, das nirgendwohin führt
+      p.box(0.4, 1.85, 0.06, 0.4, 1, solid(PAL.ink), 0);
+      p.box(0.36, 2.1, 0.14, 0.1, 2, solid(PAL.money), 0);
+    },
+  },
+  bus: {
+    // Pendelbus zur Außenstelle Klein-Pendelitz
+    w: 1,
+    d: 3,
+    h: 30,
+    variants: 2,
+    paint(p, v) {
+      const c = v ? 0xe0b030 : 0xd8d2c0;
+      for (const [x, y] of [
+        [0.1, 0.4],
+        [0.78, 0.4],
+        [0.1, 2.3],
+        [0.78, 2.3],
+      ] as const) {
+        p.box(x, y, 0.12, 0.3, 5, solid(0x111111));
+      }
+      p.box(0.12, 0.1, 0.76, 2.8, 20, { ...solid(c), edge: shade(c, 0.7) }, 3);
+      p.quad(0.88, 0.3, 0.88, 2.6, 13, 20, 0x2a3440);
+      p.quad(0.12, 2.9, 0.88, 2.9, 12, 21, 0x2a3440);
+      p.quad(0.2, 2.9, 0.8, 2.9, 19, 22, PAL.ink);
+      p.quad(0.25, 2.9, 0.75, 2.9, 20, 21, PAL.ember);
+      p.quad(0.88, 0.3, 0.88, 2.6, 6, 8, PAL.inkBlue);
+    },
+  },
+  faxrack: {
+    // Rechenzentrum nach der Cloud-Migration: ein Regal voller Faxgeräte
+    w: 1,
+    d: 1,
+    h: 40,
+    variants: 2,
+    paint(p, v) {
+      p.box(0.16, 0.2, 0.68, 0.6, 38, { top: PAL.ironLight, left: PAL.iron, right: PAL.ironDark });
+      for (let i = 0; i < 4; i++) {
+        const z = 3 + i * 9;
+        p.box(0.2, 0.24, 0.6, 0.56, 5, { top: PAL.pcFace, left: 0xb0b0b0, right: 0x8a8a8a }, z);
+        p.quad(0.2, 0.8, 0.5, 0.8, z + 5, z + 7, PAL.paper);
+        p.quad(0.6, 0.8, 0.66, 0.8, z + 2, z + 3, (i + v) % 3 === 0 ? PAL.termGreen : PAL.stampRed);
+      }
+    },
+  },
+  logoboard: {
+    // Corporate-Design-Relaunch: Aufsteller mit dem neuen Logo (ein Quadrat, diesmal etwas runder gedacht)
+    w: 1,
+    d: 1,
+    h: 36,
+    variants: 3,
+    paint(p, v) {
+      const c = [PAL.inkBlue, PAL.stampRed, PAL.folderGreen][v % 3]!;
+      p.box(0.3, 0.42, 0.4, 0.16, 1, solid(PAL.ironDark));
+      p.box(0.47, 0.47, 0.06, 0.06, 10, solid(PAL.steel), 1);
+      p.quad(0.14, 0.5, 0.86, 0.5, 11, 34, PAL.paper);
+      p.quad(0.3, 0.5, 0.56, 0.5, 18, 30, c);
+      p.quad(0.6, 0.5, 0.72, 0.5, 26, 30, PAL.ember);
+      p.quad(0.3, 0.5, 0.72, 0.5, 13, 15, PAL.pcShadow);
+    },
+  },
+  vrdesk: {
+    // Digitalisierungsoffensive: Stehpult mit Tablet und VR-Brille, Strom über das Verlängerungskabel
+    w: 1,
+    d: 1,
+    h: 30,
+    variants: 3,
+    paint(p, v) {
+      p.box(0.42, 0.42, 0.16, 0.16, 16, solid(PAL.steelDark));
+      p.box(0.2, 0.25, 0.6, 0.5, 2, { top: PAL.paper, left: 0xdcd6c4, right: 0xbcb6a4 }, 16);
+      p.box(0.3, 0.32, 0.36, 0.28, 1, solid(0x1a1c22), 18);
+      p.quad(0.32, 0.6, 0.62, 0.6, 18, 19, [PAL.termGreen, 0x6a9ad8, PAL.ember][v % 3]!);
+      p.box(0.62, 0.55, 0.14, 0.1, 3, solid(PAL.ink), 18);
+      p.box(0.5, 0.5, 0.04, 0.6, 0, solid(PAL.ink), 0);
+      person(p, 0.5, 0.9, SHIRTS[(v + 1) % SHIRTS.length]!);
+    },
+  },
 };
 
 /** Ankerpunkt (Bodenpunkt der Kachel x, y) im Canvas eines Objekts. */
@@ -991,6 +1090,14 @@ const FLOORS: Readonly<Record<RoomKind | 'flur' | 'platz', FloorStyle>> = {
   antragsportal: { a: 0x55595e, b: 0x4e5257, line: 0x34373b },
   modellraum: { a: 0x4f4a40, b: 0x49443a, line: 0x38342c },
   containerdorf: { a: 0x45433e, b: 0x413f3a, line: 0x34322e },
+  kantine: { a: 0x6a6658, b: 0x625e50, line: 0x4a473d },
+  ladeplatz: { a: 0x4a4c50, b: 0x46484c, line: 0x3a3c40 },
+  pendlerbus: { a: 0x44464a, b: 0x404246, line: 0x34363a },
+  rechenzentrum: { a: 0x55595e, b: 0x4e5257, line: 0x34373b },
+  digitallabor: { a: 0x3e4a5a, b: 0x3a4554, line: 0x2c3440 },
+  markenbuero: { a: 0x5a4a5a, b: 0x544454, line: 0x3e323e },
+  vizepraesidium: { a: 0x6a3a32, b: 0x62362e, line: 0x4a2822 },
+  stabsflur: { a: 0x4d5449, b: 0x474e43, line: 0x363c33 },
   leerstand: { a: 0x3c3e3c, b: 0x383a38, line: 0x2c2e2c },
   freiflaeche: { a: 0x34363a, b: 0x303236, line: 0x2a2c30 },
   flur: { a: 0x5a4632, b: 0x54412e, line: 0x3e3022 },
@@ -1106,30 +1213,82 @@ export function bakeBuilding(
   if (!plazaInGround) p.box(plaza.x - 0.25, plaza.y, 0.25, plaza.d, 2, kerb);
   for (const g of layout.grounds) p.box(g.x - 0.25, g.y, 0.25, g.d, 2, kerb);
 
+  // Stockwerk für Stockwerk von unten nach oben: Obergeschosse liegen im Bild darüber und dahinter.
   const all = [...layout.rooms, ...layout.vacant];
-  for (const room of all) {
-    if (room.outdoor) {
-      drawTiles(ctx, p, room.x, room.y, ROOM_PITCH, ROOM_PITCH, FLOORS[room.kind]);
-      drawOutdoor(p, room);
-      continue;
+  const levels = [...new Set(all.map((r) => r.level))].sort((a, b) => a - b);
+  for (const level of levels) {
+    const floor = layout.floors.find((f) => f.level === level);
+    if (level > 0 && floor) drawSlab(p, floor.rect, level);
+    const onLevel = all.filter((r) => r.level === level);
+    for (const room of onLevel) {
+      if (room.outdoor) {
+        drawTiles(ctx, p, room.x, room.y, ROOM_PITCH, ROOM_PITCH, FLOORS[room.kind]);
+        drawOutdoor(p, room);
+        continue;
+      }
+      drawTiles(ctx, p, room.x, room.y, ROOM_SIZE, ROOM_SIZE, FLOORS[room.kind]);
+      drawTiles(ctx, p, room.x + ROOM_SIZE, room.y, 1, ROOM_SIZE + 1, FLOORS.flur);
+      drawTiles(ctx, p, room.x, room.y + ROOM_SIZE, ROOM_SIZE, 1, FLOORS.flur);
+      if (room.kind === 'leerstand') drawVacantClutter(p, room);
     }
-    drawTiles(ctx, p, room.x, room.y, ROOM_SIZE, ROOM_SIZE, FLOORS[room.kind]);
-    drawTiles(ctx, p, room.x + ROOM_SIZE, room.y, 1, ROOM_SIZE + 1, FLOORS.flur);
-    drawTiles(ctx, p, room.x, room.y + ROOM_SIZE, ROOM_SIZE, 1, FLOORS.flur);
-    if (room.kind === 'leerstand') drawVacantClutter(p, room);
-  }
-  for (const corridor of layout.corridors) drawRunner(p, corridor);
+    const rect = floor?.rect;
+    for (const corridor of layout.corridors) {
+      const inside =
+        !rect ||
+        (corridor.x >= rect.x &&
+          corridor.x < rect.x + rect.w &&
+          corridor.y >= rect.y - 1 &&
+          corridor.y < rect.y + rect.d);
+      if (inside) drawRunner(p, corridor);
+    }
 
-  // Wände von hinten nach vorne
-  const ordered = all.filter((r) => !r.outdoor).sort((a, b) => a.gx + a.gy - (b.gx + b.gy));
-  for (const room of ordered) drawRoomWalls(p, room);
-  // Schilderpfosten im Außengelände
-  for (const room of layout.rooms) {
-    if (room.outdoor) p.box(room.x + 6.75, room.y + 0.1, 0.1, 0.1, 18, solid(PAL.ironDark));
+    // Wände von hinten nach vorne
+    const ordered = onLevel.filter((r) => !r.outdoor).sort((a, b) => a.gx + a.gy - (b.gx + b.gy));
+    for (const room of ordered) drawRoomWalls(p, room);
+    // Schilderpfosten im Außengelände
+    for (const room of layout.rooms) {
+      if (room.outdoor && room.level === level) {
+        p.box(room.x + 6.75, room.y + 0.1, 0.1, 0.1, 18, solid(PAL.ironDark));
+      }
+    }
+    // Stützen zum nächsten Stockwerk an den hinteren Gebäudekanten (verdecken so keinen Raum).
+    const next = layout.floors.find((f) => f.level === level + 1);
+    if (next) drawPillars(p, next.rect);
   }
 
   tex.refresh();
   return { x: bounds.x, y: bounds.y };
+}
+
+/** Geschossdecke unter einem Obergeschoss (ab Rang 4): Betonkante mit Fensterband-Andeutung. */
+function drawSlab(p: Painter, r: TileRect, level: number): void {
+  const concrete: BoxColors = { top: 0x5a5a58, left: 0x8a877e, right: 0x6e6b64 };
+  p.box(r.x, r.y, r.w, r.d, 10, concrete, -10);
+  // Stockwerksnummer als Streifen an der Stirnseite, je Geschoss einer mehr
+  for (let i = 0; i < level; i++) {
+    p.box(r.x + r.w - 0.2, r.y + 2 + i * 1.5, 0.2, 1, 4, solid(PAL.ember), -7);
+  }
+}
+
+/**
+ * Stützen vom Stockwerk darunter zum Obergeschoss `upper`: an der hinteren Ecke und entlang der hinteren
+ * Außenkanten. Ein Punkt (x, y) im Obergeschoss liegt im Bild genau `LEVEL_SHIFT × 16` Pixel über (x + s, y + s).
+ */
+function drawPillars(p: Painter, upper: TileRect): void {
+  const rise = LEVEL_SHIFT * (TILE_H / 2) * 2;
+  const pillar: BoxColors = { top: 0x8a877e, left: 0x7a776e, right: 0x5e5b54 };
+  const bx = upper.x + LEVEL_SHIFT;
+  const by = upper.y + LEVEL_SHIFT;
+  const spots: [number, number][] = [
+    [bx, by],
+    [bx + upper.w / 2, by],
+    [bx + upper.w - 1, by],
+    [bx, by + upper.d / 2],
+    [bx, by + upper.d - 1],
+  ];
+  for (const [x, y] of spots) {
+    p.box(x, y, 1, 1, rise - WALL_HEIGHT - 10, pillar, WALL_HEIGHT);
+  }
 }
 
 /** Läufer im Referatsflur (ab Rang 2). */
@@ -1158,6 +1317,19 @@ function drawOutdoor(p: Painter, room: Room): void {
     for (const y of [1, 5]) {
       for (let x = 1; x <= 7; x++) p.box(room.x + x - 0.03, room.y + y, 0.06, 2, 0, line);
     }
+  } else if (room.kind === 'ladeplatz') {
+    // Parkbuchten mit grünem Stecker-Symbol, aber ohne Ladesäule
+    const line = solid(0xcdc6b4);
+    for (const y of [1, 5]) {
+      for (let x = 1; x <= 7; x++) p.box(room.x + x - 0.03, room.y + y, 0.06, 2, 0, line);
+    }
+    for (let x = 1; x < 7; x++)
+      p.box(room.x + x + 0.3, room.y + 3.3, 0.4, 0.4, 0, solid(PAL.money));
+  } else if (room.kind === 'pendlerbus') {
+    // Busspur mit gelber Markierung
+    const yellow = solid(0xe0b030);
+    p.box(room.x + 0.5, room.y + 0.2, 0.08, ROOM_SIZE - 0.4, 0, yellow);
+    p.box(room.x + 7.4, room.y + 0.2, 0.08, ROOM_SIZE - 0.4, 0, yellow);
   } else if (room.kind === 'messegelaende') {
     p.box(room.x + 0.2, room.y + 0.2, ROOM_SIZE - 0.4, ROOM_SIZE - 0.4, 0, solid(0x4a3a5a));
   }

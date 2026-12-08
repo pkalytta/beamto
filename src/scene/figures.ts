@@ -56,6 +56,8 @@ const SPOTS: Partial<Record<RoomKind, readonly Spot[]>> = {
   strategieraum: [{ role: 'moderatorin', x: 0.5, y: 3.6 }],
   antragsportal: [{ role: 'clerk', x: 6.5, y: 5.5 }],
   agraum: [{ role: 'coffee', x: 1.5, y: 6.5 }],
+  // Rang 4: jemand mit Tablett zwischen Ausgabe und Tischen
+  kantine: [{ role: 'coffee', x: 6.5, y: 2.5 }],
 };
 
 /** Standplätze aller Figuren für einen Bebauungsplan, in Raumreihenfolge. */

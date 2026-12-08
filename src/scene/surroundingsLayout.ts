@@ -542,12 +542,15 @@ const RESERVE: Readonly<Record<number, { x: number; y: number }>> = {
 
 /** Flächen, die das Gebäude-Bild deckend malt (Räume, Leerstand, Vorplatz, Außenflächen). */
 export function occupiedRects(layout: BuildingLayout): TileRect[] {
-  const rooms = [...layout.rooms, ...layout.vacant].map((r) => ({
-    x: r.x,
-    y: r.y,
-    w: ROOM_PITCH,
-    d: ROOM_PITCH,
-  }));
+  // Obergeschosse (ab Rang 4) schweben über dem Haus und decken keinen Boden.
+  const rooms = [...layout.rooms, ...layout.vacant]
+    .filter((r) => r.level === 0)
+    .map((r) => ({
+      x: r.x,
+      y: r.y,
+      w: ROOM_PITCH,
+      d: ROOM_PITCH,
+    }));
   return [...rooms, layout.plaza, ...layout.grounds];
 }
 

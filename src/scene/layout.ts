@@ -15,6 +15,13 @@
  * weiteren Referate (vorne links die Referatsleitung, daneben die Sachgebiete), rechts eine Spalte mit den
  * Räumen der Rang-3-Kanäle und ganz hinten rechts die Abteilungsleitung mit Vorzimmer. Das Außengelände rückt
  * eine Spalte nach rechts und bekommt das Containerdorf des Interimsquartiers.
+ *
+ * Ab Rang 4 (Vizepräsidium) steht ein ganzer Gebäudeflügel: Die Etage aus Rang 3 bleibt als Erdgeschoss
+ * (Abteilung 2, dazu die Kantine und draußen Ladeplatz und Pendelbus). Darüber schweben, aufgeschnitten wie im
+ * Explosionsmodell, das 1. OG (Abteilung 1 mit Rechenzentrum, Digitallabor und Markenbüro) und das 2. OG
+ * (Leitungsetage mit Vizepräsidium und Stabsstellen, dazu Abteilung 3). Ein Obergeschoss liegt um
+ * `LEVEL_SHIFT` Kacheln diagonal nach hinten versetzt: Das ist im Bild genau ein Stockwerk von
+ * `LEVEL_SHIFT × 16` Pixeln Höhe über dem Erdgeschoss, die Tiefensortierung stimmt ohne Sonderfall.
  */
 import type { ChannelId } from '../content/channels';
 import { isoToScreen } from './iso';
@@ -56,6 +63,15 @@ export type RoomKind =
   | 'antragsportal'
   | 'modellraum'
   | 'containerdorf'
+  // Rang 4
+  | 'kantine'
+  | 'ladeplatz'
+  | 'pendlerbus'
+  | 'rechenzentrum'
+  | 'digitallabor'
+  | 'markenbuero'
+  | 'vizepraesidium'
+  | 'stabsflur'
   // Leere Rasterplätze ab Rang 2: nur Boden und Wände, keine Objekte
   | 'leerstand'
   | 'freiflaeche';
@@ -65,6 +81,8 @@ const OUTDOOR_KINDS: ReadonlySet<RoomKind> = new Set<RoomKind>([
   'messegelaende',
   'parkplatz',
   'containerdorf',
+  'ladeplatz',
+  'pendlerbus',
   'freiflaeche',
 ]);
 
@@ -103,7 +121,13 @@ export type ObjectKind =
   | 'terminal'
   | 'barrier'
   | 'modell'
-  | 'container';
+  | 'container'
+  // Rang 4
+  | 'ecar'
+  | 'bus'
+  | 'faxrack'
+  | 'logoboard'
+  | 'vrdesk';
 
 export interface Room {
   /** Stabiler Schlüssel, z. B. `buero-2`. */
@@ -125,6 +149,8 @@ export interface Room {
   readonly outerWallY: boolean;
   /** Unter freiem Himmel (Parkplatz, Messegelände): ohne Wände und Flur. */
   readonly outdoor: boolean;
+  /** Stockwerk (0 = Erdgeschoss, ab Rang 4 auch 1. und 2. OG). */
+  readonly level: number;
 }
 
 export interface PlacedObject {
@@ -169,6 +195,14 @@ export interface TileRect {
   readonly d: number;
 }
 
+/** Ein Stockwerk des Gebäudeflügels (ab Rang 4) mit Beschriftung. */
+export interface Floor {
+  readonly level: number;
+  readonly label: string;
+  /** Kachelbereich des Stockwerks (Obergeschosse schon um `LEVEL_SHIFT` versetzt). */
+  readonly rect: TileRect;
+}
+
 export interface BuildingLayout {
   /** Rang, für den der Plan gilt (bestimmt den Grundriss). */
   readonly rank: number;
@@ -188,6 +222,8 @@ export interface BuildingLayout {
   readonly corridor: TileRect | null;
   /** Alle Flure mit Läufer (ab Rang 3 einer je Referat), der erste ist `corridor`. */
   readonly corridors: readonly TileRect[];
+  /** Stockwerke ab Rang 4 (Erdgeschoss zuerst), sonst leer. */
+  readonly floors: readonly Floor[];
 }
 
 export type OwnedCounts = Readonly<Record<ChannelId, number>>;
@@ -199,7 +235,7 @@ export interface LayoutUnit {
   /** Art der OE (fehlt = Sachgebiet). */
   readonly type?: 'sachgebiet' | 'referat' | 'arbeitsgruppe' | 'abteilung' | 'stabsstelle';
   readonly id?: number;
-  /** Übergeordnetes Referat eines Sachgebiets (ab Rang 3). */
+  /** Übergeordnete OE: Referat eines Sachgebiets (ab Rang 3), Abteilung eines Referats (ab Rang 4). */
   readonly parent?: number | null;
 }
 
@@ -267,6 +303,19 @@ const PLAN: Readonly<Record<RoomKind, readonly Slot[]>> = {
   abteilungsleitung: [[6, 0]],
   vorzimmer: [[6, 1]],
   containerdorf: [[7, 3]],
+  // Rang 4: Kantine hinten rechts im Erdgeschoss, Ladeplatz und Pendelbus draußen. Die Räume der
+  // Obergeschosse stehen in UPPER_PLAN.
+  kantine: [
+    [6, 7],
+    [6, 6],
+  ],
+  ladeplatz: [[7, 0]],
+  pendlerbus: [[7, 5]],
+  rechenzentrum: [],
+  digitallabor: [],
+  markenbuero: [],
+  vizepraesidium: [],
+  stabsflur: [],
   leerstand: [],
   freiflaeche: [],
 };
@@ -299,6 +348,35 @@ const RANK3_MOVED: Partial<Record<RoomKind, readonly Slot[]>> = {
 };
 /** Referate mit eigenem Flur (außer Z 4, das den alten Referatsflur behält). */
 export const MAX_REFERAT_ROWS = 3;
+
+/** Ab Rang 4: Außengelände mit Ladeplatz (hinten) und Pendelbus (vorne). */
+const RANK4_OUTDOOR: readonly Slot[] = [[7, 0], ...RANK3_OUTDOOR, [7, 5]];
+/** Obergeschosse ab Rang 4: 6 × 5 Rasterplätze, Reihe 0 für Leitung und Kanalräume, Reihen 1–4 für Referate. */
+export const UPPER_W = 6;
+export const UPPER_D = 5;
+/** Versatz eines Obergeschosses in Kacheln (diagonal nach hinten = ein Stockwerk höher im Bild). */
+export const LEVEL_SHIFT = 50;
+/** Obergeschosse über dem Erdgeschoss. */
+export const UPPER_LEVELS = 2;
+/** Referatsreihen je Obergeschoss. */
+const UPPER_REFERAT_ROWS = UPPER_D - 1;
+/** Einzelräume der Obergeschosse: Stockwerk und Rasterplatz. */
+const UPPER_PLAN: Partial<Record<RoomKind, { level: number; slot: Slot }>> = {
+  rechenzentrum: { level: 1, slot: [0, 0] },
+  digitallabor: { level: 1, slot: [1, 0] },
+  markenbuero: { level: 1, slot: [2, 0] },
+  vizepraesidium: { level: 2, slot: [0, 0] },
+};
+/** Stabsstellen in der Leitungsetage (2. OG), neben Vizepräsidium und Vorzimmer. */
+const STAB_SLOTS: readonly Slot[] = [
+  [2, 0],
+  [3, 0],
+  [4, 0],
+  [5, 0],
+];
+/** Abteilungsleitung und Vorzimmer einer Abteilung im Obergeschoss: rechts neben den Referatsreihen. */
+const UPPER_AL: Slot = [5, 1];
+const UPPER_VZ: Slot = [5, 2];
 
 /** Plätze im Raum (lokale Kacheln) je Objektart. */
 const Z4_STOVES: readonly Slot[] = [
@@ -362,6 +440,15 @@ const CANVASES: readonly Slot[] = grid([1, 2, 3, 4, 5, 6], [1, 6]);
 const TERMINALS: readonly Slot[] = grid([1, 2, 3, 4, 5, 6], [1, 3]);
 const MODELS: readonly Slot[] = grid([1, 2, 3, 4, 5, 6], [2, 5]);
 const CONTAINERS: readonly Slot[] = grid([1, 4], [1, 3, 5, 7]);
+// Rang 4
+const KANTINE_TABLES: readonly Slot[] = grid([1, 3, 5], [3, 5]);
+const ECARS: readonly Slot[] = grid([1, 2, 3, 4, 5, 6], [1, 5]);
+const BUSES: readonly Slot[] = grid([1, 3, 5], [0, 4]);
+const FAXRACKS: readonly Slot[] = grid([1, 2, 3, 4, 5, 6], [2, 5]);
+const VRDESKS: readonly Slot[] = grid([1, 2, 3, 4, 5, 6], [1, 4]);
+const LOGOBOARDS: readonly Slot[] = grid([1, 2, 3, 4, 5, 6], [1, 6]);
+/** Aushang am Ladeplatz: Die Ladesäulen sind noch in der Ausschreibung. */
+export const CHARGER_NOTICE = 'Ladesäule: Ausschreibung läuft';
 /** Moderationswände der Arbeitsgruppen im Sitzungsraum. */
 const AG_CHARTS: readonly Slot[] = [
   [1, 1],
@@ -393,6 +480,12 @@ export const CAPACITY = {
   terminals: TERMINALS.length,
   models: MODELS.length,
   containers: CONTAINERS.length,
+  kantineTables: KANTINE_TABLES.length,
+  ecars: ECARS.length,
+  buses: BUSES.length,
+  faxracks: FAXRACKS.length,
+  vrdesks: VRDESKS.length,
+  logoboards: LOGOBOARDS.length,
 } as const;
 
 export const MAX_OFFICES = PLAN.buero.length;
@@ -419,7 +512,12 @@ type SingleRoomKind =
   | 'strategieraum'
   | 'antragsportal'
   | 'modellraum'
-  | 'containerdorf';
+  | 'containerdorf'
+  | 'ladeplatz'
+  | 'pendlerbus'
+  | 'rechenzentrum'
+  | 'digitallabor'
+  | 'markenbuero';
 
 const SINGLE_ROOMS: Readonly<
   Record<SingleRoomKind, { channel: ChannelId; sign: string; name: string }>
@@ -441,6 +539,11 @@ const SINGLE_ROOMS: Readonly<
   antragsportal: { channel: 'foerderprogramm', sign: 'IT 34', name: 'Servicestelle Antragsportal' },
   modellraum: { channel: 'modellregion', sign: 'M 35', name: 'Modellraum „Modellregion“' },
   containerdorf: { channel: 'interimsquartier', sign: 'IQ', name: 'Interimsquartier (Container)' },
+  ladeplatz: { channel: 'efuhrpark', sign: 'E', name: 'Ladeplatz E-Fuhrpark' },
+  pendlerbus: { channel: 'aussenstelle', sign: 'BUS', name: 'Pendelbus zur Außenstelle' },
+  rechenzentrum: { channel: 'rechenzentrum', sign: 'RZ', name: 'Rechenzentrum (Fax-Cloud)' },
+  digitallabor: { channel: 'digitaloffensive', sign: 'DIGI', name: 'Digitallabor' },
+  markenbuero: { channel: 'corporate', sign: 'CD', name: 'Markenbüro Corporate Design' },
 };
 
 function grid(xs: readonly number[], ys: readonly number[]): Slot[] {
@@ -458,28 +561,49 @@ function count(owned: OwnedCounts, id: ChannelId): number {
   return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
 }
 
-function makeRoom(kind: RoomKind, index: number, sign: string, name: string, slot: Slot): Room {
+function makeRoom(
+  kind: RoomKind,
+  index: number,
+  sign: string,
+  name: string,
+  slot: Slot,
+  level = 0,
+): Room {
   const [gx, gy] = slot;
   const outdoor = OUTDOOR_KINDS.has(kind);
   const placeholder = kind === 'leerstand' || kind === 'freiflaeche';
+  const shift = level * LEVEL_SHIFT;
   return {
-    id: placeholder ? `${kind}-${gx}-${gy}` : `${kind}-${index}`,
+    id: placeholder ? `${kind}-${level > 0 ? `L${level}-` : ''}${gx}-${gy}` : `${kind}-${index}`,
     kind,
     index,
     sign,
     name,
     gx,
     gy,
-    x: gx * ROOM_PITCH,
-    y: gy * ROOM_PITCH,
+    x: gx * ROOM_PITCH - shift,
+    y: gy * ROOM_PITCH - shift,
     outerWallX: !outdoor && gy === 0,
     outerWallY: !outdoor && gx === 0,
     outdoor,
+    level,
   };
 }
 
+/** Erdgeschoss zuerst, dann von hinten nach vorne. */
 function byGrid(a: Room, b: Room): number {
-  return a.gy - b.gy || a.gx - b.gx;
+  return a.level - b.level || a.gy - b.gy || a.gx - b.gx;
+}
+
+/** Kachelbereich eines Obergeschosses. */
+function upperRect(level: number): TileRect {
+  const shift = level * LEVEL_SHIFT;
+  return { x: -shift, y: -shift, w: UPPER_W * ROOM_PITCH, d: UPPER_D * ROOM_PITCH };
+}
+
+/** „Abt. 1“ → „1“ (für Türschilder „AL 1“). */
+function abteilungNumber(code: string): string {
+  return code.replace(/^Abt\.\s*/, '');
 }
 
 /**
@@ -493,9 +617,28 @@ export function computeLayout(owned: OwnedCounts, context: LayoutContext = RANK1
   const rank = Math.max(1, Math.floor(context.rank) || 1);
 
   const addRoom = (kind: RoomKind, index: number, sign: string, name: string): Room => {
+    const upper = index === 0 ? UPPER_PLAN[kind] : undefined;
+    if (upper) {
+      const room = makeRoom(kind, index, sign, name, upper.slot, upper.level);
+      rooms.push(room);
+      return room;
+    }
     const slot = (rank >= 3 ? RANK3_MOVED[kind]?.[index] : undefined) ?? PLAN[kind][index];
     if (!slot) throw new Error(`Kein Bauplatz für ${kind} ${index}`);
     const room = makeRoom(kind, index, sign, name, slot);
+    rooms.push(room);
+    return room;
+  };
+  /** Raum an einem festen Platz (Obergeschosse ab Rang 4). */
+  const addRoomAt = (
+    kind: RoomKind,
+    index: number,
+    sign: string,
+    name: string,
+    slot: Slot,
+    level: number,
+  ): Room => {
+    const room = makeRoom(kind, index, sign, name, slot, level);
     rooms.push(room);
     return room;
   };
@@ -669,6 +812,48 @@ export function computeLayout(owned: OwnedCounts, context: LayoutContext = RANK1
     single('containerdorf', 'container', CONTAINERS, () => undefined, [2, 1]);
   }
 
+  // Rang 4: Ladeplatz und Pendelbus draußen, Kantine im Erdgeschoss, Kanalräume im 1. OG.
+  if (rank >= 4) {
+    single('ladeplatz', 'ecar', ECARS, () => undefined, [1, 2]);
+    const ladeplatz = rooms.find((r) => r.kind === 'ladeplatz');
+    if (ladeplatz) notices.push({ room: ladeplatz.id, text: CHARGER_NOTICE });
+    single('pendlerbus', 'bus', BUSES, () => undefined, [1, 3]);
+    single('rechenzentrum', 'faxrack', FAXRACKS, () => undefined);
+    single('digitallabor', 'vrdesk', VRDESKS, (room, ch) =>
+      place(room, 'flipchart', ch, -1, [0, 6]),
+    );
+    single('markenbuero', 'logoboard', LOGOBOARDS, (room, ch) =>
+      place(room, 'table', ch, -1, [2, 3], 4, 2),
+    );
+    // Kantinen-Neubau an beiden Dienstsitzen: Der zweite Dienstsitz ist der Raum daneben.
+    const meals = count(owned, 'kantine');
+    if (meals > 0) {
+      const halls = [0, 1]
+        .slice(0, meals > 1 ? 2 : 1)
+        .map((i) =>
+          addRoom(
+            'kantine',
+            i,
+            i === 0 ? 'KANTINE' : 'KANTINE 2',
+            i === 0 ? 'Kantine (Dienstsitz 1)' : 'Kantine (Dienstsitz 2)',
+          ),
+        );
+      for (const hall of halls) {
+        place(hall, 'buffet', 'kantine', -1, [1, 1], 3, 1);
+        place(hall, 'kitchen', 'kantine', -1, [4, 1], 3, 1);
+      }
+      const visible = Math.min(meals, halls.length * KANTINE_TABLES.length);
+      for (let i = 0; i < visible; i++) {
+        const hall = halls[i % halls.length]!;
+        const slot = KANTINE_TABLES[Math.floor(i / halls.length)]!;
+        place(hall, 'bistro', 'kantine', i, slot, 1, 1, variantOf(i, 13, 3));
+      }
+      if (meals > visible) {
+        overflow.push({ channel: 'kantine', count: meals - visible, room: halls[0]!.id });
+      }
+    }
+  }
+
   // Organigramm (ab Rang 2): Jedes Sachgebiet bezieht ein Büro am Referatsflur, dazu die Teeküche.
   if (rank >= 2) {
     const sgRoom = (unit: LayoutUnit, i: number): void => {
@@ -680,7 +865,15 @@ export function computeLayout(owned: OwnedCounts, context: LayoutContext = RANK1
       place(room, 'cabinet', null, -1, [1, 5]);
       if (!unit.staffed) notices.push({ room: room.id, text: VACANCY_NOTICE });
     };
-    const referate = rank >= 3 ? context.units.filter((u) => u.type === 'referat') : [];
+    // Ab Rang 4 stehen im Erdgeschoss nur die Referate der Abteilung 2 (der ersten Abteilung).
+    const abteilungen = rank >= 4 ? context.units.filter((u) => u.type === 'abteilung') : [];
+    const base = abteilungen[0];
+    const referate =
+      rank >= 3
+        ? context.units.filter(
+            (u) => u.type === 'referat' && (!base || u.parent == null || u.parent === base.id),
+          )
+        : [];
     if (referate.length === 0) {
       context.units
         .filter((u) => (u.type ?? 'sachgebiet') === 'sachgebiet')
@@ -707,7 +900,8 @@ export function computeLayout(owned: OwnedCounts, context: LayoutContext = RANK1
       const al = addRoom('abteilungsleitung', 0, 'AL 2', 'Abteilungsleitung');
       place(al, 'cabinet', null, -1, [1, 1]);
       place(al, 'cabinet', null, -1, [2, 1], 1, 1, 0, 'b');
-      place(al, 'chefdesk', null, -1, [4, 3], 2, 2);
+      place(al, !base || base.staffed ? 'chefdesk' : 'emptydesk', null, -1, [4, 3], 2, 2);
+      if (base && !base.staffed) notices.push({ room: al.id, text: VACANCY_NOTICE });
       place(al, 'bistro', null, -1, [2, 5]);
       place(al, 'chair', null, -1, [1, 5], 1, 1, 2, 'a');
       place(al, 'chair', null, -1, [3, 5], 1, 1, 1, 'b');
@@ -724,6 +918,96 @@ export function computeLayout(owned: OwnedCounts, context: LayoutContext = RANK1
         .filter((u) => u.type === 'arbeitsgruppe')
         .slice(0, AG_CHARTS.length)
         .forEach((_, i) => place(ag, 'modchart', null, -1, AG_CHARTS[i]!, 1, 1, i, `${i}`));
+    }
+
+    // Rang 4: Obergeschosse mit den weiteren Abteilungen, der Leitungsetage und den Stabsstellen.
+    if (rank >= 4) {
+      const units = context.units;
+      const upperAbteilungen = abteilungen.slice(1, 1 + UPPER_LEVELS);
+      upperAbteilungen.forEach((abt, a) => {
+        const level = a + 1;
+        const n = abteilungNumber(abt.code);
+        const al = addRoomAt(
+          'abteilungsleitung',
+          level,
+          `AL ${n}`,
+          `Abteilungsleitung ${n}`,
+          UPPER_AL,
+          level,
+        );
+        place(al, 'cabinet', null, -1, [1, 1]);
+        place(al, abt.staffed ? 'chefdesk' : 'emptydesk', null, -1, [4, 3], 2, 2);
+        if (!abt.staffed) notices.push({ room: al.id, text: VACANCY_NOTICE });
+        const vz = addRoomAt('vorzimmer', level, `VZ ${n}`, `Vorzimmer AL ${n}`, UPPER_VZ, level);
+        place(vz, 'cabinet', null, -1, [1, 1]);
+        place(vz, 'desk', null, -1, [3, 2], 2, 2, level);
+        units
+          .filter((u) => u.type === 'referat' && u.parent === abt.id)
+          .slice(0, UPPER_REFERAT_ROWS)
+          .forEach((ref, k) => {
+            const gy = k + 1;
+            const rl = addRoomAt(
+              'referatsleitung',
+              10 * level + k,
+              ref.code,
+              `Referatsleitung ${ref.code}`,
+              [0, gy],
+              level,
+            );
+            place(rl, 'cabinet', null, -1, [1, 1]);
+            place(rl, ref.staffed ? 'chefdesk' : 'emptydesk', null, -1, [3, 3], 2, 2);
+            if (!ref.staffed) notices.push({ room: rl.id, text: VACANCY_NOTICE });
+            units
+              .filter((u) => (u.type ?? 'sachgebiet') === 'sachgebiet' && u.parent === ref.id)
+              .slice(0, MAX_UNIT_OFFICES)
+              .forEach((sg, j) => {
+                const i = 100 * level + k * MAX_UNIT_OFFICES + j;
+                const room = addRoomAt(
+                  'sachgebiet',
+                  i,
+                  sg.code,
+                  `Sachgebiet ${sg.code}`,
+                  [1 + j, gy],
+                  level,
+                );
+                const kind: ObjectKind = sg.staffed ? 'desk' : 'emptydesk';
+                SG_DESKS.forEach((slot, d) =>
+                  place(room, kind, null, -1, slot, 2, 2, variantOf(i * 2 + d, 5, 4), `${d}`),
+                );
+                place(room, 'cabinet', null, -1, [1, 5]);
+                if (!sg.staffed) notices.push({ room: room.id, text: VACANCY_NOTICE });
+              });
+          });
+      });
+
+      // Leitungsetage: Vizepräsidium (die Spielfigur) mit Vorzimmer, daneben die Stabsstellen.
+      const vp = addRoom('vizepraesidium', 0, 'VP', 'Vizepräsidium');
+      place(vp, 'cabinet', null, -1, [1, 1]);
+      place(vp, 'cabinet', null, -1, [2, 1], 1, 1, 0, 'b');
+      place(vp, 'chefdesk', null, -1, [4, 3], 2, 2);
+      place(vp, 'table', null, -1, [1, 5], 4, 2);
+      const vzvp = addRoomAt('vorzimmer', 9, 'VZ VP', 'Vorzimmer des Vizepräsidiums', [1, 0], 2);
+      place(vzvp, 'cabinet', null, -1, [1, 1]);
+      place(vzvp, 'desk', null, -1, [3, 2], 2, 2, 2);
+      ['a', 'b', 'c', 'd'].forEach((tag, i) =>
+        place(vzvp, 'chair', null, -1, [1 + i, 6], 1, 1, i % 3, tag),
+      );
+      units
+        .filter((u) => u.type === 'stabsstelle')
+        .slice(0, STAB_SLOTS.length)
+        .forEach((st, i) => {
+          const room = addRoomAt(
+            'stabsflur',
+            i,
+            st.code,
+            `Stabsstelle ${st.code}`,
+            STAB_SLOTS[i]!,
+            2,
+          );
+          place(room, 'cabinet', null, -1, [1, 1]);
+          place(room, st.staffed ? 'desk' : 'emptydesk', null, -1, [3, 3], 2, 2, i);
+          if (!st.staffed) notices.push({ room: room.id, text: VACANCY_NOTICE });
+        });
     }
 
     const tk = addRoom('teekueche', 0, 'TK', 'Teeküche');
@@ -758,6 +1042,7 @@ export function computeLayout(owned: OwnedCounts, context: LayoutContext = RANK1
       grounds: [],
       corridor: null,
       corridors: [],
+      floors: [],
     };
   }
 
@@ -765,19 +1050,30 @@ export function computeLayout(owned: OwnedCounts, context: LayoutContext = RANK1
   const rank3 = rank >= 3;
   const indoorW = rank3 ? RANK3_INDOOR_W : RANK2_INDOOR;
   const indoorD = rank3 ? RANK3_INDOOR_D : RANK2_INDOOR;
-  const outdoorSlots = rank3 ? RANK3_OUTDOOR : RANK2_OUTDOOR;
+  const rank4 = rank >= 4;
+  const outdoorSlots = rank4 ? RANK4_OUTDOOR : rank3 ? RANK3_OUTDOOR : RANK2_OUTDOOR;
   const plazaSlot = rank3 ? RANK3_PLAZA : RANK2_PLAZA;
-  const taken = new Set(rooms.map((r) => `${r.gx},${r.gy}`));
+  const taken = new Set(rooms.map((r) => `${r.level}:${r.gx},${r.gy}`));
   const vacant: Room[] = [];
   for (let gy = 0; gy < indoorD; gy++) {
     for (let gx = 0; gx < indoorW; gx++) {
-      if (!taken.has(`${gx},${gy}`)) {
+      if (!taken.has(`0:${gx},${gy}`)) {
         vacant.push(makeRoom('leerstand', 0, '', 'Leerstand', [gx, gy]));
       }
     }
   }
+  const levels = rank4 ? UPPER_LEVELS : 0;
+  for (let level = 1; level <= levels; level++) {
+    for (let gy = 0; gy < UPPER_D; gy++) {
+      for (let gx = 0; gx < UPPER_W; gx++) {
+        if (!taken.has(`${level}:${gx},${gy}`)) {
+          vacant.push(makeRoom('leerstand', 0, '', 'Leerstand', [gx, gy], level));
+        }
+      }
+    }
+  }
   for (const slot of outdoorSlots) {
-    if (!taken.has(`${slot[0]},${slot[1]}`)) {
+    if (!taken.has(`0:${slot[0]},${slot[1]}`)) {
       vacant.push(makeRoom('freiflaeche', 0, '', 'Freifläche', slot));
     }
   }
@@ -812,6 +1108,22 @@ export function computeLayout(owned: OwnedCounts, context: LayoutContext = RANK1
     w: spanW,
     d: 1,
   }));
+  // Obergeschosse: ein Flur vor jeder Referatsreihe.
+  const floors: Floor[] = [];
+  if (rank4) {
+    floors.push({ level: 0, label: 'EG · Abteilung 2 · Kantine', rect: building });
+    for (let level = 1; level <= levels; level++) {
+      const rect = upperRect(level);
+      floors.push({
+        level,
+        label: level === 1 ? '1. OG · Abteilung 1' : '2. OG · Leitung · Abteilung 3',
+        rect,
+      });
+      for (let gy = 1; gy < UPPER_D; gy++) {
+        corridors.push({ x: rect.x, y: rect.y + gy * ROOM_PITCH - 1, w: rect.w, d: 1 });
+      }
+    }
+  }
   const corridor = corridors[0]!;
 
   return {
@@ -826,6 +1138,7 @@ export function computeLayout(owned: OwnedCounts, context: LayoutContext = RANK1
     grounds,
     corridor,
     corridors,
+    floors,
   };
 }
 
@@ -838,7 +1151,13 @@ export interface ScreenRect {
 
 /** Bildschirmrechteck (Weltpixel) von Gebäude, Vorplatz und Außenflächen, inklusive Wandhöhe. */
 export function layoutScreenBounds(layout: BuildingLayout, margin = 8): ScreenRect {
-  const corners = [layout.building, layout.plaza, ...layout.grounds].flatMap((r) => [
+  const rects = [
+    layout.building,
+    layout.plaza,
+    ...layout.grounds,
+    ...layout.floors.map((f) => f.rect),
+  ];
+  const corners = rects.flatMap((r) => [
     isoToScreen(r.x, r.y),
     isoToScreen(r.x + r.w, r.y),
     isoToScreen(r.x, r.y + r.d),
