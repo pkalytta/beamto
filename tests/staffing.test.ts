@@ -17,8 +17,10 @@ import {
 import {
   brakeActive,
   canFillPost,
+  fillAllPosts,
   fillPost,
   OWN_NODE,
+  planFillAll,
   postAt,
   postPlan,
   postPrice,
@@ -307,5 +309,46 @@ describe('Stellenplan: Organigramm und Bot', () => {
       },
     });
     expect(maxPosts).toBeGreaterThan(OWN_POSTS[2].length);
+  });
+});
+
+describe('Stellenplan: alle Stellen einer OE besetzen', () => {
+  function rank3WithReferat() {
+    const s = rank2State();
+    s.rankSpent = rankDef(2).appraisal[1];
+    closeYear(s);
+    promote(s);
+    s.cash = 1e12;
+    s.budget = 1e12;
+    expect(attachUnit(s, null, 'referat', null)).toBe('ok');
+    // Das neue (besetzte) Referat; Referat Z 4 aus Rang 2 ist nach der Beförderung neu ausgeschrieben.
+    const ref = s.org.units.filter((u) => u.type === 'referat' && u.staffed).at(-1)!;
+    expect(attachUnit(s, null, 'sachgebiet', ref.id)).toBe('ok');
+    expect(attachUnit(s, null, 'sachgebiet', ref.id)).toBe('ok');
+    return { s, ref };
+  }
+
+  it('besetzt die Stellen des Referats und seiner Sachgebiete', () => {
+    const { s, ref } = rank3WithReferat();
+    const plan = planFillAll(s, ref.id);
+    const sgs = s.org.units.filter((u) => u.parent === ref.id);
+    const expected =
+      postPlan(s, ref.id).length + sgs.reduce((n, u) => n + postPlan(s, u.id).length, 0);
+    expect(plan.open).toBe(expected);
+    expect(plan.posts).toHaveLength(expected);
+    const cash = s.cash;
+    expect(fillAllPosts(s, ref.id)).toBe(expected);
+    expect(cash - s.cash).toBeCloseTo(plan.cost);
+    expect(planFillAll(s, ref.id).open).toBe(0);
+  });
+
+  it('besetzt nur so viel, wie die Kasse hergibt', () => {
+    const { s, ref } = rank3WithReferat();
+    const first = planFillAll(s, ref.id).posts[0]!;
+    s.cash = postPrice(s, first.unit, first.post);
+    const plan = planFillAll(s, ref.id);
+    expect(plan.posts.length).toBeGreaterThanOrEqual(1);
+    expect(plan.posts.length).toBeLessThan(plan.open);
+    expect(plan.cost).toBeLessThanOrEqual(postPrice(s, first.unit, first.post));
   });
 });

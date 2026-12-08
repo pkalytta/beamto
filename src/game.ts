@@ -66,7 +66,7 @@ import {
   type OrgCheck,
   type PostMode,
 } from './core/org';
-import { fillPost, type PostCheck } from './core/staffing';
+import { fillAllPosts, fillPost, type PostCheck } from './core/staffing';
 import type { PostId } from './content/staffing';
 import { STAFFING } from './content/balance';
 import type { OrgUnitType } from './content/org';
@@ -269,6 +269,11 @@ export class GameController {
    * Planstelle besetzen (Stellenplan): Beamtenstelle ausschreiben oder befristet nach Tarif einstellen.
    * `unitId` 0 = eigener Knoten.
    */
+  /** Alle freien Stellen einer OE und der OEs darunter besetzen (soweit die Kasse reicht). */
+  fillAllPosts(unitId: number): number {
+    return this.act(() => fillAllPosts(this.state, unitId));
+  }
+
   fillPost(unitId: number, post: PostId, mode: PostMode = 'beamte'): PostCheck {
     return this.act(() => fillPost(this.state, unitId, post, mode));
   }

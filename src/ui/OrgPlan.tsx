@@ -14,6 +14,7 @@ import {
 import type { Laufbahn } from '../content/staffing';
 import { rankDef } from '../content/ranks';
 import { formatChange, formatMoney, formatPercent, formatRate } from '../core/format';
+import { planFillAll } from '../core/staffing';
 import type { GameController } from '../game';
 import { SEEN_DETAIL } from './attention';
 import { useSeenWhile } from './AttentionDot';
@@ -524,6 +525,40 @@ function PostLine({ post, game }: { post: PostRow; game: GameController }) {
   );
 }
 
+/** Sammelbesetzung: alle freien Stellen der OE und der OEs darunter, soweit die Kasse reicht. */
+function FillAllButton({
+  game,
+  unitId,
+  type,
+}: {
+  game: GameController;
+  unitId: number;
+  type: 'abteilung' | 'referat';
+}) {
+  const plan = planFillAll(game.state, unitId);
+  if (plan.open === 0) return null;
+  const n = plan.posts.length;
+  const scope = type === 'abteilung' ? 'dieser Abteilung' : 'diesem Referat';
+  return (
+    <div class="flex flex-wrap items-center gap-1 border-t-2 border-dashed border-paper-line pt-1">
+      <button
+        type="button"
+        class="bevel h-7 px-2 font-pc text-lg leading-5 text-ink disabled:text-pc-shadow max-lg:h-10"
+        disabled={n === 0}
+        title={`Alle freien Planstellen in ${scope} und darunter besetzen (ausgeschrieben, bei Stellenbesetzungssperre befristet)`}
+        onClick={(e) => {
+          e.stopPropagation();
+          game.fillAllPosts(unitId);
+        }}
+      >
+        alle Stellen besetzen · {n}
+        {n < plan.open ? ` von ${plan.open}` : ''} · {formatMoney(plan.cost)}
+      </button>
+      {n === 0 && <span class="text-base leading-5 text-stamp-red">Zu wenig Geld</span>}
+    </div>
+  );
+}
+
 function PostList({
   posts,
   game,
@@ -809,6 +844,10 @@ function UnitBox({
               </div>
             )}
           </div>
+        )}
+
+        {(unit.type === 'abteilung' || unit.type === 'referat') && (
+          <FillAllButton game={game} unitId={unit.id} type={unit.type} />
         )}
 
         {!unit.staffed && (

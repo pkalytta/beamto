@@ -124,6 +124,18 @@ export function canFillPost(
   id: PostId,
   mode: PostMode = 'beamte',
 ): PostCheck {
+  const check = canFillPostIgnoringCash(state, unitId, id, mode);
+  if (check !== 'ok') return check;
+  return state.cash < postPrice(state, unitId, id) ? 'not-enough-cash' : 'ok';
+}
+
+/** Wie `canFillPost`, nur ohne Blick in die Kasse (für Sammelbesetzungen). */
+function canFillPostIgnoringCash(
+  state: GameState,
+  unitId: number,
+  id: PostId,
+  mode: PostMode = 'beamte',
+): PostCheck {
   if (state.yearEnd) return 'year-closed';
   if (!postPlan(state, unitId).includes(id)) return 'not-available';
   const status = postStatus(state, postAt(state, unitId, id));
@@ -131,7 +143,6 @@ export function canFillPost(
   if (!unitWorking(state, unitId)) return 'unit-vacant';
   if (mode === 'tarif' && POST_BY_ID[id].tarif === null) return 'no-tarif';
   if (mode === 'beamte' && isFrozen(state)) return 'frozen';
-  if (state.cash < postPrice(state, unitId, id)) return 'not-enough-cash';
   return 'ok';
 }
 
@@ -189,6 +200,65 @@ export function fillPost(
     );
   }
   return 'ok';
+}
+
+/** Eine OE und alle OEs darunter (Abteilung → Referate → Sachgebiete), in Baumreihenfolge. */
+export function unitSubtree(state: GameState, rootId: number): number[] {
+  const out: number[] = [];
+  const visit = (id: number) => {
+    out.push(id);
+    for (const u of state.org.units) if ((u.parent ?? null) === id) visit(u.id);
+  };
+  if (findUnit(state, rootId)) visit(rootId);
+  return out;
+}
+
+export interface FillAllPlan {
+  /** Stellen, die mit der aktuellen Kasse besetzt würden. */
+  readonly posts: readonly { unit: number; post: PostId; mode: PostMode }[];
+  readonly cost: number;
+  /** Freie Stellen insgesamt (auch die, für die das Geld nicht reicht). */
+  readonly open: number;
+}
+
+/**
+ * Alle freien Planstellen einer OE und der OEs darunter: ausgeschrieben, wo es geht, sonst befristet (etwa während
+ * der Stellenbesetzungssperre). In Baumreihenfolge, solange die Kasse reicht.
+ */
+export function planFillAll(state: GameState, rootId: number): FillAllPlan {
+  const posts: { unit: number; post: PostId; mode: PostMode }[] = [];
+  let cash = state.cash;
+  let cost = 0;
+  let open = 0;
+  for (const unitId of unitSubtree(state, rootId)) {
+    for (const id of postPlan(state, unitId)) {
+      const status = postStatus(state, postAt(state, unitId, id));
+      if (status === 'filled' || status === 'advertised') continue;
+      const mode: PostMode | null =
+        canFillPostIgnoringCash(state, unitId, id, 'beamte') === 'ok'
+          ? 'beamte'
+          : canFillPostIgnoringCash(state, unitId, id, 'tarif') === 'ok'
+            ? 'tarif'
+            : null;
+      if (!mode) continue;
+      open += 1;
+      const price = postPrice(state, unitId, id);
+      if (price > cash) continue;
+      cash -= price;
+      cost += price;
+      posts.push({ unit: unitId, post: id, mode });
+    }
+  }
+  return { posts, cost, open };
+}
+
+/** Besetzt alle Stellen aus `planFillAll`. Liefert die Zahl der besetzten Stellen. */
+export function fillAllPosts(state: GameState, rootId: number): number {
+  let n = 0;
+  for (const p of planFillAll(state, rootId).posts) {
+    if (fillPost(state, p.unit, p.post, p.mode) === 'ok') n += 1;
+  }
+  return n;
 }
 
 /** Zum Takt: ausgelaufene Befristungen melden (die Stelle ist ab `until` von selbst wieder frei). */
