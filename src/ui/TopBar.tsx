@@ -34,21 +34,29 @@ export function TopBar({
 
   return (
     <header class="bevel flex flex-nowrap items-center gap-2 px-3 py-2 whitespace-nowrap [&>*:not(:first-child)]:shrink-0 max-[1439px]:gap-1.5 max-[1439px]:px-2">
-      {/* Linker Block darf schrumpfen (Name wird abgeschnitten), damit die Kopfzeile nie umbricht. */}
+      {/* Linker Block darf schrumpfen (nur der Name wird abgeschnitten), damit die Kopfzeile nie umbricht. */}
       <div class="flex min-w-0 items-center gap-2">
         <div class="shrink-0 border-2 border-pc-dark bg-pc-title p-1">
           <CoatOfArms class="h-8 w-8" />
         </div>
         <div class="min-w-0">
+          {/* Zeile 1: Amtsbezeichnung ungekürzt (die Behörde nur, wo Platz ist), Zeile 2: Name, darf abschneiden. */}
           <div class="flex items-center gap-2">
-            <span class="font-display text-base max-[1439px]:hidden">
-              Bundesamt für Mittelabfluss
-            </span>
             <span
-              class="font-display text-base min-[1440px]:hidden"
+              class="font-display text-base max-[1439px]:hidden min-[1900px]:hidden"
               title="Bundesamt für Mittelabfluss"
             >
-              BAMA
+              BAMA ·
+            </span>
+            <span class="hidden font-display text-base min-[1900px]:inline">
+              Bundesamt für Mittelabfluss ·
+            </span>
+            <span
+              class="font-display text-base"
+              title={`${playerRankTitle(s)} · ${def.area}`}
+              data-testid="topbar-rank"
+            >
+              {playerRankTitle(s)}
             </span>
             <span
               class="border border-pc-dark bg-pc-title px-1 font-pc text-xl leading-5 text-white"
@@ -59,14 +67,12 @@ export function TopBar({
             <SeilschaftenChip game={game} />
           </div>
           <div class="flex min-w-0 items-center gap-2 font-pc text-base leading-5">
-            {/* Name und Amtsbezeichnung: schmal nur der Name, abgeschnitten, damit die Kopfzeile einzeilig bleibt. */}
             <span
-              class="max-w-36 min-w-0 truncate min-[1440px]:max-w-72 min-[1900px]:max-w-[28rem]"
+              class="min-w-0 truncate"
               title={`${playerFullName(s)}, ${playerRankTitle(s)} · ${def.area} · Dienstsitz Bonn`}
               data-testid="topbar-name"
             >
               {playerFormalName(s)}
-              <span class="hidden min-[1440px]:inline">, {playerRankTitle(s)}</span>
               <span class="hidden min-[1900px]:inline"> · {def.areaShort}</span>
             </span>
             <AppraisalChip game={game} />

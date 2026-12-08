@@ -4,46 +4,101 @@ import { NAME_FORM_LABELS } from '../content/names';
 import { playerFullName, playerRankTitle } from '../core/names';
 import { isTutorialComplete } from '../core/tutorial';
 import type { GameController } from '../game';
+import { useIsDesktop } from './AttentionDot';
 import { PlayerNameForm } from './PlayerNameForm';
 
 /**
  * Einarbeitungs-Mappe (GDD 5.1): Umlaufschreiben mit Abzeichnungsfeldern.
- * Liegt klein am Rand, blockiert nichts und lässt sich einklappen oder überspringen.
+ * Desktop: liegt in der Szene oben über dem Verbrennen-Knopf, damit Kanalliste und Kaufen-Knöpfe frei bleiben.
+ * Mobil: kleiner Reiter direkt über der Reiterleiste (im Fluss, verdeckt nichts); aufgeklappt darüber.
  */
-export function TutorialCard({ game }: { game: GameController }) {
+export function TutorialCard({
+  game,
+  placement,
+}: {
+  game: GameController;
+  /** scene: in der Desktop-Szene; mobile: Leiste über der mobilen Reiterleiste. */
+  placement: 'scene' | 'mobile';
+}) {
   // Abonniert die UI-Aktualisierung: Komponenten mit Hook-Zustand rendert @preact/signals sonst nicht neu.
   void game.version.value;
+  const desktop = useIsDesktop();
   // Auf dem Handy startet die Mappe eingeklappt, sonst verdeckt sie Szene und Verbrennen-Knopf.
-  const [collapsed, setCollapsed] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches,
-  );
+  const [collapsed, setCollapsed] = useState(() => placement === 'mobile');
   const t = game.state.tutorial;
-  if (!t.open) return null;
+  if (!t.open || desktop !== (placement === 'scene')) return null;
 
   const complete = isTutorialComplete(game.state);
   const done = Math.min(t.step, TUTORIAL_STEP_COUNT);
+  const mobile = placement === 'mobile';
 
-  if (collapsed) {
+  const tab = (
+    <button
+      type="button"
+      class={`paper flex h-8 items-center gap-2 px-2 text-left shadow-none ${
+        mobile ? '' : '-rotate-1 shadow-hard'
+      }`}
+      onClick={() => setCollapsed(!collapsed)}
+      aria-expanded={!collapsed}
+      aria-controls="tutorial-card"
+      aria-label={collapsed ? 'Einarbeitungs-Mappe aufklappen' : 'Einarbeitungs-Mappe einklappen'}
+    >
+      <span class="font-display text-base leading-5">Einarbeitung</span>
+      <span class="font-pc text-xl leading-5 tabular-nums">
+        {done}/{TUTORIAL_STEP_COUNT}
+      </span>
+      {mobile && (
+        <span class="font-pc text-xl leading-5" aria-hidden="true">
+          {collapsed ? '▴' : '▾'}
+        </span>
+      )}
+    </button>
+  );
+
+  if (mobile) {
     return (
-      <div class="fixed bottom-16 left-4 z-10 max-lg:bottom-20">
-        <button
-          type="button"
-          class="paper -rotate-1 px-3 py-1 text-left"
-          onClick={() => setCollapsed(false)}
-          aria-label="Einarbeitungs-Mappe aufklappen"
-        >
-          <span class="font-display text-base">Einarbeitung</span>{' '}
-          <span class="font-pc text-xl leading-5">
-            {done}/{TUTORIAL_STEP_COUNT}
-          </span>
-        </button>
+      <div class="relative flex shrink-0 px-2 pt-1 lg:hidden">
+        {tab}
+        {!collapsed && (
+          <div class="absolute inset-x-2 bottom-full z-20 flex max-h-[55dvh] flex-col">
+            <Card
+              game={game}
+              done={done}
+              complete={complete}
+              onCollapse={() => setCollapsed(true)}
+            />
+          </div>
+        )}
       </div>
     );
   }
 
   return (
+    <div class="absolute bottom-28 left-3 z-10 flex max-h-[calc(100%-124px)] w-72 max-w-[calc(100%-24px)] flex-col items-start">
+      {collapsed ? (
+        tab
+      ) : (
+        <Card game={game} done={done} complete={complete} onCollapse={() => setCollapsed(true)} />
+      )}
+    </div>
+  );
+}
+
+function Card({
+  game,
+  done,
+  complete,
+  onCollapse,
+}: {
+  game: GameController;
+  done: number;
+  complete: boolean;
+  onCollapse: () => void;
+}) {
+  return (
     <aside
-      class="paper fixed bottom-16 left-4 z-10 w-72 max-w-[calc(100vw-2rem)] p-3 max-lg:bottom-20 max-lg:max-h-[45vh] max-lg:overflow-y-auto"
+      id="tutorial-card"
+      class="paper min-h-0 w-full overflow-y-auto p-3"
       aria-labelledby="tutorial-title"
     >
       <header class="mb-2 flex items-start justify-between gap-2 border-b-2 border-paper-line pb-1">
@@ -56,7 +111,7 @@ export function TutorialCard({ game }: { game: GameController }) {
         <button
           type="button"
           class="bevel h-6 w-6 shrink-0 font-pc text-xl leading-4"
-          onClick={() => setCollapsed(true)}
+          onClick={onCollapse}
           aria-label="Einarbeitungs-Mappe einklappen"
           title="Einklappen"
         >

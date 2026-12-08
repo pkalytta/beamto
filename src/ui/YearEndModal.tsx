@@ -54,7 +54,7 @@ export function YearEndModal({ game }: { game: GameController }) {
         {playerByline(s)}
       </p>
 
-      <dl class="relative mb-4">
+      <dl class="mb-2">
         {rows.map(([label, value]) => (
           <div class="flex items-baseline gap-2 py-1">
             <dt>{label}</dt>
@@ -62,14 +62,17 @@ export function YearEndModal({ game }: { game: GameController }) {
             <dd class="font-pc text-xl leading-5 tabular-nums">{value}</dd>
           </div>
         ))}
+      </dl>
+      {/* Prüfstempel unter der Tabelle, damit er keine Zahl verdeckt. */}
+      <div class="mb-4 flex justify-end py-2">
         <p
-          class={`pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-12 border-[3px] border-double bg-paper/70 px-3 py-1 text-center font-display text-[24px] leading-7 whitespace-nowrap uppercase ${
+          class={`pointer-events-none -rotate-6 border-[3px] border-double px-3 py-1 text-center font-display text-[24px] leading-7 uppercase max-sm:px-2 max-sm:text-base max-sm:leading-5 ${
             complete ? 'border-stamp-green text-stamp-green' : 'border-stamp-red text-stamp-red'
           }`}
         >
           {complete ? 'Vollständig abgeflossen' : 'Haushaltsrest – Kürzung'}
         </p>
-      </dl>
+      </div>
 
       <p class="mb-4 text-sm">
         Beitrag zur dienstlichen Beurteilung:{' '}

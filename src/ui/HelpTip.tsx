@@ -3,7 +3,8 @@ import type { GameController } from '../game';
 
 /**
  * Kontext-Hilfe: kleines „?“ an Kennzahlen und Knöpfen, öffnet die Dienstanweisung beim passenden Kapitel.
- * Sichtbar 20 × 20 px, die Tap-Fläche ist mobil per Pseudo-Element auf 44 × 44 px erweitert.
+ * Sichtbar 20 × 20 px. Mobil ist der Knopf selbst 40 × 40 px groß (negativer Rand, das Layout bleibt gleich),
+ * per Pseudo-Element zusätzlich auf 44 × 44 px erweitert.
  */
 export function HelpTip({
   game,
@@ -23,12 +24,12 @@ export function HelpTip({
   const label = `Dienstanweisung: ${topic ?? HELP_BY_ID[chapter].title}`;
   const look =
     tone === 'pc'
-      ? 'border-pc-dark bg-pc-face text-ink hover:bg-pc-title hover:text-white'
-      : 'border-ink-blue bg-paper text-ink-blue hover:bg-ink-blue hover:text-paper';
+      ? 'border-pc-dark bg-pc-face text-ink group-hover/help:bg-pc-title group-hover/help:text-white'
+      : 'border-ink-blue bg-paper text-ink-blue group-hover/help:bg-ink-blue group-hover/help:text-paper';
   return (
     <button
       type="button"
-      class={`relative inline-flex h-5 w-5 shrink-0 items-center justify-center border-2 font-pc text-lg leading-none normal-case before:absolute before:-inset-3 before:content-[''] lg:before:-inset-1 ${look} ${className}`}
+      class={`group/help relative -m-2.5 inline-flex h-10 w-10 shrink-0 items-center justify-center normal-case before:absolute before:-inset-0.5 before:content-[''] lg:m-0 lg:h-5 lg:w-5 lg:before:-inset-1 ${className}`}
       title={label}
       aria-label={label}
       data-help={chapter}
@@ -37,7 +38,12 @@ export function HelpTip({
         game.openHelp(chapter);
       }}
     >
-      ?
+      <span
+        class={`inline-flex h-5 w-5 items-center justify-center border-2 font-pc text-lg leading-none ${look}`}
+        aria-hidden="true"
+      >
+        ?
+      </span>
     </button>
   );
 }

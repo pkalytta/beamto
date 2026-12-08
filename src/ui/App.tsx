@@ -81,12 +81,12 @@ export function App({ game }: { game: GameController }) {
       <div class="hidden lg:contents">
         <Ticker game={game} />
       </div>
+      <TutorialCard game={game} placement="mobile" />
       <MobileTabBar game={game} />
       <div class="fixed inset-x-2 top-[calc(env(safe-area-inset-top)+60px)] z-10 flex justify-center lg:inset-x-auto lg:top-auto lg:right-4 lg:bottom-16 lg:block">
         <AccidentToast game={game} />
         <IncidentToast game={game} />
       </div>
-      <TutorialCard game={game} />
       <AuditModal game={game} />
       <LobbyAffairModal game={game} />
       <ConsultingAffairModal game={game} />
@@ -128,6 +128,7 @@ function ScenePanel({ game }: { game: GameController }) {
       <RushBanner game={game} />
       <GrantFlyer game={game} />
       <LobbyOfferCard game={game} />
+      <TutorialCard game={game} placement="scene" />
       <div class="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center lg:bottom-6">
         <div class="pointer-events-auto">
           {canSkipToYearEnd(game.state) ? (
