@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHANNEL_IDS, CHANNELS, type ChannelDef, type ChannelId } from '../src/content/channels';
-import { ABTEILUNGEN, STABSSTELLEN } from '../src/content/org';
+import { ABTEILUNGEN, duplicateBonus, ORG, STABSSTELLEN } from '../src/content/org';
 import { rankDef } from '../src/content/ranks';
 import { promote } from '../src/core/career';
 import { consultingCategoryFactor } from '../src/core/consultingState';
@@ -11,6 +11,7 @@ import {
   canAttachUnit,
   childrenOf,
   referate,
+  responsibilityFactor,
   stabsstellen,
   unitPrice,
 } from '../src/core/org';
@@ -134,6 +135,22 @@ describe('Rang 4: Vizepräsidium', () => {
     s.approved.digitaloffensive = true;
     expect(buyChannel(s, 'digitaloffensive')).toBe('ok');
     expect(consultingCategoryFactor(s)).toBeGreaterThan(factor);
+  });
+
+  it('Doppelzuständigkeit bringt ab Rang 4 nur noch wenig, Vorgänge decken mehr ab', () => {
+    expect(ORG.duplicateBonus).toBeLessThan(ORG.duplicateBonusEarly);
+    expect(duplicateBonus(3)).toBe(ORG.duplicateBonusEarly);
+    expect(duplicateBonus(4)).toBe(ORG.duplicateBonus);
+    const s = rank4State();
+    expect(attachUnit(s, 'it', 'referat')).toBe('ok');
+    expect(attachUnit(s, 'it', 'referat')).toBe('ok');
+    const n = s.org.units.filter((u) => u.staffed && u.responsibility === 'it').length;
+    expect(n).toBeGreaterThanOrEqual(2);
+    expect(responsibilityFactor(s, 'it')).toBeCloseTo(
+      1 + ORG.responsibilityBonus + ORG.duplicateBonus * (n - 1),
+    );
+    expect(rankDef(4).signing).toBeGreaterThan(rankDef(3).signing * 10);
+    expect(rankDef(4).appraisal[0]).toBeLessThan(rankDef(4).appraisal[1]);
   });
 
   it('Speichern und Laden erhält Abteilungen; ältere Ränge verlieren Rang-4-OEs', () => {

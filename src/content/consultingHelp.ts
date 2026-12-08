@@ -63,6 +63,10 @@ export const CONSULTING_HELP_CHAPTER: HelpChapter = {
         'Beauftragen kostet das Honorar (zählt als Mittelabfluss) und Vorgänge für den Vergabevermerk. Danach verbrennt der Vertrag seinen Tagessatz je Sekunde, bis die Laufzeit endet.',
         `Freihändige Vergabe: nur ${pct(CONSULTING.directFilesShare)} der Vorgänge, dafür springt der Diensthandy-Speicher um weitere ${pct(CONSULTING.directRisk)}, und der Vertrag schickt ${formatFactor(CONSULTING.directRiskRate)} so viele SMS.`,
         `Tagessätze zählen zur Grundrate (Bedarfsanmeldung), fallen der Presse aber kaum auf: Sie zählen mit ${pct(CONSULTING.visibilityWeight)} ihrer Rate in den Skandal, Kanäle mit niedriger Sichtbarkeit mit ${pct(SCANDAL.visibilityWeight[1])}.`,
+        ...CONSULTING.priceTiers.map(
+          (t) =>
+            `${t.label}: Ab ${rankName(t.fromRank)} kosten Honorare und Tagessätze ${formatFactor(t.factor)} der unten genannten Preise. Laufende Verträge rechnen nach der Beförderung ebenfalls danach ab.`,
+        ),
       ],
       facts: firms.map((f) => ({
         label: `${f.name}: ${f.product}`,
@@ -104,7 +108,7 @@ export const CONSULTING_HELP_CHAPTER: HelpChapter = {
       text: [
         `Golfclub: Honorare ${formatChange(networkFactor('golfclub'))}, und der Speicher füllt sich ${formatChange(CONSULTING.networkRisk.golfclub ?? 1)} so schnell (Absprachen auf dem Green statt per SMS).`,
         `Drehtür in die Wirtschaft: Tagessätze ${formatChange(networkFactor('drehtuer'))}.`,
-        `Zuständigkeit „${RESPONSIBILITIES.beratung.label}“ im Organigramm: Tagessätze +${pct(ORG.responsibilityBonus)}, jede weitere zuständige Einheit +${pct(ORG.duplicateBonus)}.`,
+        `Zuständigkeit „${RESPONSIBILITIES.beratung.label}“ im Organigramm: Tagessätze +${pct(ORG.responsibilityBonus)}, jede weitere zuständige Einheit +${pct(ORG.duplicateBonusEarly)} (ab Rang ${ORG.duplicateBonusFromRank} +${pct(ORG.duplicateBonus)}).`,
       ],
     },
   ],

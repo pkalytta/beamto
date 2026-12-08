@@ -5,6 +5,7 @@ import { MONTH_NAMES } from '../core/calendar';
 import {
   CONSULTING,
   CONSULTING_LEVELS,
+  consultingPriceTier,
   type AwardMode,
   type ConsultingFirmDef,
   type ConsultingFirmId,
@@ -38,9 +39,9 @@ import {
   acknowledgeConsultingAffair,
   type ConsultingCheck,
 } from '../core/consulting';
-import { firmOf, type Engagement } from '../core/consultingState';
+import { firmOf, firmRate, type Engagement } from '../core/consultingState';
 import { globalMultiplier } from '../core/economy';
-import { formatMoney, formatNumber, formatPercent, formatRate } from '../core/format';
+import { formatFactor, formatMoney, formatNumber, formatPercent, formatRate } from '../core/format';
 import type { FileNote } from '../core/state';
 import type { GameController } from '../game';
 import { SEEN_DETAIL, SEEN_ENTRY } from './attention';
@@ -408,8 +409,15 @@ function Catalog({ game }: { game: GameController }) {
   const s = game.state;
   const firms = availableFirms(s);
   const locked = lockedFirms(s);
+  const tier = consultingPriceTier(s.rank);
   return (
     <div class="flex flex-col gap-3">
+      {tier && (
+        <p class="text-base text-pc-shadow">
+          {tier.label} (ab Rang {num(tier.fromRank)}): Honorare und Tagessätze{' '}
+          {formatFactor(tier.factor)}. Laufende Verträge rechnen ebenfalls danach ab.
+        </p>
+      )}
       <ul class="grid gap-2 lg:grid-cols-2 xl:grid-cols-3">
         {firms.map((f) => (
           <FirmCard game={game} firm={f} />
@@ -461,7 +469,7 @@ function FirmCard({ game, firm }: { game: GameController; firm: ConsultingFirmDe
       ]
     : [
         ['Honorar', formatMoney(fee)],
-        ['Tagessatz', formatRate(firm.rate)],
+        ['Tagessatz', formatRate(firmRate(s, firm))],
         ['Laufzeit', periodText(firm.seconds)],
         [
           'Vorgänge',

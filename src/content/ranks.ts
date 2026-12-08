@@ -80,8 +80,8 @@ export const RANKS: readonly RankDef[] = [
     area: 'Behördenhaushalt des BAMA',
     areaShort: 'Behördenhaushalt',
     startBudget: 5_000_000_000,
-    appraisal: [6e10, 2.4e11],
-    signing: 100,
+    appraisal: [9e10, 3e11],
+    signing: 200,
     specialFundsFiles: 100,
     appointment:
       'Mit einem ganzen Gebäudeflügel, mehreren Abteilungen, Stabsstellen nach Wahl und einer Kantine an jedem Dienstsitz. Ihre bisherige Abteilung 2 bleibt als Abteilung im Haus; das Personal wird neu ausgeschrieben.',

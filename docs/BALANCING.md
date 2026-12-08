@@ -926,3 +926,85 @@ eine andere Art von Bonus, berechnet an einer Stelle (`orderBonuses()` in `src/c
 
 Beförderungsjahre unverändert, die Ansätze liegen am Ende 23–31 % höher (Medaillen, Schaufel und Lückenloser
 Mittelabfluss). Offline-Effizienz und U-Ausschuss-Dauer spielen in der Simulation kaum eine Rolle.
+
+## 19. Rang 4 nachgeschärft: Doppelzuständigkeit, Schwellen, Zeichnungsbefugnis, Beratung (08.12.2026)
+
+Beschluss der Spielleitung nach Abschnitt 17: Alle OEs auf dieselbe Zuständigkeit zu stapeln war in Rang 4 die
+dominante Strategie, „übertrifft“ kam teils schon im 2. Jahr, Digitalisierungsoffensive und Außenstelle wurden mangels
+Vorgängen kaum gekauft, und Berater machten in Rang 4 unter 2 % des Abflusses aus.
+
+| Wert | vorher | nachher |
+|---|---|---|
+| Doppelzuständigkeit (`ORG.duplicateBonus`) | +50 % | +10 % ab Rang 4 (`duplicateBonusFromRank`), Rang 2 und 3 weiter +50 % (`duplicateBonusEarly`) |
+| Rang 4 `appraisal` | 60 / 240 Mrd. € | 90 / 300 Mrd. € |
+| Rang 4 `signing` | ×100 | ×200 |
+| Beratung ab Rang 4 (`CONSULTING.priceTiers`) | Rang-3-Preise | Honorar und Tagessatz ×10 („Preisliste Hausleitung“) |
+
+- **Doppelzuständigkeit nur ab Rang 4 gesenkt:** Die Bots stapeln schon in Rang 2 alle Sachgebiete auf die stärkste
+  Kategorie. Ein globales 0,1 änderte deshalb Rang 2 (active 2034: 20,2 → 18,3 Mio. € Ansatz) und Rang 3. Mit der
+  Rangstufe bleiben Rang 1 bis 3 Ziffer für Ziffer gleich. Organigramm-Vorschau, Dienstanweisung und GDD 8.4 nennen
+  beide Sätze.
+- **Preisliste statt neuer Firmenwerte:** Die Rang-3-Häuser sind in `CONSULTING_FIRMS` schon in Rang-3-Preisen
+  angegeben (Abschnitt 14, ×10 von Hand). Ab Rang 4 multipliziert `consultingPriceScale(rank, firm)` Honorar
+  (`engagementFee`) und Tagessatz (`firmRate`, auch laufender Verträge nach der Beförderung) mit 10, Dr. Folie
+  eingeschlossen. Vorgänge für den Vergabevermerk, Laufzeiten und Diensthandy-Risiko bleiben. Das Beratungsportal
+  zeigt die Preisliste über dem Katalog und die Tagessätze im Rang; die Dienstanweisung nennt sie im Abschnitt
+  „Rahmenvertrag“.
+- **Komet bleibt bei seinen Preisen** (120.000 €, 300 €/s): seltene Häuser sind von der Preisliste ausgenommen, keine
+  SMS, keine Affäre wie bisher. Die Bots beauftragen Komet weiterhin nicht.
+- **Prozesslandkarte nicht mitskaliert:** Synergon liefert Vorgänge im Wert von Honorar × 30 %. Mit dem
+  zehnfachen Honorar wären das je Laufzeit 300.000 Vorgänge, bei ×200 Zeichnungsbefugnis Deckung für rund
+  9 Mrd. € Käufe aus 150 Mio. € Honorar. In Variante C (unten) kaufte active damit bis zu 11 Digitalisierungsoffensiven
+  bis zum 4. Jahr. Die Prozesslandkarte rechnet deshalb mit dem Honorar ohne Preisliste (wird teurer, nicht größer).
+- **Obere Schwelle 240 → 300 Mrd. €:** Mit den vier Beschlüssen kam „herausragend“ in zwei von fünf Seeds im 3. Jahr
+  (kumuliert 257 und 269 Mrd. €). Mit 300 Mrd. € liegt es in allen fünf Seeds im 4. Jahr; das Verhältnis
+  übertrifft : herausragend ist 1 : 3,3 statt 1 : 4. Die Schwelle wirkt nur auf die Beurteilung (Rang 5 ist gesperrt),
+  der Spielverlauf ist mit 240 und 300 Mrd. € gleich.
+
+**Varianten (aktiver Bot, Seeds 1–5, `runCampaign` über 22 bzw. 25 Jahre, Jahr in Rang 4):**
+
+| Variante | „übertrifft“ (90 Mrd. €) | „herausragend“ 240 / 300 Mrd. € | Berater Jahr 1–4 (Median) | Do / As im 4. Jahr |
+|---|---|---|---|---|
+| vorher (60 Mrd. €: 2/3/3/3/3) | 3/3/3/3/3 | 4/4/5/4/4 · 4/4/5/5/5 | 1,1 / 0,8 / 0,5 / 0,6 % | 1/1/0/1/0 · 4/2/1/2/2 |
+| A: nur Doppelzuständigkeit 0,1 | 3/3/3/3/3 | 4/5/5/4/4 · 5/5/5/5/4 | 0,9 / 0,8 / 0,5 / 0,5 % | 1/1/1/0/1 · 3/3/3/1/2 |
+| B: A + Zeichnungsbefugnis ×200 | 3/3/3/3/3 | 4/3/4/3/4 · 4/4/4/4/4 | 0,9 / 0,5 / 0,2 / 0,3 % | 3/4/3/3/2 · 3/3/3/4/3 |
+| C: A + Beratung ×10 (Prozesslandkarte mitskaliert) | 2/3/2/3/3 | 3/3/3/3/4 · 3/4/3/4/4 | 4,5 / 5,7 / 1,9 / 1,8 % | 11/4/5/5/4 · 10/5/5/3/4 |
+| alle vier, Prozesslandkarte mitskaliert | 2/2/2/3/3 | 3/3/3/3/4 · – | 3,3 bis 10,7 % im 1. Jahr | 13/4/12/12/12 · 13/5/12/12/11 |
+| **übernommen:** alle vier, Prozesslandkarte fest | 3/3/3/3/3 | 4/3/3/4/4 · **4/4/4/4/4** | 6,2 / 7,0 / 2,4 / 2,4 % | 3/4/4/2/3 · 3/4/2/2/2 |
+
+(Do = Digitalisierungsoffensive, As = Außenstelle Klein-Pendelitz, je Seed.) Die Doppelzuständigkeit allein bremst
+Rang 4 etwas (Abfluss im 4. Jahr 117 statt 160 Mrd. €), die Zeichnungsbefugnis holt das über die großen Kanäle wieder
+herein: Statt 0 bis 1 Digitalisierungsoffensiven kauft active jetzt 2 bis 4.
+
+**Volllauf `npm run sim -- --seeds 5 --years 25 --summary`, vorher → nachher:**
+
+- **idle:** alle 25 Zeilen identisch. **Rang 1 und 2 aller Strategien:** identisch, **Rang 3:** in Ansatz, Rate,
+  Anträgen und Lobby identisch (in den Einzelläufen alle 93 Rang-1-, 137 Rang-2- und 65 Rang-3-Zeilen gleich). Im
+  Median abweichend sind nur Spalten der Jahre, in denen einzelne Seeds schon in Rang 4 sitzen (active 2039/2040:
+  Berater 3,5/2,8 → 4,1/3,9 %, „100 % am“ 2040 17.08. → 02.07.).
+- **Beförderungsjahre** unverändert (active Rang 4 ab 2041, greedy ab 2047, Median).
+
+| active (Median) | Ansatz | Quote | Rate | Berater |
+|---|---|---|---|---|
+| 2041 (1. Jahr) | 6,52 → 6,52 Mrd. € | 100 → 100 % | 12,8 → 17,6 Mio. €/s | 1,0 → 4,5 % |
+| 2042 | 23,6 → 31,7 Mrd. € | 100 → 100 % | 53,9 → 73,0 Mio. €/s | 0,8 → 5,0 % |
+| 2043 | 97,7 → 139,0 Mrd. € | 100 → 97,5 % | 64,8 → 87,8 Mio. €/s | 0,5 → 2,2 % |
+| 2044 | 160,1 → 236,4 Mrd. € | 79,1 → 73,7 % | 75,1 → 109,8 Mio. €/s | 0,3 → 3,1 % |
+| 2046 | 194,5 → 408,0 Mrd. € | 87,0 → 55,6 % | 102,0 → 149,7 Mio. €/s | 0,5 → 1,9 % |
+| 2051 | 312,4 → 467,7 Mrd. € | 61,8 → 98,9 % | 149,8 → 258,7 Mio. €/s | 0,3 → 1,2 % |
+
+| greedy (Median) | Ansatz | Rate | Berater / Affären |
+|---|---|---|---|
+| 2047 (1. Jahr) | 5,27 → 5,27 Mrd. € | 6,4 → 8,5 Mio. €/s | 4,7 % / 0 → 5,1 % / 0 |
+| 2048 | 9,18 → 13,18 Mrd. € | 19,6 → 28,3 Mio. €/s | 2,7 % / 1 → 7,0 % / 1 |
+| 2049 | 25,4 → 29,4 Mrd. € | 35,9 → 46,8 Mio. €/s | 1,2 % / 1 → 6,8 % / 1 |
+| 2050 | 49,1 → 64,0 Mrd. € | 48,9 → 79,9 Mio. €/s | 1,4 % / 2 → 8,4 % / 3 |
+| 2051 | 65,7 → 114,1 Mrd. € | 57,3 → 94,7 Mio. €/s | 1,1 % / 2 → 6,9 % / 4 |
+
+- **active:** „übertrifft“ jetzt in allen fünf Seeds im 3. Jahr (vorher mit 60 Mrd. € einmal im 2.), „herausragend“
+  in allen fünf im 4. Jahr. Ab dem 5. Jahr verbrennt der Bot wie vorher an der Wand (56 bis 99 % Quote), auf
+  höherem Niveau.
+- **greedy:** „übertrifft“ im 3. bis 4. Jahr (vorher 4. bis 5., ein Seed gar nicht), „herausragend“ einmal im 6. Jahr.
+  Er nutzt die teure Beratung stärker (bis 25 % im 2. Jahr) und kassiert etwas mehr Affären (Summe 2050/2051: 7
+  statt 4).
+- **Berater-Anteil** in Rang 4 (active, Median je Jahr) jetzt 1,1 bis 5,0 %, vorher 0,2 bis 1,0 %.

@@ -17,6 +17,12 @@ export const CONSULTING = {
   minRank: 2,
   /** Ab diesem Rang steht der volle Katalog offen. */
   fullRank: 3,
+  /**
+   * Preislisten nach Rang: Ab `fromRank` kosten Honorar und Tagessatz aller Häuser das `factor`-fache der Werte
+   * in `CONSULTING_FIRMS` (seltene Häuser ausgenommen). Die Rang-3-Häuser sind dort schon in Rang-3-Preisen
+   * angegeben; im Vizepräsidium rechnen die Häuser mit der Hausleitung ab.
+   */
+  priceTiers: [{ fromRank: 4, factor: 10, label: 'Preisliste Hausleitung' }] as const,
   /** Gewicht für den Skandal: Beratung fällt kaum auf (Sichtbarkeit „niedrig“ wiegt 0,2). */
   visibilityWeight: 0.05,
   /** Kündigungsfrist vor Laufzeitende: Danach verlängert sich der Vertrag in jedem Fall. */
@@ -229,6 +235,19 @@ export const CONSULTING_FIRMS = [
     rare: true,
   },
 ] as const satisfies readonly ConsultingFirmDef[];
+
+/** Preisstufe im Rang (`null` = Grundpreise aus `CONSULTING_FIRMS`). */
+export function consultingPriceTier(rank: number): (typeof CONSULTING.priceTiers)[number] | null {
+  let tier: (typeof CONSULTING.priceTiers)[number] | null = null;
+  for (const t of CONSULTING.priceTiers) if (rank >= t.fromRank) tier = t;
+  return tier;
+}
+
+/** Faktor auf Honorar und Tagessatz eines Hauses im Rang. Seltene Häuser (Komet) bleiben bei ihren Preisen. */
+export function consultingPriceScale(rank: number, firm: ConsultingFirmDef): number {
+  if (firm.rare) return 1;
+  return consultingPriceTier(rank)?.factor ?? 1;
+}
 
 export type ConsultingFirmId = (typeof CONSULTING_FIRMS)[number]['id'];
 

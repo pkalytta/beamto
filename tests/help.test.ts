@@ -131,6 +131,7 @@ describe('Dienstanweisung: Kapitel', () => {
     expect(org).toContain(formatPercent(ORG.parkinsonPerUnit, 0));
     expect(org).toContain(formatPercent(ORG.responsibilityBonus, 0));
     expect(org).toContain(formatPercent(ORG.duplicateBonus, 0));
+    expect(org).toContain(formatPercent(ORG.duplicateBonusEarly, 0));
     expect(SACHGEBIET_PRICES).toEqual(
       Array.from({ length: sg.slots }, (_, i) => Math.ceil(sg.basePrice * sg.priceGrowth ** i)),
     );

@@ -86,7 +86,7 @@ describe('ORGA-PLAN: Ansichtsmodell', () => {
     let m = orgPlanModel(s);
     expect(m.units.every((u) => u.duplicate)).toBe(true);
     expect(m.units[0]!.categoryFactor).toBeCloseTo(
-      1 + ORG.responsibilityBonus + ORG.duplicateBonus,
+      1 + ORG.responsibilityBonus + ORG.duplicateBonusEarly,
     );
 
     s.org.units[1]!.staffed = false;
@@ -107,7 +107,7 @@ describe('ORGA-PLAN: Ansichtsmodell', () => {
     attachUnit(s, 'bau');
     const p = responsibilityPreview(s, 'bau');
     expect(p.duplicate).toBe(true);
-    expect(p.factor).toBeCloseTo(1 + ORG.responsibilityBonus + ORG.duplicateBonus);
+    expect(p.factor).toBeCloseTo(1 + ORG.responsibilityBonus + ORG.duplicateBonusEarly);
     // Die eigene OE zählt beim Umstellen nicht doppelt.
     const own = s.org.units[0]!.id;
     expect(responsibilityPreview(s, 'bau', own)).toEqual({
