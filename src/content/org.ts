@@ -3,10 +3,11 @@ import type { ChannelCategory } from './channels';
 /**
  * Organigramm (GDD 8). Ab Rang 2 hängt man Organisationseinheiten (OE) an den eigenen Knoten:
  * Rang 2 Sachgebiete unter dem eigenen Referat, ab Rang 3 Referate (mit je 2 bis 4 Sachgebieten) und
- * befristete Arbeitsgruppen unter der eigenen Abteilung.
+ * befristete Arbeitsgruppen unter der eigenen Abteilung. Ab Rang 4 hängen unter dem Vizepräsidium Abteilungen (mit
+ * je bis zu 4 Referaten, die alte Abteilung 2 eingerechnet), Stabsstellen und Arbeitsgruppen.
  */
 
-export type OrgUnitType = 'sachgebiet' | 'referat' | 'arbeitsgruppe';
+export type OrgUnitType = 'sachgebiet' | 'referat' | 'arbeitsgruppe' | 'abteilung' | 'stabsstelle';
 
 export interface OrgUnitTypeDef {
   readonly type: OrgUnitType;
@@ -57,6 +58,28 @@ export const ORG_UNIT_TYPES: Readonly<Record<OrgUnitType, OrgUnitTypeDef>> = {
     files: 2,
     slots: 3,
   },
+  // Rang 4: Abteilungen unter dem Vizepräsidium. Die alte Abteilung 2 zählt als erste (GDD 8.6).
+  abteilung: {
+    type: 'abteilung',
+    name: 'Abteilung',
+    minRank: 4,
+    basePrice: 400_000_000,
+    priceGrowth: 3,
+    rate: 40_000,
+    files: 4,
+    slots: 3,
+  },
+  // Rang 4: Stabsstellen und Beauftragte direkt unter der Leitung, je mit fester Zuständigkeit.
+  stabsstelle: {
+    type: 'stabsstelle',
+    name: 'Stabsstelle',
+    minRank: 4,
+    basePrice: 60_000_000,
+    priceGrowth: 2.5,
+    rate: 30_000,
+    files: 1,
+    slots: 4,
+  },
 };
 
 export const ORG = {
@@ -81,6 +104,11 @@ export const ORG = {
   tierFilesScale: 1,
   /** Mitzeichnung (GDD 8.3): Vorgänge eines Sachgebiets unter einem besetzten Referat zählen so viel mehr. */
   cosignBonus: 0.5,
+  /**
+   * Ab Rang 4: Jede weitere Abteilung ist größer als die vorige. Ihre Referate beginnen so viele Stufen höher
+   * (Abteilung 2 = Stufe 0, die nächste Abteilung beginnt bei Stufe 1 …), Referate verbrennen entsprechend mehr.
+   */
+  abteilungTierStep: 1,
 } as const;
 
 /** Langnamen-Varianten einer Zuständigkeit für Referate und Sachgebiete (GDD 14, „Lustigere Abteilungsnamen“). */
@@ -357,6 +385,58 @@ export const REFERAT_LEADS = [
 export const REFERAT_CODES = ['Z 4', '21', '22', '23'] as const;
 
 /**
+ * Ab Rang 4: Abteilungen in der Reihenfolge, in der sie entstehen. Die erste ist die alte Abteilung 2 aus Rang 3,
+ * ihre Referate behalten die Kürzel aus `REFERAT_CODES`.
+ */
+export const ABTEILUNGEN = [
+  {
+    code: 'Abt. 2',
+    long: 'Mittelabfluss, Mittelrückfluss und Mittelverbleib',
+    lead: 'Herr Ministerialdirigent Bernd Nachrück',
+    referate: REFERAT_CODES,
+  },
+  {
+    code: 'Abt. 1',
+    long: 'Zentralabteilung: Verwaltung der Verwaltung und Zentralisierung der Zentrale',
+    lead: 'Herr Ministerialdirigent Dr. Gerold Zentralkamp',
+    referate: ['11', '12', '13', '14'],
+  },
+  {
+    code: 'Abt. 3',
+    long: 'Grundsatz, Strategie und Strategiegrundsätze (Querschnitt)',
+    lead: 'Frau Ministerialdirigentin Dr. Sieglinde Ressortkreis',
+    referate: ['31', '32', '33', '34'],
+  },
+] as const;
+
+/**
+ * Ab Rang 4: Stabsstellen und Beauftragte in der Reihenfolge, in der sie eingerichtet werden. Jede hat eine feste
+ * Zuständigkeit, die wie ein zuständiges Sachgebiet wirkt (behördenweit, Doppelzuständigkeit inklusive).
+ */
+export const STABSSTELLEN = [
+  {
+    code: 'Stab Z',
+    long: 'Stabsstelle „Zukunft“ (Gegenwart in Vorbereitung)',
+    responsibility: 'beratung',
+  },
+  {
+    code: 'BfD',
+    long: 'Beauftragte:r für Digitales und digitale Beauftragung (Faxanschluss)',
+    responsibility: 'it',
+  },
+  {
+    code: 'BfN',
+    long: 'Beauftragte:r für Nachhaltigkeit, nachhaltig befristet',
+    responsibility: 'bau',
+  },
+  {
+    code: 'BfB',
+    long: 'Beauftragte:r für Beauftragte (Koordinierung der Koordinierung)',
+    responsibility: 'personal',
+  },
+] as const satisfies readonly { code: string; long: string; responsibility: ChannelCategory }[];
+
+/**
  * Arbeitsgruppen: Kurzname fürs Kürzel („AG Synergien“) und Langname. Die Reihenfolge der ersten sechs bleibt,
  * damit Kürzel aus älteren Spielständen ihren Langnamen finden.
  */
@@ -422,6 +502,14 @@ export const ROOM_TITLES: Readonly<Record<string, string>> = {
   abteilungsleitung: 'Mittelabfluss, Mittelrückfluss und Mittelverbleib',
   vorzimmer: 'Terminvergabe, Terminverschiebung, Terminabsage',
   agraum: 'Abstimmungen über Abstimmungen',
+  kantine: 'Verpflegung, Doppelverpflegung und Speiseplanpendelverkehr',
+  ladeplatz: 'Fahrbereitschaft Elektromobilität (Ladesäulen in Planung)',
+  markenbuero: 'Markenführung, Markenumführung und Türschildlogistik',
+  rechenzentrum: 'Cloud-Betrieb (Keller) und Faxrückführung',
+  pendlerbus: 'Pendelverkehr Klein-Pendelitz, Abfahrt nach Bedarf',
+  digitallabor: 'Digitalisierung der Digitalisierungsoffensive',
+  vizepraesidium: 'Haushaltsvollzug, Haushaltsvollzugsvollzug und Bonn-Berlin-Fragen',
+  stabsflur: 'Stabsstellen, Beauftragte und Beauftragtenbeauftragte',
 };
 
 /** Bezeichnung des eigenen Knotens je Rang und sein Leitungsaufwand in €/s. */
@@ -435,6 +523,11 @@ export const OWN_UNIT = {
     short: 'Abt. 2',
     name: 'Abteilung 2 – Mittelabfluss, Mittelrückfluss und Mittelverbleib',
     leadRate: 400,
+  },
+  4: {
+    short: 'VP',
+    name: 'Vizepräsidium – Haushaltsvollzug, Haushaltsvollzugsvollzug und Bonn-Berlin-Fragen',
+    leadRate: 6_000,
   },
 } as const;
 

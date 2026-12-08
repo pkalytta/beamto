@@ -232,8 +232,14 @@ export function isRoundCount(count: number): boolean {
 export function announcePurchase(state: GameState, id: ChannelId, price: number): void {
   const count = state.owned[id];
   if (count === 1) {
-    const rank3 = (CHANNEL_BY_ID[id] as ChannelDef).minRank === 3;
-    announce(state, rank3 ? 'purchase-first-rank3' : 'purchase-first', {
+    const minRank = (CHANNEL_BY_ID[id] as ChannelDef).minRank;
+    const trigger =
+      minRank === 4
+        ? 'purchase-first-rank4'
+        : minRank === 3
+          ? 'purchase-first-rank3'
+          : 'purchase-first';
+    announce(state, trigger, {
       kanal: id,
       betrag: price,
     });

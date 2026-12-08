@@ -5,6 +5,7 @@ import {
   type ConsultingFirmDef,
   type ConsultingFirmId,
 } from '../content/consulting';
+import { DIGITAL_OFFENSIVE_CONSULTING } from '../content/channels';
 import { networkCategoryRate } from './network';
 import { responsibilityFactor } from './org';
 import type { GameState } from './state';
@@ -122,9 +123,19 @@ export function generationFactor(e: Engagement): number {
   return 1 + firmOf(e).rateGrowth * e.generation;
 }
 
-/** Zuständigkeit „Beratung & Gutachten“ im Organigramm und Netzwerk („Drehtür“). */
+/** Rang 4: Jede Einheit Digitalisierungsoffensive erhöht Tagessätze und Diensthandy-SMS (1 = keine). */
+export function digitalOffensiveFactor(state: Pick<GameState, 'owned'>): number {
+  const n = state.owned.digitaloffensive;
+  return n > 0 ? 1 + DIGITAL_OFFENSIVE_CONSULTING * n : 1;
+}
+
+/** Zuständigkeit „Beratung & Gutachten“ im Organigramm und Netzwerk („Drehtür“), dazu die Offensive. */
 export function consultingCategoryFactor(state: GameState): number {
-  return responsibilityFactor(state, 'beratung') * networkCategoryRate(state, 'beratung');
+  return (
+    responsibilityFactor(state, 'beratung') *
+    networkCategoryRate(state, 'beratung') *
+    digitalOffensiveFactor(state)
+  );
 }
 
 /** Tagessatz eines Vertrags in €/s, ohne globale Multiplikatoren. */

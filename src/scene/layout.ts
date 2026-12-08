@@ -197,7 +197,7 @@ export interface LayoutUnit {
   readonly code: string;
   readonly staffed: boolean;
   /** Art der OE (fehlt = Sachgebiet). */
-  readonly type?: 'sachgebiet' | 'referat' | 'arbeitsgruppe';
+  readonly type?: 'sachgebiet' | 'referat' | 'arbeitsgruppe' | 'abteilung' | 'stabsstelle';
   readonly id?: number;
   /** Übergeordnetes Referat eines Sachgebiets (ab Rang 3). */
   readonly parent?: number | null;

@@ -1111,4 +1111,10 @@ const OVERFLOW_NAMES: Readonly<Record<ChannelId, string>> = {
   foerderprogramm: 'Terminals',
   modellregion: 'Modelle',
   interimsquartier: 'Container',
+  efuhrpark: 'E-Wagen',
+  kantine: 'Tresen',
+  corporate: 'Logos',
+  rechenzentrum: 'Faxe',
+  aussenstelle: 'Busse',
+  digitaloffensive: 'Berater',
 };

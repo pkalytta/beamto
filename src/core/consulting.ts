@@ -11,7 +11,13 @@ import {
 } from '../content/consulting';
 import type { NetworkNodeId } from '../content/network';
 import { monthIndex } from './calendar';
-import { firmOf, generationFactor, type ConsultingState, type Engagement } from './consultingState';
+import {
+  digitalOffensiveFactor,
+  firmOf,
+  generationFactor,
+  type ConsultingState,
+  type Engagement,
+} from './consultingState';
 import { formatChange, formatNumber, formatPercent } from './format';
 import { announce } from './headlines';
 import { spend } from './ledger';
@@ -117,7 +123,8 @@ export function engagementFiles(firm: ConsultingFirmId, mode: AwardMode): number
 
 /** Faktor des Netzwerks auf alle SMS („Golfclub“: Absprachen auf dem Green). */
 export function consultingRiskFactor(state: GameState): number {
-  let f = 1;
+  // Rang 4: Die Digitalisierungsoffensive zieht Beraterverträge an, das Diensthandy vibriert öfter.
+  let f = digitalOffensiveFactor(state);
   for (const [id, factor] of Object.entries(CONSULTING.networkRisk)) {
     if (state.network[id as NetworkNodeId] && factor !== undefined) f *= factor;
   }

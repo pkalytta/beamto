@@ -364,6 +364,10 @@ export const RESERVED_LAST_NAMES = [
   'Wiedervorlage',
   'Rücklauf',
   'Querschnitt-Abel',
+  // Abteilungsleitungen ab Rang 4 (src/content/org.ts, ABTEILUNGEN)
+  'Nachrück',
+  'Zentralkamp',
+  'Ressortkreis',
   'Folie',
   'Zielbild',
   'Schnittmenge',

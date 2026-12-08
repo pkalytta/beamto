@@ -1,5 +1,5 @@
 import { BALANCE, YEAR_SECONDS } from '../content/balance';
-import { CHANNEL_BY_ID, type ChannelId } from '../content/channels';
+import { CHANNEL_BY_ID, type ChannelDef, type ChannelId } from '../content/channels';
 import {
   approvalFiles,
   budgetCalculation,
@@ -212,6 +212,9 @@ export function buyChannel(state: GameState, id: ChannelId): BuyResult {
   if (result !== 'ok') return result;
   const price = nextPrice(state, id);
   state.files -= nextPurchaseFiles(state, id);
+  // Rang 4, Rechenzentrum: Bei der Migration geht ein Teil der Akten verloren.
+  const loss = (CHANNEL_BY_ID[id] as ChannelDef).filesLossOnPurchase ?? 0;
+  if (loss > 0 && state.files > 0) state.files -= Math.floor(state.files * loss);
   spend(state, price);
   state.owned[id] += 1;
   announcePurchase(state, id, price);

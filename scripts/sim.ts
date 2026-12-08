@@ -146,6 +146,12 @@ const SHORT: Record<ChannelId, string> = {
   foerderprogramm: 'Fp',
   modellregion: 'Mr',
   interimsquartier: 'Iq',
+  efuhrpark: 'Ef',
+  kantine: 'Ka',
+  corporate: 'Cd',
+  rechenzentrum: 'Rz',
+  aussenstelle: 'As',
+  digitaloffensive: 'Do',
 };
 
 function plain(text: string): string {

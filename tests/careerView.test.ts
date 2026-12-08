@@ -186,6 +186,10 @@ describe('Beförderung im Jahresabschluss', () => {
     expect(game.state.rank).toBe(3);
     game.state.rankSpent = rankDef(3).appraisal[0];
     closeYear(game.state);
+    game.promote();
+    expect(game.state.rank).toBe(4);
+    game.state.rankSpent = rankDef(4).appraisal[0];
+    closeYear(game.state);
     expect(promotionOffer(game.state)).toEqual({ kind: 'max-rank', appraisal: 1 });
     expect(text(YearEndModal({ game }))).toContain('noch nicht genehmigt');
     game.state.rankSpent = 0;

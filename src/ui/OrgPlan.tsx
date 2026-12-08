@@ -3,7 +3,14 @@ import { useEffect, useState } from 'preact/hooks';
 import { audio as defaultAudio, type AudioController } from '../audio/AudioController';
 import type { ChannelCategory } from '../content/channels';
 import { HOUSE_LEADERSHIP } from '../content/names';
-import { ORG, ORG_UNIT_TYPES, OWN_UNIT, RESPONSIBILITIES, type OrgUnitType } from '../content/org';
+import {
+  ORG,
+  ORG_UNIT_TYPES,
+  OWN_UNIT,
+  RESPONSIBILITIES,
+  STABSSTELLEN,
+  type OrgUnitType,
+} from '../content/org';
 import type { Laufbahn } from '../content/staffing';
 import { rankDef } from '../content/ranks';
 import { formatChange, formatMoney, formatPercent, formatRate } from '../core/format';
@@ -19,6 +26,7 @@ import {
   RESPONSIBILITY_OPTIONS,
   responsibilityPreview,
   type OrgBranch,
+  type OrgDivision,
   type OrgPlanModel,
   type OrgSlotRow,
   type OrgUnitRow,
@@ -29,6 +37,7 @@ import {
  * darunter hervorgehoben der eigene Bereich und seine Sachgebiete. Desktop: Baum mit Linien;
  * mobil (unter 1024 px): Vollbild-Blatt, die Sachgebiete als eingerückte Liste.
  * Ab Rang 3: Referate als Spalten mit ihren Sachgebieten darunter, Arbeitsgruppen als eigene, gestrichelte Zeile.
+ * Ab Rang 4: Stabsstellen als Zeile direkt unter der Leitung, darunter je Abteilung ein Block mit ihren Referaten.
  */
 
 /** Graue, fremde Hierarchie über dem eigenen Bereich (Fantasienamen). */
@@ -144,7 +153,26 @@ function OrgPlanWindow({ game, audio }: { game: GameController; audio: AudioCont
                 selected={selected === OWN_ID}
                 onSelect={() => toggle(OWN_ID)}
               />
-              {m.branches.length > 0 ? (
+              {m.divisions.length > 0 ? (
+                <>
+                  <Staffs m={m} game={game} selected={selected} onSelect={toggle} />
+                  {m.divisions.map((d) => (
+                    <Division
+                      key={d.unit.id}
+                      division={d}
+                      game={game}
+                      selected={selected}
+                      onSelect={toggle}
+                    />
+                  ))}
+                  {nextSlots(m.slots).map((slot) => (
+                    <div key={`a${slot.index}`} class="mt-4 lg:mx-auto lg:max-w-md">
+                      <SlotBox slot={slot} game={game} rest={m.slots.length - 1} />
+                    </div>
+                  ))}
+                  <Groups m={m} game={game} selected={selected} onSelect={toggle} />
+                </>
+              ) : m.branches.length > 0 ? (
                 <>
                   <Children
                     items={[
@@ -233,8 +261,15 @@ function GreyNode({ unit, lead, note }: { unit: string; lead: string; note: stri
 }
 
 function Hierarchy({ rank }: { rank: number }) {
-  // Ab Rang 3 ist die Abteilung der eigene Bereich: grau bleibt nur, was darüber liegt.
-  const nodes = rank >= 3 ? UPPER.slice(0, 2) : rank >= 2 ? UPPER : [...UPPER, RANK1_REFERAT];
+  // Ab Rang 3 ist die Abteilung der eigene Bereich, ab Rang 4 das Vizepräsidium: grau bleibt nur, was darüber liegt.
+  const nodes =
+    rank >= 4
+      ? UPPER.slice(0, 1)
+      : rank >= 3
+        ? UPPER.slice(0, 2)
+        : rank >= 2
+          ? UPPER
+          : [...UPPER, RANK1_REFERAT];
   return (
     <div aria-label="Übergeordnete Hierarchie (nicht eigener Bereich)">
       <p class="mb-1 text-base leading-4 text-pc-shadow lg:text-center">
@@ -315,9 +350,11 @@ function OwnNode({
           </p>
         </details>
         <p class="text-base leading-4 text-pc-dark italic">
-          {m.rank >= 3
-            ? 'Vorzimmer: „Termine nur über das Vorzimmer des Vorzimmers“'
-            : 'Türschild: „Bitte nicht klopfen – Grundsatzfrage in Klärung“'}
+          {m.rank >= 4
+            ? 'Vorzimmer: „Die Leitung ist in einer Besprechung. Voraussichtlich bis Dezember.“'
+            : m.rank >= 3
+              ? 'Vorzimmer: „Termine nur über das Vorzimmer des Vorzimmers“'
+              : 'Türschild: „Bitte nicht klopfen – Grundsatzfrage in Klärung“'}
         </p>
         {m.ownPosts.length > 0 && (
           <section
@@ -654,6 +691,14 @@ function UnitBox({
   const restaffReason = orgCheckReason(unit.restaffCheck);
   const group = unit.type === 'arbeitsgruppe';
   const detail = !compact || selected;
+  const head =
+    unit.type === 'abteilung'
+      ? 'bg-ink-blue text-paper'
+      : unit.type === 'stabsstelle'
+        ? 'bg-stamp-green text-paper'
+        : unit.type === 'referat'
+          ? 'bg-ember'
+          : 'bg-folder-beige';
   return (
     <article
       class={`relative h-full border-2 border-ink text-ink shadow-hard ${
@@ -665,13 +710,13 @@ function UnitBox({
       onClick={onSelect}
     >
       <header
-        class={`flex items-baseline justify-between gap-2 border-b-2 border-ink px-2 py-0.5 ${
-          unit.type === 'referat' ? 'bg-ember' : 'bg-folder-beige'
-        }`}
+        class={`flex items-baseline justify-between gap-2 border-b-2 border-ink px-2 py-0.5 ${head}`}
       >
         <span class={`truncate ${compact ? 'text-lg' : 'text-xl'} leading-5`}>{unit.code}</span>
         {unit.inherited && (
-          <span class="shrink-0 text-base leading-4 text-ink-blue">
+          <span
+            class={`shrink-0 text-base leading-4 ${head.includes('text-paper') ? '' : 'text-ink-blue'}`}
+          >
             {compact ? `aus Rang ${unit.fromRank}` : `erhalten aus Rang ${unit.fromRank}`}
           </span>
         )}
@@ -704,6 +749,24 @@ function UnitBox({
               löst sich auf.
             </p>
           )
+        ) : unit.type === 'abteilung' ? (
+          detail && (
+            <p class="text-base leading-5 text-pc-dark">
+              Querschnitt ohne eigene Zuständigkeit. Jedes besetzte Referat darunter erhöht den
+              Leitungsaufwand der Abteilung um {formatPercent(ORG.parkinsonPerUnit, 0)}.
+            </p>
+          )
+        ) : !unit.choosable ? (
+          <p class="text-base leading-5">
+            <span class="text-pc-dark">Feste Zuständigkeit: </span>
+            {unit.responsibilityLabel}
+            {unit.staffed && unit.responsibility && ` ${formatChange(unit.categoryFactor)}`}
+            {unit.duplicate && (
+              <span class="ml-1 inline-block -rotate-2 border-2 border-double border-stamp-red px-1 text-stamp-red">
+                Doppelzuständigkeit
+              </span>
+            )}
+          </p>
         ) : (
           <ResponsibilitySelect
             game={game}
@@ -713,7 +776,7 @@ function UnitBox({
             onChange={(c) => game.setResponsibility(unit.id, c)}
           />
         )}
-        {!group && (detail || unit.duplicate) && (
+        {unit.choosable && (detail || unit.duplicate) && (
           <p class="text-base leading-5">
             {!unit.responsibility ? (
               <span class="text-pc-dark">Kein Bonus, dafür auch keine Verantwortung.</span>
@@ -779,6 +842,8 @@ const SLOT_LABEL: Record<OrgUnitType, { add: string; button: string }> = {
   sachgebiet: { add: '+ Sachgebiet einrichten', button: 'Einrichten' },
   referat: { add: '+ Referat einrichten', button: 'Einrichten' },
   arbeitsgruppe: { add: '+ Arbeitsgruppe einsetzen', button: 'Einsetzen' },
+  abteilung: { add: '+ Abteilung einrichten', button: 'Einrichten' },
+  stabsstelle: { add: '+ Stabsstelle einrichten', button: 'Einrichten' },
 };
 
 /** Nur der jeweils nächste freie Platz bekommt einen eigenen Kasten (spart Platz ab Rang 3). */
@@ -825,7 +890,13 @@ function SlotBox({
       <Value label="Einrichtung">
         <span>{formatMoney(slot.price)}</span>
       </Value>
-      {slot.type !== 'arbeitsgruppe' && (
+      {slot.type === 'stabsstelle' && (
+        <p class="text-base leading-5 text-pc-dark">
+          Als Nächstes: {STABSSTELLEN[slot.index - 1]?.code ?? 'Stabsstelle'} · zuständig für{' '}
+          {RESPONSIBILITIES[STABSSTELLEN[slot.index - 1]?.responsibility ?? 'personal'].label}
+        </p>
+      )}
+      {(slot.type === 'sachgebiet' || slot.type === 'referat') && (
         <ResponsibilitySelect
           game={game}
           label="Zuständigkeit ab Tag 1"
@@ -950,6 +1021,97 @@ function Groups({
             slot={slot}
             game={game}
             rest={m.groupSlots.length - 1}
+            compact
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+// --- Rang 4: Abteilungen und Stabsstellen ------------------------------------
+
+/** Eine Abteilung als Block: oben ihr Kasten, darunter ihre Referate als Spalten wie in Rang 3. */
+function Division({
+  division,
+  game,
+  selected,
+  onSelect,
+}: {
+  division: OrgDivision;
+  game: GameController;
+  selected: number | null;
+  onSelect: (id: number) => void;
+}) {
+  return (
+    <section
+      class="mt-4 border-2 border-dashed border-ink-blue p-2 max-lg:p-1"
+      aria-label={`Abteilung ${division.unit.code}`}
+    >
+      <div class="lg:mx-auto lg:max-w-xl">
+        <UnitBox
+          unit={division.unit}
+          game={game}
+          selected={division.unit.id === selected}
+          onSelect={() => onSelect(division.unit.id)}
+          compact
+        />
+      </div>
+      <Children
+        items={[
+          ...division.branches.map((b): [string, ComponentChildren] => [
+            `b${b.unit.id}`,
+            <Branch branch={b} game={game} selected={selected} onSelect={onSelect} />,
+          ]),
+          ...nextSlots(division.slots).map((slot): [string, ComponentChildren] => [
+            `s${slot.index}`,
+            <SlotBox slot={slot} game={game} rest={division.slots.length - 1} compact />,
+          ]),
+        ]}
+      />
+    </section>
+  );
+}
+
+/** Stabsstellen und Beauftragte: B-Stellen direkt unter der Leitung, als Zeile über den Abteilungen. */
+function Staffs({
+  m,
+  game,
+  selected,
+  onSelect,
+}: {
+  m: OrgPlanModel;
+  game: GameController;
+  selected: number | null;
+  onSelect: (id: number) => void;
+}) {
+  const next = nextSlots(m.staffSlots);
+  return (
+    <section
+      class="mt-4 border-t-2 border-pc-dark pt-2"
+      aria-label="Stabsstellen und Beauftragte (direkt unter der Leitung)"
+    >
+      <p class="mb-2 text-base leading-5 text-pc-dark">
+        Stabsstellen und Beauftragte · direkt unter der Leitung, feste Zuständigkeit ·{' '}
+        {m.staffs.length}/{m.staffs.length + m.staffSlots.length} eingerichtet
+      </p>
+      <div class="grid gap-3 lg:grid-cols-4">
+        {m.staffs.map((u) => (
+          <UnitBox
+            key={u.id}
+            unit={u}
+            game={game}
+            selected={u.id === selected}
+            onSelect={() => onSelect(u.id)}
+            compact
+          />
+        ))}
+        {next.map((slot) => (
+          <SlotBox
+            key={`st${slot.index}`}
+            slot={slot}
+            game={game}
+            rest={m.staffSlots.length - 1}
             compact
           />
         ))}

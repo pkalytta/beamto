@@ -9,6 +9,7 @@ import { consultingBaseRate } from '../../src/core/consulting';
 import { budgetCalculation, capacityRate, globalMultiplier, quota } from '../../src/core/economy';
 import { rankDef } from '../../src/content/ranks';
 import { appraisal, promote } from '../../src/core/career';
+import { reorganizeForRank } from '../../src/core/org';
 import { advance, startNextYear } from '../../src/core/simulation';
 import { PARTY_BY_ID, type YearModifierId } from '../../src/content/politics';
 import { activeModifiers } from '../../src/core/politicsEffects';
@@ -124,6 +125,8 @@ export function runCampaign(options: CampaignOptions): YearRow[] {
     state.rank = options.startRank;
     state.budget = rankDef(options.startRank).startBudget;
     state.cash = state.budget;
+    // Ab Rang 4 bringt man die alte Abteilung 2 mit (wie nach einer Beförderung, aber besetzt).
+    if (options.startRank >= 4) reorganizeForRank(state, true);
   }
   const rules = options.rules ?? {};
   const bot = createBot(strategy, options.config, rules);

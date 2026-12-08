@@ -431,7 +431,8 @@ function sanitizeState(raw: RawState): GameState {
     names: sanitizeNames(raw.names, base.names),
   };
   state.org = orgState(raw.org, state.rank);
-  // Ab Rang 3 hängen Sachgebiete unter Referaten (repariert auch Stände ohne Referat Z 4).
+  // Ab Rang 3 hängen Sachgebiete unter Referaten (repariert auch Stände ohne Referat Z 4), ab Rang 4 Referate
+  // unter Abteilungen (repariert Stände ohne Abteilung 2).
   reorganizeForRank(state, false);
   // Stellenplan: Planstellen müssen zu OE und Rang passen; alte Stände ab Rang 2 bringen ihre gekaufte
   // Bürosachbearbeitung als besetzte Planstellen mit.
@@ -481,10 +482,20 @@ function orgState(value: unknown, rank: number): OrgState {
       parent: Number.isFinite(parent) ? parent : null,
     });
   }
-  // Nur Sachgebiete hängen unter einem Referat; verwaiste Verweise zeigen auf den eigenen Knoten.
-  const referate = new Set(units.filter((u) => u.type === 'referat').map((u) => u.id));
+  // Sachgebiete hängen unter einem Referat, Referate (ab Rang 4) unter einer Abteilung; alles andere und
+  // verwaiste Verweise zeigen auf den eigenen Knoten.
+  const parentType: Partial<Record<OrgUnitType, OrgUnitType>> = {
+    sachgebiet: 'referat',
+    referat: 'abteilung',
+  };
+  const typeOf = new Map(units.map((u) => [u.id, u.type]));
   for (const u of units) {
-    if (u.type !== 'sachgebiet' || (u.parent != null && !referate.has(u.parent))) u.parent = null;
+    const wanted = parentType[u.type];
+    if (!wanted || u.parent == null || typeOf.get(u.parent) !== wanted) u.parent = null;
+  }
+  // Stabsstellen und Abteilungen haben eine feste bzw. keine Zuständigkeit.
+  for (const u of units) {
+    if (u.type === 'abteilung') u.responsibility = null;
   }
   const maxId = units.reduce((m, u) => Math.max(m, u.id), 0);
   const org: OrgState = {
@@ -494,7 +505,8 @@ function orgState(value: unknown, rank: number): OrgState {
     hires: count(value.hires),
     expiredContracts: count(value.expiredContracts),
   };
-  return rank >= ORG_UNIT_TYPES.referat.minRank ? org : withoutRank3Units(org);
+  if (rank < ORG_UNIT_TYPES.referat.minRank) return withoutRank3Units(org);
+  return rank >= ORG_UNIT_TYPES.abteilung.minRank ? org : withoutRank4Units(org);
 }
 
 const POST_ID_SET = new Set<string>(POST_IDS);
@@ -520,6 +532,13 @@ function posts(value: unknown): Post[] {
     });
   }
   return out;
+}
+
+/** Unter Rang 4 gibt es keine Abteilungen und Stabsstellen (z. B. manipulierter Spielstand). */
+function withoutRank4Units(org: OrgState): OrgState {
+  const units = org.units.filter((u) => u.type !== 'abteilung' && u.type !== 'stabsstelle');
+  for (const u of units) if (u.type === 'referat') u.parent = null;
+  return { ...org, units };
 }
 
 /** Unter Rang 3 gibt es keine Referate und Arbeitsgruppen (z. B. manipulierter Spielstand). */

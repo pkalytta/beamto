@@ -35,6 +35,9 @@ export const HEADLINE_TRIGGERS = [
   // Rang 3: erste Einheit eines Abteilungs-Kanals, Beförderung zur Abteilungsleitung
   'purchase-first-rank3',
   'promotion-rank3',
+  // Rang 4: erste Einheit eines Kanals im Vizepräsidium, Beförderung zur Vizepräsidentin
+  'purchase-first-rank4',
+  'promotion-rank4',
   'accident-start',
   'accident-fix',
   'audit-start',
@@ -110,6 +113,8 @@ export const TRIGGER_PARAMS: Readonly<Record<HeadlineTrigger, readonly HeadlineP
   'purchase-count': ['kanal', 'anzahl'],
   'purchase-first-rank3': ['kanal', 'betrag'],
   'promotion-rank3': [],
+  'purchase-first-rank4': ['kanal', 'betrag'],
+  'promotion-rank4': [],
   'accident-start': ['kanal'],
   'accident-fix': ['kanal'],
   'audit-start': ['kanal'],
@@ -407,6 +412,23 @@ export const HEADLINE_TEMPLATES: readonly HeadlineTemplate[] = [
     '{spieler} übernimmt Abteilung 2 und lässt als Erstes alle Türschilder um einen Langnamen verlängern',
     'Personalie: Referat Z 4 bekommt eine Abteilung über sich und nennt das Aufstieg',
     'Etagenwechsel im BAMA: Neue Abteilungsleitung bezieht Eckbüro mit Vorzimmer und Vorzimmer-Vorzimmer',
+  ]),
+
+  // Rang 4: Vizepräsidium
+  ...group('vize-erstkauf', 'purchase-first-rank4', ALL, [
+    'Vizepräsidium startet {kanal} für {betrag}, behördenweit und ohne Rückfrage',
+    'Leuchtturmprojekt {kanal}: Der Leuchtturm wird noch gebaut, der Strom fehlt',
+    '{kanal} ({betrag}): Hausleitung spricht von „Zukunftsinvestition“, Zukunft unbekannt',
+    'Behördenhaushalt im Wandel: {kanal} eröffnet, Wandel in Klein-Pendelitz noch nicht angekommen',
+    '{spieler} zeichnet {kanal} im Sammelvermerk, Vermerk passt auf einen Bierdeckel',
+    'Neuer Flügel, neue Pläne: {kanal} kostet {betrag}, Folgekosten „im Rahmen“',
+  ]),
+  ...group('vize-ernennung', 'promotion-rank4', ALL, [
+    '{spieler} übernimmt das Vizepräsidium, erste Amtshandlung: ein eigener Gebäudeflügel',
+    '{spieler} zieht in den Leitungsflügel, Abteilung 2 bleibt im Erdgeschoss und trägt es mit Fassung',
+    'Vizepräsidium gründet Stabsstelle „Zukunft“, Zukunft zunächst kommissarisch besetzt',
+    'Personalie: Vom Referat Z 4 bis ins Vizepräsidium, Türschild inzwischen zweizeilig',
+    'BAMA-Kantine meldet Rekord: Zur Ernennung im Vizepräsidium gab es Häppchen für drei Abteilungen',
   ]),
 
   // Effizienz-Unfälle

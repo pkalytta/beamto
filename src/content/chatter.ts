@@ -531,4 +531,14 @@ export const CHATTER_PURCHASES: Readonly<Record<ChannelId, readonly string[]>> =
     'Interim. Für 15 Jahre.',
     'Wann ist der Umzug? Nie.',
   ],
+  efuhrpark: ['Elektrisch! Und laden wo?', 'Akku leer. Wie immer.', 'Wer hat das Kabel?'],
+  kantine: ['Noch eine Kantine!', 'Gibt es mittwochs Schnitzel?', 'Zweimal dieselbe Kantine.'],
+  corporate: ['Neue Türschilder! Schon wieder.', 'Das Logo ist schief.', 'Ist das Petrol?'],
+  rechenzentrum: ['Die Cloud ist im Keller.', 'Migration? Bitte per Fax.', 'Wo sind meine Akten?'],
+  aussenstelle: [
+    'Klein-Pendelitz? Wo ist das?',
+    'Drei Stunden Zug. Pro Weg.',
+    'Wer fährt mit raus?',
+  ],
+  digitaloffensive: ['Digital! Endlich!', 'Noch mehr Berater.', 'Offensive? Wir sind defensiv.'],
 };

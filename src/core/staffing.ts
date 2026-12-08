@@ -45,7 +45,7 @@ function findUnit(state: GameState, unitId: number): OrgUnit | undefined {
 /** Planstellen einer OE (0 = eigener Knoten) im aktuellen Rang, in fester Reihenfolge. */
 export function postPlan(state: GameState, unitId: number): readonly PostId[] {
   if (!staffingAvailable(state)) return [];
-  if (unitId === OWN_NODE) return OWN_POSTS[state.rank >= 3 ? 3 : 2];
+  if (unitId === OWN_NODE) return OWN_POSTS[state.rank >= 4 ? 4 : state.rank >= 3 ? 3 : 2];
   const unit = findUnit(state, unitId);
   return unit ? UNIT_POSTS[unit.type] : [];
 }

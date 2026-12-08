@@ -1,6 +1,7 @@
 /**
  * Ausgabenkanäle (die „Generatoren“). Rang 1: Referent:in, Titel 526 01 (GDD 4.1).
  * Rang 2: Referatsleitung, Titelgruppe 05 (GDD 4.2). Rang 3: Abteilungsleitung, Kapitel 1234 (GDD 4.2).
+ * Rang 4: Vizepräsidium, Behördenhaushalt (docs/ENTWURF-RANG4.md, Variante A).
  * Kanäle eines Rangs bleiben in höheren Rängen verfügbar, außer der Bürosachbearbeitung: Ab Rang 2 ersetzt sie der
  * Stellenplan im Organigramm.
  */
@@ -28,6 +29,11 @@ export interface ChannelDef {
   readonly minRank?: number;
   /** Nur bis zu diesem Rang verfügbar (Standard: unbegrenzt). */
   readonly maxRank?: number;
+  /**
+   * Jeder Kauf kostet zusätzlich diesen Anteil der vorhandenen Vorgänge (Rechenzentrum: Bei der Migration geht
+   * ein Teil der Akten verloren und muss nachgefaxt werden).
+   */
+  readonly filesLossOnPurchase?: number;
   readonly flavor: string;
 }
 
@@ -241,7 +247,84 @@ export const CHANNELS = [
     minRank: 3,
     flavor: 'Für die Dauer der Sanierung. Die Sanierung beginnt nach dem Interim.',
   },
+  // --- Rang 4: Vizepräsidium -------------------------------------------------
+  {
+    id: 'efuhrpark',
+    name: 'E-Dienstwagen ohne Ladesäulen',
+    category: 'reisen',
+    basePrice: 2_000_000,
+    ratePerUnit: 1_900,
+    visibility: 2,
+    minRank: 4,
+    flavor: 'Vierzig Elektro-Limousinen, null Ladesäulen. Geladen wird nachts am Dieselaggregat.',
+  },
+  {
+    id: 'kantine',
+    name: 'Kantinen-Neubau an beiden Dienstsitzen',
+    category: 'bau',
+    basePrice: 8_000_000,
+    ratePerUnit: 7_400,
+    visibility: 3,
+    approvalFiles: 400,
+    minRank: 4,
+    flavor: 'Bonn und Berlin bekommen dieselbe Kantine. Der Speiseplan pendelt mit.',
+  },
+  {
+    id: 'corporate',
+    name: 'Corporate-Design-Relaunch (neue Türschilder)',
+    category: 'oeffentlichkeit',
+    basePrice: 32_000_000,
+    ratePerUnit: 29_000,
+    visibility: 3,
+    approvalFiles: 800,
+    minRank: 4,
+    flavor:
+      'Neues Logo: das alte, um zwei Grad gedreht. Alle Türschilder werden getauscht. Zweimal.',
+  },
+  {
+    id: 'rechenzentrum',
+    name: 'Rechenzentrum mit Cloud-Migration (zurück aufs Fax)',
+    category: 'it',
+    basePrice: 128_000_000,
+    ratePerUnit: 112_000,
+    visibility: 1,
+    approvalFiles: 1_500,
+    filesLossOnPurchase: 0.05,
+    minRank: 4,
+    flavor:
+      'Alle Akten in die Cloud migriert, ausgedruckt und zurückgefaxt. Die Cloud steht im Keller.',
+  },
+  {
+    id: 'aussenstelle',
+    name: 'Außenstelle in Klein-Pendelitz (strukturschwache Region)',
+    category: 'personal',
+    basePrice: 512_000_000,
+    ratePerUnit: 430_000,
+    visibility: 2,
+    filesPerUnit: 4,
+    approvalFiles: 3_000,
+    minRank: 4,
+    flavor: 'Drei Stunden Regionalzug, zweimal umsteigen. Strukturförderung durch Dienstreisen.',
+  },
+  {
+    id: 'digitaloffensive',
+    name: 'Behördenweite Digitalisierungsoffensive',
+    category: 'beratung',
+    basePrice: 2_000_000_000,
+    ratePerUnit: 1_600_000,
+    visibility: 1,
+    approvalFiles: 6_000,
+    minRank: 4,
+    flavor:
+      'Zwölf Beratungshäuser, ein Zielbild, null Schnittstellen. Das Diensthandy vibriert durchgehend.',
+  },
 ] as const satisfies readonly ChannelDef[];
+
+/**
+ * Sonderwirkung der Digitalisierungsoffensive (Rang 4): Jede Einheit erhöht Tagessätze und Diensthandy-SMS aller
+ * Beraterverträge um diesen Anteil. Sie zieht Beratung an.
+ */
+export const DIGITAL_OFFENSIVE_CONSULTING = 0.1;
 
 export type ChannelId = (typeof CHANNELS)[number]['id'];
 

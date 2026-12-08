@@ -43,9 +43,9 @@ function rank3State() {
 }
 
 describe('Rang 3: Abteilungsleitung', () => {
-  it('ist spielbar, Rang 4 noch nicht', () => {
+  it('ist spielbar, ebenso Rang 4', () => {
     expect(rankDef(3).playable).toBe(true);
-    expect(rankDef(4).playable).toBe(false);
+    expect(rankDef(4).playable).toBe(true);
     expect(rankDef(3).startBudget).toBeGreaterThan(rankDef(2).appraisal[1]);
     expect(rankDef(3).appraisal[1]).toBeGreaterThan(rankDef(3).appraisal[0]);
   });

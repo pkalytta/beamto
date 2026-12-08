@@ -7,7 +7,10 @@ import {
   canAttachUnit,
   canRestaff,
   childrenOf,
+  hasAbteilungen,
+  hasChoosableResponsibility,
   hasReferate,
+  lineType,
   heritageMultiplier,
   leadRate,
   orgAvailable,
@@ -82,6 +85,8 @@ export interface OrgUnitRow {
   readonly responsibilityLabel: string;
   /** Faktor auf die Kanal-Kategorie der Zuständigkeit (1 = kein Bonus oder unbesetzt). */
   readonly categoryFactor: number;
+  /** Zuständigkeit frei wählbar (Sachgebiete, Referate); Stabsstellen haben eine feste, Abteilungen keine. */
+  readonly choosable: boolean;
   /** Mehr als eine besetzte OE mit derselben Zuständigkeit. */
   readonly duplicate: boolean;
   /** Aus einem früheren Rang übernommen („Erbhof“). */
@@ -160,6 +165,13 @@ export interface OrgBranch {
   readonly slots: readonly OrgSlotRow[];
 }
 
+/** Ab Rang 4: eine Abteilung mit ihren Referaten (samt Sachgebieten) und freien Referatsplätzen. */
+export interface OrgDivision {
+  readonly unit: OrgUnitRow;
+  readonly branches: readonly OrgBranch[];
+  readonly slots: readonly OrgSlotRow[];
+}
+
 export interface OrgPlanModel {
   readonly available: boolean;
   readonly rank: number;
@@ -176,10 +188,17 @@ export interface OrgPlanModel {
   readonly parkinson: number;
   /** Alle OEs in Reihenfolge des Organigramms. */
   readonly units: readonly OrgUnitRow[];
-  /** Freie Plätze der Linie am eigenen Knoten (Sachgebiete in Rang 2, Referate ab Rang 3). */
+  /**
+   * Freie Plätze der Linie am eigenen Knoten (Sachgebiete in Rang 2, Referate in Rang 3, Abteilungen ab Rang 4).
+   */
   readonly slots: readonly OrgSlotRow[];
-  /** Ab Rang 3: Referate mit Sachgebieten (leer in Rang 2). */
+  /** Nur Rang 3: Referate mit Sachgebieten (leer in Rang 2 und ab Rang 4). */
   readonly branches: readonly OrgBranch[];
+  /** Ab Rang 4: Abteilungen mit Referaten und Sachgebieten. */
+  readonly divisions: readonly OrgDivision[];
+  /** Ab Rang 4: Stabsstellen und Beauftragte direkt unter der Leitung und ihre freien Plätze. */
+  readonly staffs: readonly OrgUnitRow[];
+  readonly staffSlots: readonly OrgSlotRow[];
   /** Ab Rang 3: Arbeitsgruppen am eigenen Knoten und ihre freien Plätze. */
   readonly groups: readonly OrgUnitRow[];
   readonly groupSlots: readonly OrgSlotRow[];
@@ -276,8 +295,9 @@ export function postRow(
   };
 }
 
-/** Eigener Knoten im aktuellen Rang (Rang 2: Referat Z 4, ab Rang 3: Abteilung 2). */
+/** Eigener Knoten im aktuellen Rang (Rang 2: Referat Z 4, Rang 3: Abteilung 2, ab Rang 4: Vizepräsidium). */
 export function ownUnit(rank: number): { short: string; name: string } {
+  if (rank >= 4) return OWN_UNIT[4];
   if (rank >= 3) return OWN_UNIT[3];
   return rank >= 2 ? OWN_UNIT[2] : { short: 'Z 4', name: 'Referat Z 4' };
 }
@@ -338,6 +358,7 @@ export function orgPlanModel(state: GameState): OrgPlanModel {
       responsibility: category,
       responsibilityLabel: responsibilityLabel(category),
       categoryFactor: category && u.staffed ? responsibilityFactor(state, category) : 1,
+      choosable: hasChoosableResponsibility(u.type),
       duplicate: u.staffed && sameCategory > 1,
       inherited: u.rank < state.rank,
       fromRank: u.rank,
@@ -370,27 +391,50 @@ export function orgPlanModel(state: GameState): OrgPlanModel {
   };
 
   const rank3 = hasReferate(state);
-  const lineType: OrgUnitType = rank3 ? 'referat' : 'sachgebiet';
-  const line = state.org.units.filter((u) => u.type === lineType && (rank3 || u.parent == null));
-  const slots = available ? freeSlots(lineType, null, line.length) : [];
-  const branches: OrgBranch[] = rank3
-    ? line.map((r) => {
-        const children = childrenOf(state, r.id, 'sachgebiet');
+  const rank4 = hasAbteilungen(state);
+  const line = available
+    ? state.org.units.filter((u) => u.type === lineType(state) && (rank3 || u.parent == null))
+    : [];
+  const slots = available ? freeSlots(lineType(state), null, line.length) : [];
+  const branchOf = (r: OrgUnit): OrgBranch => {
+    const children = childrenOf(state, r.id, 'sachgebiet');
+    return {
+      unit: row(r),
+      children: children.map(row),
+      slots: freeSlots('sachgebiet', r.id, children.length),
+    };
+  };
+  const branches: OrgBranch[] = rank3 && !rank4 ? line.map(branchOf) : [];
+  const divisions: OrgDivision[] = rank4
+    ? line.map((a) => {
+        const refs = childrenOf(state, a.id, 'referat');
         return {
-          unit: row(r),
-          children: children.map(row),
-          slots: freeSlots('sachgebiet', r.id, children.length),
+          unit: row(a),
+          branches: refs.map(branchOf),
+          slots: freeSlots('referat', a.id, refs.length),
         };
       })
     : [];
+  const staffUnits = rank4 ? childrenOf(state, null, 'stabsstelle') : [];
+  const staffs = staffUnits.map(row);
+  const staffSlots = rank4 ? freeSlots('stabsstelle', null, staffUnits.length) : [];
   const groupUnits = rank3 ? childrenOf(state, null, 'arbeitsgruppe') : [];
   const groups = groupUnits.map(row);
   const groupSlots = rank3 ? freeSlots('arbeitsgruppe', null, groupUnits.length) : [];
-  const slotCount = rank3
+  const sgSlots = (refs: readonly OrgUnit[]): number =>
+    refs.reduce((sum, r) => sum + slotsFor(state, 'sachgebiet', r.id), 0);
+  const slotCount = rank4
     ? orgSlots(state) +
-      line.reduce((sum, r) => sum + slotsFor(state, 'sachgebiet', r.id), 0) +
+      line.reduce(
+        (sum, a) =>
+          sum + slotsFor(state, 'referat', a.id) + sgSlots(childrenOf(state, a.id, 'referat')),
+        0,
+      ) +
+      slotsFor(state, 'stabsstelle', null) +
       slotsFor(state, 'arbeitsgruppe', null)
-    : orgSlots(state);
+    : rank3
+      ? orgSlots(state) + sgSlots(line) + slotsFor(state, 'arbeitsgruppe', null)
+      : orgSlots(state);
 
   const heritageCount = state.org.units.filter((u) => u.rank < state.rank).length;
   const ownPosts = postPlan(state, OWN_NODE).map((id) =>
@@ -419,6 +463,9 @@ export function orgPlanModel(state: GameState): OrgPlanModel {
     units,
     slots,
     branches,
+    divisions,
+    staffs,
+    staffSlots,
     groups,
     groupSlots,
     slotCount,
@@ -469,6 +516,6 @@ export function orgCheckReason(check: OrgCheck): string | null {
     case 'no-slot':
       return 'Leitungsspanne ausgeschöpft.';
     case 'not-available':
-      return 'Erst ab Referatsleitung (Rang 2), Referate und Arbeitsgruppen ab Abteilungsleitung (Rang 3).';
+      return 'Erst ab Referatsleitung (Rang 2), Referate und Arbeitsgruppen ab Abteilungsleitung (Rang 3), Abteilungen und Stabsstellen ab Vizepräsidium (Rang 4).';
   }
 }

@@ -99,7 +99,8 @@ export function promote(state: GameState): PromotionRecord | null {
   // Wiederbesetzungssperre (außer mit „Vetternwirtschaft“)
   const keep = keepsStaffOnPromotion(state);
   for (const unit of state.org.units) unit.staffed = keep;
-  // Ab Rang 3 wird das alte eigene Referat ein Referat unter der neuen Abteilung (GDD 8.6).
+  // Ab Rang 3 wird das alte eigene Referat ein Referat unter der neuen Abteilung, ab Rang 4 die alte Abteilung
+  // eine Abteilung unter dem Vizepräsidium (GDD 8.6).
   reorganizeForRank(state, keep);
   // Stellenplan: Planstellen werden neu ausgeschrieben (mit „Vetternwirtschaft“ bleiben besetzte Beamtenstellen).
   vacatePostsOnPromotion(state, keep);
@@ -110,5 +111,6 @@ export function promote(state: GameState): PromotionRecord | null {
     `Personalie: Neue ${def.title} (${def.grade}) im BAMA – „Ich freue mich auf die Herausforderung“`,
   );
   if (record.toRank === 3) announce(state, 'promotion-rank3');
+  if (record.toRank === 4) announce(state, 'promotion-rank4');
   return record;
 }

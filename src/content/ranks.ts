@@ -1,6 +1,6 @@
 /**
  * Dienstränge (GDD 7). Die Beförderung richtet sich nach Leistung: Die dienstliche Beurteilung ergibt sich aus dem
- * Mittelabfluss im aktuellen Rang. Spielbar sind bisher Rang 1 bis 3, die übrigen sind schon für die Anzeige da.
+ * Mittelabfluss im aktuellen Rang. Spielbar sind bisher Rang 1 bis 4, die übrigen sind schon für die Anzeige da.
  */
 
 export interface RankDef {
@@ -77,7 +77,9 @@ export const RANKS: readonly RankDef[] = [
     startBudget: 5_000_000_000,
     appraisal: [6e10, 2.4e11],
     signing: 100,
-    playable: false,
+    appointment:
+      'Mit einem ganzen Gebäudeflügel, mehreren Abteilungen, Stabsstellen nach Wahl und einer Kantine an jedem Dienstsitz. Ihre bisherige Abteilung 2 bleibt als Abteilung im Haus; das Personal wird neu ausgeschrieben.',
+    playable: true,
   },
   {
     rank: 5,
