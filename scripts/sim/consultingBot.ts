@@ -9,6 +9,7 @@
  *   den meisten SMS fristgerecht. greedy hat eigene, höhere Schwellen (`greedyLimit`, `greedyCancel`).
  * - active setzt ab `alarm` Gegenmaßnahmen ein: Vergabevermerk nachträglich (Vorgänge), sonst Diensthandy
  *   zurücksetzen, solange der Skandal das verträgt.
+ * - Das seltene Haus „Komet“ (Easter Egg) beauftragt kein Bot.
  */
 import { AUDIT } from '../../src/content/balance';
 import {
@@ -27,6 +28,7 @@ import {
   engagementFee,
   engagementFiles,
   engagementRiskRate,
+  isRareFirm,
   noticeSecondsLeft,
   resetCost,
   resetPhone,
@@ -92,7 +94,10 @@ function commission(bot: Bot, state: GameState, reserve: number): void {
   const cash = (state.cash - state.budget * bot.config.reserveShare) * FEE_CASH_SHARE[bot.strategy];
   const idle = bot.strategy === 'idle';
   const limit = bot.strategy === 'greedy' ? BOT_CONSULTING.greedyLimit : BOT_CONSULTING.limit;
-  const candidates = CONSULTING_FIRM_IDS.filter((id) => engagementFee(state, id) <= cash).sort(
+  // Komet (Easter Egg, selten) sucht kein Bot: Die Bilanz bleibt mit und ohne Komet vergleichbar.
+  const candidates = CONSULTING_FIRM_IDS.filter(
+    (id) => !isRareFirm(id) && engagementFee(state, id) <= cash,
+  ).sort(
     idle
       ? (a, b) => engagementFee(state, a) - engagementFee(state, b)
       : (a, b) => value(b) - value(a),

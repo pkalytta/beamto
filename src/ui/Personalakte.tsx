@@ -16,6 +16,7 @@ import { ORDER_BONUS } from '../content/balance';
 import { APPRAISAL_LABELS, rankDef } from '../content/ranks';
 import { MONTH_NAMES, monthIndex } from '../core/calendar';
 import { hasOrder, orderCount, orderProgress } from '../core/achievements';
+import { personnelFileNumber } from '../core/eggs';
 import { quota } from '../core/economy';
 import { formatMoney, formatNumber, formatPercent } from '../core/format';
 import {
@@ -172,7 +173,7 @@ export function PersonalakteContent({
       <div class="flex min-h-0 flex-1 flex-col border-2 border-ink bg-folder-beige p-3 shadow-hard">
         <header class="mb-3 flex items-start justify-between gap-2">
           <div class="paper px-3 py-1 shadow-none">
-            <p class="text-sm text-ink-blue">Az.: P-526 01/{s.history[0]?.year ?? s.year}</p>
+            <p class="text-sm text-ink-blue">Az.: {personnelFileNumber(s)}</p>
             <h2 id="personalakte-title" class="font-display text-[24px] leading-7">
               Personalakte
             </h2>
@@ -700,6 +701,8 @@ function OrderCard({ state, order }: { state: GameState; order: OrderDef }) {
   const got = year !== undefined;
   const p = orderProgress(state, id);
   const fmt = MONEY_ORDERS.has(id) ? formatMoney : formatNumber;
+  // Versteckte Orden (Easter Eggs) bleiben bis zur Verleihung Verschlusssache.
+  const hidden = order.secret === true && !got;
 
   return (
     <li
@@ -709,9 +712,11 @@ function OrderCard({ state, order }: { state: GameState; order: OrderDef }) {
       <div class="min-w-0">
         <p class="text-sm text-ink-blue">{ORDER_TIER_NAMES[order.tier]}</p>
         <p class={`font-display text-base leading-5 ${got ? '' : 'text-pc-shadow'}`}>
-          {order.name}
+          {hidden ? 'Verschlusssache' : order.name}
         </p>
-        <p class="text-sm leading-4">{order.text}</p>
+        <p class="text-sm leading-4">
+          {hidden ? 'Bedingung nur für den Dienstgebrauch (VS-NfD).' : order.text}
+        </p>
         {got ? (
           <p class="mt-1 text-sm text-stamp-green">
             Verliehen <span class="font-pc text-xl leading-4">{year}</span> · {order.flavor}

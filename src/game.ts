@@ -29,6 +29,7 @@ import {
   type OfflineReport,
   type SkipReport,
 } from './core/offline';
+import { awardSecretOrder, type SecretOrderId } from './core/eggs';
 import { randomSeed } from './core/rng';
 import {
   exportSave,
@@ -362,6 +363,11 @@ export class GameController {
   /** Aktion aus einem eigenen UI-Modul (z. B. Projekte): ändert den Zustand, prüft Orden, meldet ans UI. */
   run<T>(fn: (state: GameState) => T): T {
     return this.act(() => fn(this.state));
+  }
+
+  /** Easter Egg gefunden (Aktenzeichen rückwärts, Fußnoten): versteckten Orden verleihen (GDD 14). */
+  awardSecretOrder(id: SecretOrderId): boolean {
+    return this.act(() => awardSecretOrder(this.state, id));
   }
 
   // --- Einarbeitung, Personalakte, Verdienstorden (M7) -----------------------

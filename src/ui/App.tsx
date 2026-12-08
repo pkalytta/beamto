@@ -9,6 +9,7 @@ import { AuditModal } from './AuditModal';
 import { ChannelPanel } from './ChannelPanel';
 import { ConsultingAffairModal, ConsultingPortal } from './ConsultingPortal';
 import { AccidentToast, GrantFlyer, RushBanner } from './EventToasts';
+import { EasterEggs } from './EasterEggs';
 import { HelpDialog } from './HelpDialog';
 import { HintNote } from './HintNote';
 import { LobbyAffairModal, LobbyOfferCard, LobbyPanel } from './Lobby';
@@ -102,6 +103,7 @@ export function App({ game }: { game: GameController }) {
       <OrderToast game={game} />
       <HintNote game={game} />
       <HelpDialog game={game} />
+      <EasterEggs game={game} />
     </div>
   );
 }

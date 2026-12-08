@@ -21,12 +21,13 @@ import {
   type ChatterTopic,
 } from '../content/chatter';
 import { SAYINGS } from '../content/names';
+import { isRareFirm } from '../core/consulting';
 import { isDecember } from '../core/calendar';
 import { isRushActive, scandalLevel } from '../core/economy';
 import { isElectionYear, isFrozen } from '../core/politicsEffects';
 import type { GameState } from '../core/state';
 import type { FigureRole } from './figures';
-import { TAG_LINE, wrapText } from './nameTexts';
+import { kometMember, kometSaying, TAG_LINE, wrapText } from './nameTexts';
 import { toPixelSafe } from './pixelFont';
 
 // --- Takt -----------------------------------------------------------------------------
@@ -248,7 +249,7 @@ export interface ChatterSnapshot {
   readonly aborted: number;
   readonly engagements: ReadonlyMap<
     number,
-    { readonly generation: number; readonly cancelled: boolean }
+    { readonly generation: number; readonly cancelled: boolean; readonly komet: boolean }
   >;
   readonly affairs: number;
   readonly lobbyAccepted: number;
@@ -293,7 +294,7 @@ export function chatterSnapshot(state: GameState): ChatterSnapshot {
     engagements: new Map(
       state.consulting.engagements.map((e) => [
         e.uid,
-        { generation: e.generation, cancelled: e.cancelled },
+        { generation: e.generation, cancelled: e.cancelled, komet: isRareFirm(e.firm) },
       ]),
     ),
     affairs: state.consulting.stats.affairs,
@@ -401,7 +402,7 @@ export function detectChatterEvents(prev: ChatterSnapshot, next: ChatterSnapshot
   const consulting: ChatterAnchor = { kind: 'consulting' };
   for (const [uid, e] of next.engagements) {
     const old = prev.engagements.get(uid);
-    if (!old) out.push(event('berater', consulting, 2));
+    if (!old) out.push(event(e.komet ? 'komet' : 'berater', consulting, 2));
     else if (e.generation > old.generation) {
       out.push(
         e.generation === 3
@@ -579,6 +580,13 @@ export class ChatterDirector {
 
   /** Beiläufiger Spruch für einen Sprecher: Lage oder Thema. */
   idleLine(speaker: ChatterSpeaker, s: ChatterSituation): string {
+    // Komet (Easter Egg): eigene, freundliche Sprüche, der Erkennungsspruch etwa jedes zweite Mal.
+    const member = kometMember(speaker.id);
+    if (member) {
+      if (this.random() < 0.5) return member.signature;
+      const lines = member.sayings.filter(fitsBubble);
+      return this.pick(`komet:${member.id}`, lines.length > 0 ? lines : [kometSaying(member, 0)]);
+    }
     const moods = activeMoods(speaker, s, this.promoted);
     const weight = moods.reduce((sum, [, w]) => sum + w, 0);
     if (moods.length > 0 && this.random() < Math.min(0.8, weight)) {

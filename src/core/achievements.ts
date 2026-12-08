@@ -3,6 +3,7 @@ import {
   ORDER_IDS,
   ORDER_TIER_NAMES,
   ORDERS,
+  type OrderDef,
   type OrderId,
 } from '../content/achievements';
 import { SCANDAL } from '../content/balance';
@@ -70,6 +71,10 @@ const PROGRESS: Readonly<Record<OrderId, (s: GameState) => number>> = {
   werkseinstellung: (s) => s.consulting.stats.resets,
   folgeauftrag: (s) => s.consulting.stats.maxGeneration,
   beraterrepublik: (s) => s.consulting.stats.maxConcurrent,
+  komet: (s) => s.consulting.stats.komet,
+  // Versteckte Orden der Easter Eggs: Bedingung im UI, verliehen über core/eggs.ts.
+  erledigt: (s) => (s.orders.erledigt !== undefined ? 1 : 0),
+  fussnoten: (s) => (s.orders.fussnoten !== undefined ? 1 : 0),
   eckbuero: (s) => (s.rank >= 3 ? 1 : 0),
   vollausbau: (s) => s.org.units.filter((u) => u.type === 'referat' && u.staffed).length,
 };
@@ -99,14 +104,19 @@ export function checkOrders(state: GameState): OrderId[] {
   const awarded: OrderId[] = [];
   for (const def of ORDERS) {
     if (hasOrder(state, def.id) || PROGRESS[def.id](state) < def.goal) continue;
-    state.orders[def.id] = state.year;
+    awardOrder(state, def);
     awarded.push(def.id);
-    pushNews(
-      state,
-      `Verliehen: ${ORDER_TIER_NAMES[def.tier]} „${def.name}“ – Festakt mit Häppchen in Bonn`,
-    );
   }
   return awarded;
+}
+
+/** Verleiht einen Orden (ohne Prüfung der Bedingung) und meldet den Festakt. */
+export function awardOrder(state: GameState, def: OrderDef): void {
+  state.orders[def.id as OrderId] = state.year;
+  pushNews(
+    state,
+    `Verliehen: ${ORDER_TIER_NAMES[def.tier]} „${def.name}“ – Festakt mit Häppchen in Bonn`,
+  );
 }
 
 /** Einarbeitung fortschreiben und Orden prüfen. Idempotent, darf beliebig oft laufen. */

@@ -338,6 +338,7 @@ export type ChatterReaction =
   | 'projektAbbruch'
   | 'bauVerzug'
   | 'berater'
+  | 'komet'
   | 'verlaengerung'
   | 'verlaengerung3'
   | 'kuendigung'
@@ -419,6 +420,12 @@ export const CHATTER_REACTIONS: Readonly<Record<ChatterReaction, readonly string
     'Was kostet der am Tag?',
     'Die erklären uns unsere Arbeit.',
     'Neue Anzüge im Haus.',
+  ],
+  komet: [
+    'Die haben einen Zeitplan?',
+    'Die fragen, was wir brauchen!',
+    'Berater ohne Folien? Neu.',
+    'Komet? Nie gehört. Klingt gut.',
   ],
   verlaengerung: [
     'Verlängert? Schon wieder?',

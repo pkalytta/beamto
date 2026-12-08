@@ -21,6 +21,7 @@ import {
   doorTitle,
   figureTag,
   hasNameTag,
+  kometTag,
   nameContext,
   nameContextKey,
   nameTagText,
@@ -47,9 +48,12 @@ interface Door {
   until: number;
 }
 
+/** Woran ein Namensschild hängt (Figuren sind Sprites, die Berater:innen im Glaskasten Bilder). */
+type TagAnchor = Phaser.GameObjects.Sprite | Phaser.GameObjects.Image;
+
 interface ActiveTag {
   readonly key: string;
-  readonly anchor: Phaser.GameObjects.Sprite;
+  readonly anchor: TagAnchor;
   readonly label: PixelLabel;
   until: number;
 }
@@ -120,6 +124,15 @@ export class Nameplates {
     sprite.on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, (pointer: Phaser.Input.Pointer) => {
       if (!isTap(pointer)) return;
       this.showTag(place.id, sprite, (tap) => figureTag(place, this.ctx, tap));
+    });
+  }
+
+  /** Komet-Figur im Glaskasten (consultingSite.ts): Namensschild beim Antippen. */
+  attachKomet(id: string, image: Phaser.GameObjects.Image): void {
+    image.setInteractive({ useHandCursor: true, pixelPerfect: true, alphaTolerance: 1 });
+    image.on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, (pointer: Phaser.Input.Pointer) => {
+      if (!isTap(pointer)) return;
+      this.showTag(id, image, (tap) => kometTag(id, tap));
     });
   }
 
@@ -211,11 +224,7 @@ export class Nameplates {
       .setVisible(sign.visible);
   }
 
-  private showTag(
-    key: string,
-    anchor: Phaser.GameObjects.Sprite,
-    make: (tap: number) => NameTag | null,
-  ): void {
+  private showTag(key: string, anchor: TagAnchor, make: (tap: number) => NameTag | null): void {
     const same = this.tag?.key === key;
     const tap = same ? (this.taps.get(key) ?? 0) + 1 : (this.taps.get(key) ?? 0);
     this.taps.set(key, tap);

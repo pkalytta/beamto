@@ -56,6 +56,8 @@ export interface ConsultingStats {
   maxConcurrent: number;
   /** Honorare und Schlussrechnungen in € (ohne Tagessätze). */
   fees: number;
+  /** So oft wurde Komet beauftragt (Easter Egg, GDD 14). */
+  komet: number;
 }
 
 export interface ConsultingState {
@@ -89,6 +91,7 @@ export function createConsultingStats(): ConsultingStats {
     maxGeneration: 0,
     maxConcurrent: 0,
     fees: 0,
+    komet: 0,
   };
 }
 
@@ -244,6 +247,7 @@ export function sanitizeConsulting(
       maxGeneration: int(stats.maxGeneration, s.maxGeneration),
       maxConcurrent: int(stats.maxConcurrent, s.maxConcurrent),
       fees: num(stats.fees, s.fees),
+      komet: int(stats.komet, s.komet),
     },
   };
 }

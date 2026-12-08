@@ -638,6 +638,10 @@ startet direkt im Rang N mit dessen Startansatz (ohne Kanäle, nur zum Testen de
 | Kosten-Kreativ KG | 3 | 6 Mio. € | 15.000 €/s | 120 s | +50 % | 8 % / 0,07 % / 6 % | 25 % |
 | Prüf & Plausibel | 3 | 20 Mio. € | 20.000 €/s | 150 s | +20 % | 2 % / 0,01 % / 2 % | 5 % |
 
+**Komet (Easter Egg, 08.12.2026):** das seltene Haus aus GDD 14 („Easter Eggs“), ab Rang 2, nur in etwa jedem
+vierten Quartal im Portal: 120.000 €, 300 €/s, 150 s, kein Folgeauftrag, keine SMS. Die Bots beauftragen Komet
+bewusst nicht; `npm run sim -- --seeds 3 --years 14 --summary` ist vor und nach dem Einbau zeichengleich.
+
 Der Speicher klingt um 0,08 %/s ab (rund 58 % je Jahr). Ein einzelner frischer Vertrag schickt also weniger SMS, als
 abklingen; gefährlich werden Verlängerungen (+35 % SMS je Generation), mehrere Häuser gleichzeitig und freihändige
 Vergabe (+8 % sofort, ×1,5 SMS). Die Affäre setzt den Skandal auf 100 % (U-Ausschuss), beendet alle Verträge, sperrt

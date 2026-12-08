@@ -56,6 +56,9 @@ const NOTE_INTERVAL_MS = { stove: 1100, bin: 2400 } as const;
 const NOTE_BURST = 4;
 const STATIC_DEPTH = -1_000_000;
 const OVERLAY_DEPTH = 1_000_000;
+/** Akten-Konfetti (Easter Egg): so viele Klopfer auf einen Aktenschrank, höchstens so weit auseinander (ms). */
+const CABINET_TAPS = 10;
+const CABINET_TAP_GAP_MS = 1500;
 /** Pause zwischen zwei Zoomstufen, wenn die Kamera nach einer Beförderung herauszoomt. */
 const RANK_ZOOM_STEP_MS = 260;
 /** Mobil (unter `lg`) liegt die Kanal-Liste in einem eigenen Reiter. */
@@ -167,6 +170,7 @@ export class OfficeScene extends Phaser.Scene {
     this.ambient = new AmbientController(this, this.reducedMotion);
     this.nameplates = new Nameplates(this, this.game_);
     this.ambient.onFigure = (place, sprite) => this.nameplates.attachFigure(place, sprite);
+    this.consulting.onKometFigure = (id, image) => this.nameplates.attachKomet(id, image);
     this.bubbles = new SpeechBubbles(
       this,
       () => this.game_.state,
@@ -495,6 +499,10 @@ export class OfficeScene extends Phaser.Scene {
    */
   private makeClickable(view: ObjectView): void {
     const { obj, sprite } = view;
+    if (obj.kind === 'cabinet') {
+      this.makeCabinet(view);
+      return;
+    }
     const unitOffice = obj.room.startsWith('sachgebiet-');
     if (!obj.burnable && obj.channel === null && !unitOffice) return;
 
@@ -529,6 +537,61 @@ export class OfficeScene extends Phaser.Scene {
         this.game_.openOrgPlan();
       }
     });
+  }
+
+  /**
+   * Easter Egg (GDD 14): Wer zehnmal kurz hintereinander auf einen Aktenschrank klopft, bekommt Akten-Konfetti.
+   * Rein optisch, ohne Wirkung auf den Spielstand.
+   */
+  private makeCabinet(view: ObjectView): void {
+    const { obj, sprite } = view;
+    let taps = 0;
+    let last = Number.NEGATIVE_INFINITY;
+    sprite.setInteractive({ pixelPerfect: true, alphaTolerance: 1 });
+    sprite.on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, (pointer: Phaser.Input.Pointer) => {
+      if (pointer.button !== 0 || this.drag?.active || this.pinch) return;
+      const now = this.time.now;
+      taps = now - last <= CABINET_TAP_GAP_MS ? taps + 1 : 1;
+      last = now;
+      if (taps < CABINET_TAPS) return;
+      taps = 0;
+      const p = isoToScreen(obj.x + obj.w / 2, obj.y + obj.d / 2, artHeight(obj.kind));
+      this.confetti(Math.round(p.x), Math.round(p.y));
+    });
+  }
+
+  /** Akten-Konfetti: kleine Papierschnipsel fliegen hoch und rieseln in Stufen herab. */
+  private confetti(x: number, y: number): void {
+    const colors = [0xf3ebd8, 0xffffff, 0xd9c49a, 0xb8322a, 0x24408e, 0x7faf5a];
+    const count = this.reducedMotion ? 12 : 48;
+    for (let i = 0; i < count; i++) {
+      const color = colors[i % colors.length]!;
+      const bit = this.add
+        .rectangle(x, y, i % 3 === 0 ? 2 : 3, 2, color)
+        .setOrigin(0, 0)
+        .setDepth(OVERLAY_DEPTH - 1);
+      const dx = (Math.random() - 0.5) * 70;
+      const up = 12 + Math.random() * 26;
+      if (this.reducedMotion) {
+        bit.setPosition(Math.round(x + dx / 2), Math.round(y - up / 2));
+        this.time.delayedCall(1500, () => bit.destroy());
+        continue;
+      }
+      this.tweens.chain({
+        targets: bit,
+        tweens: [
+          { x: Math.round(x + dx * 0.6), y: Math.round(y - up), duration: 260, ease: 'Stepped' },
+          {
+            x: Math.round(x + dx),
+            y: Math.round(y + 14 + Math.random() * 16),
+            duration: 1300 + Math.random() * 700,
+            ease: 'Stepped',
+            easeParams: [8],
+          },
+        ],
+        onComplete: () => bit.destroy(),
+      });
+    }
   }
 
   /** Kanal eines Objekts auswählen: Pfeil über dem Objekt, Hervorhebung in der Kanal-Liste. */

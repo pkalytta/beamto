@@ -2,6 +2,7 @@ import { HINTS } from '../content/help';
 import { playerFormalName, playerRankTitle } from '../core/names';
 import type { GameController } from '../game';
 import { Digits } from './Digits';
+import { KafkaPages } from './EasterEggs';
 
 /**
  * Erstkontakt-Hinweis als „Umlaufzettel“: erscheint einmal beim ersten Kontakt mit Organigramm, Netzwerk-Baum,
@@ -50,36 +51,37 @@ export function HintNote({ game }: { game: GameController }) {
           Neu
         </span>
       </header>
-      <p class="text-sm leading-5">
-        <Digits text={hint.text} />
-      </p>
-      <footer class="mt-3 flex flex-wrap items-center justify-end gap-2">
-        <button
-          type="button"
-          class="mr-auto text-sm text-stamp-red underline decoration-dotted"
-          onClick={() => game.setHintsEnabled(false)}
-          title="Keine Umlaufzettel mehr. In der Dienstvorschrift wieder einschaltbar."
-        >
-          Keine Zettel mehr
-        </button>
-        <button
-          type="button"
-          class="stamp stamp-blue rotate-1"
-          onClick={() => {
-            game.dismissHint();
-            game.openHelp(hint.chapter);
-          }}
-        >
-          <span>Nachlesen</span>
-        </button>
-        <button
-          type="button"
-          class="stamp stamp-green -rotate-1"
-          onClick={() => game.dismissHint()}
-        >
-          <span>Abgezeichnet</span>
-        </button>
-      </footer>
+      <KafkaPages
+        key={id}
+        game={game}
+        onDone={() => game.dismissHint()}
+        extra={
+          <>
+            <button
+              type="button"
+              class="mr-auto text-sm text-stamp-red underline decoration-dotted"
+              onClick={() => game.setHintsEnabled(false)}
+              title="Keine Umlaufzettel mehr. In der Dienstvorschrift wieder einschaltbar."
+            >
+              Keine Zettel mehr
+            </button>
+            <button
+              type="button"
+              class="stamp stamp-blue rotate-1"
+              onClick={() => {
+                game.dismissHint();
+                game.openHelp(hint.chapter);
+              }}
+            >
+              <span>Nachlesen</span>
+            </button>
+          </>
+        }
+      >
+        <p class="text-sm leading-5">
+          <Digits text={hint.text} />
+        </p>
+      </KafkaPages>
     </aside>
   );
 }

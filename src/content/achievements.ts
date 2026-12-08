@@ -28,6 +28,8 @@ export interface OrderDef {
   /** Schwelle für Zählerorden (Klicks, Euro, Jahre …). */
   readonly goal: number;
   readonly ribbon: RibbonColors;
+  /** Versteckter Orden (Easter Egg): Name und Bedingung erst nach der Verleihung sichtbar. */
+  readonly secret?: boolean;
 }
 
 export const ORDERS = [
@@ -281,6 +283,38 @@ export const ORDERS = [
     flavor: 'Für ein Amt, das so gut beraten ist, dass es selbst nichts mehr entscheiden muss.',
     goal: 5,
     ribbon: ['#2b2420', '#ffcf3f'],
+  },
+  {
+    id: 'komet',
+    name: 'Ein Komet im Behördenhimmel',
+    tier: 'nadel',
+    text: 'Ein seltenes Beratungshaus beauftragt, das tatsächlich liefert.',
+    flavor:
+      'Für die Sichtung eines Himmelskörpers, der pünktlich und ohne Folgeauftrag wieder verschwand.',
+    goal: 1,
+    ribbon: ['#24408e', '#f07a22'],
+  },
+  // --- Verschlusssachen (Easter Eggs, GDD 14) --------------------------------
+  {
+    id: 'erledigt',
+    name: 'Vorgang erledigt',
+    tier: 'nadel',
+    text: 'Das Aktenzeichen der eigenen Personalakte rückwärts eingetippt.',
+    flavor: 'Für die Erkenntnis, dass sich manche Vorgänge nur von hinten erledigen lassen.',
+    goal: 1,
+    ribbon: ['#b8322a', '#f3ebd8'],
+    secret: true,
+  },
+  {
+    id: 'fussnoten',
+    name: 'Sie lesen das wirklich?',
+    tier: 'nadel',
+    text: 'Die Fußnoten der Dienstanweisung bis zur letzten gelesen.',
+    flavor:
+      'Für gründliche Lektüre über das Kleingedruckte hinaus, ohne erkennbaren dienstlichen Anlass.',
+    goal: 1,
+    ribbon: ['#f3ebd8', '#24408e'],
+    secret: true,
   },
   // --- Rang 3: Abteilungsleitung ----------------------------------------------
   {

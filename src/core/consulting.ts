@@ -7,6 +7,7 @@ import {
   type ConsultingDeliverable,
   type ConsultingFirmDef,
   type ConsultingFirmId,
+  KOMET,
 } from '../content/consulting';
 import type { NetworkNodeId } from '../content/network';
 import { monthIndex } from './calendar';
@@ -14,6 +15,7 @@ import { firmOf, generationFactor, type ConsultingState, type Engagement } from 
 import { formatChange, formatNumber, formatPercent } from './format';
 import { announce } from './headlines';
 import { spend } from './ledger';
+import { nameHash } from './names';
 import { networkCategoryPrice } from './network';
 import { random } from './rng';
 import { addScandal } from './scandal';
@@ -55,14 +57,38 @@ export function consultingAvailable(state: GameState): boolean {
   return state.rank >= CONSULTING.minRank;
 }
 
-/** Beratungshäuser, die im aktuellen Rang beauftragt werden dürfen. */
-export function availableFirms(state: GameState): ConsultingFirmDef[] {
-  return (CONSULTING_FIRMS as readonly ConsultingFirmDef[]).filter((f) => f.minRank <= state.rank);
+/** Seltenes Haus (Easter Egg „Komet“)? */
+export function isRareFirm(firm: ConsultingFirmId): boolean {
+  return (CONSULTING_FIRM_BY_ID[firm] as ConsultingFirmDef).rare === true;
 }
 
-/** Beratungshäuser, die erst in höheren Rängen kommen (Ausblick im Katalog). */
+/**
+ * Ist Komet in diesem Quartal in der Gegend? Hash aus Namens-Seed, Haushaltsjahr und Quartal: rein, ohne den
+ * Spiel-Zufall zu berühren. Etwa jedes `KOMET.quarterOdds`-te Quartal.
+ */
+export function kometInTown(state: GameState): boolean {
+  const quarter = Math.floor(monthIndex(state.elapsedInYear) / 3);
+  return nameHash(state.names.seed, `komet:${state.year}:${quarter}`) % KOMET.quarterOdds === 0;
+}
+
+/** Steht ein Haus gerade im Portal? Seltene Häuser nur, wenn sie in der Gegend sind oder schon arbeiten. */
+function offered(state: GameState, f: ConsultingFirmDef): boolean {
+  if (!f.rare) return true;
+  return kometInTown(state) || state.consulting.engagements.some((e) => e.firm === f.id);
+}
+
+/** Beratungshäuser, die im aktuellen Rang beauftragt werden dürfen. */
+export function availableFirms(state: GameState): ConsultingFirmDef[] {
+  return (CONSULTING_FIRMS as readonly ConsultingFirmDef[]).filter(
+    (f) => f.minRank <= state.rank && offered(state, f),
+  );
+}
+
+/** Beratungshäuser, die erst in höheren Rängen kommen (Ausblick im Katalog; seltene bleiben geheim). */
 export function lockedFirms(state: GameState): ConsultingFirmDef[] {
-  return (CONSULTING_FIRMS as readonly ConsultingFirmDef[]).filter((f) => f.minRank > state.rank);
+  return (CONSULTING_FIRMS as readonly ConsultingFirmDef[]).filter(
+    (f) => f.minRank > state.rank && !f.rare,
+  );
 }
 
 export function runningEngagement(
@@ -100,6 +126,8 @@ export function consultingRiskFactor(state: GameState): number {
 
 /** Sprung im Diensthandy-Speicher bei der Beauftragung. */
 export function commissionRisk(state: GameState, firm: ConsultingFirmId, mode: AwardMode): number {
+  // Komet schreibt keine SMS, auch nicht freihändig.
+  if (isRareFirm(firm)) return 0;
   const extra = mode === 'freihaendig' ? CONSULTING.directRisk : 0;
   return (CONSULTING_FIRM_BY_ID[firm].riskCommission + extra) * consultingRiskFactor(state);
 }
@@ -136,9 +164,9 @@ export function canCommissionConsulting(
   mode: AwardMode = 'ausschreibung',
 ): ConsultingCheck {
   if (state.yearEnd) return 'year-closed';
-  if (!consultingAvailable(state) || CONSULTING_FIRM_BY_ID[firm].minRank > state.rank) {
-    return 'locked';
-  }
+  const def: ConsultingFirmDef = CONSULTING_FIRM_BY_ID[firm];
+  if (!consultingAvailable(state) || def.minRank > state.rank) return 'locked';
+  if (def.rare && !runningEngagement(state, firm) && !kometInTown(state)) return 'locked';
   if (runningEngagement(state, firm)) return 'running';
   if (state.playTime < state.consulting.cooldownUntil) return 'cooldown';
   if (engagementFee(state, firm) > state.cash) return 'too-expensive';
@@ -170,7 +198,12 @@ export function commissionConsulting(
   c.stats.commissioned += 1;
   c.stats.fees += fee;
   c.stats.maxConcurrent = Math.max(c.stats.maxConcurrent, c.engagements.length);
-  announce(state, 'consulting-start', { firma: CONSULTING_FIRM_BY_ID[firm].name, betrag: fee });
+  if (isRareFirm(firm)) {
+    c.stats.komet += 1;
+    announce(state, 'komet-start', { betrag: fee });
+  } else {
+    announce(state, 'consulting-start', { firma: CONSULTING_FIRM_BY_ID[firm].name, betrag: fee });
+  }
   raiseMeter(state, commissionRisk(state, firm, mode));
   return 'ok';
 }
@@ -192,7 +225,8 @@ export type CancelResult = 'ok' | 'not-possible' | 'too-late';
 /** Folgeauftrag fristgerecht kündigen: Der Vertrag endet (meistens) mit der laufenden Laufzeit. */
 export function cancelFollowUp(state: GameState, uid: number): CancelResult {
   const e = findEngagement(state, uid);
-  if (!e || e.cancelled || state.yearEnd) return 'not-possible';
+  // Komet hat keinen Folgeauftrag, den man kündigen müsste.
+  if (!e || e.cancelled || state.yearEnd || isRareFirm(e.firm)) return 'not-possible';
   if (noticeSecondsLeft(e) <= 0) return 'too-late';
   e.cancelled = true;
   return 'ok';
@@ -247,7 +281,8 @@ function deliver(state: GameState, e: Engagement): void {
     }
   }
   c.stats.delivered += 1;
-  announce(state, 'consulting-deliver', { firma: firmOf(e).name });
+  if (isRareFirm(e.firm)) announce(state, 'komet-deliver');
+  else announce(state, 'consulting-deliver', { firma: firmOf(e).name });
 }
 
 function endEngagement(state: GameState, e: Engagement): void {
@@ -260,6 +295,11 @@ function endEngagement(state: GameState, e: Engagement): void {
 function finishPeriod(state: GameState, e: Engagement, offline: boolean): void {
   const c = state.consulting;
   deliver(state, e);
+  // Komet liefert und geht: kein Folgeauftrag, kein Würfeln, keine Abschiedsmeldung.
+  if (isRareFirm(e.firm)) {
+    c.engagements = c.engagements.filter((x) => x !== e);
+    return;
+  }
   // Trotz Kündigung: „Anschlussauftrag bereits mündlich zugesagt“ (im Dienstschluss wird nicht gewürfelt).
   const sticky = e.cancelled && !offline && random(c) < firmOf(e).stickiness;
   if (e.cancelled && !sticky) {
@@ -300,8 +340,10 @@ const OFFLINE_CAP = 0.99;
  */
 export function startConsultingAffair(state: GameState): void {
   const c = state.consulting;
-  const ended = c.engagements.length;
-  c.engagements = [];
+  // Komet hat nichts zu verbergen und arbeitet weiter.
+  const kept = c.engagements.filter((e) => isRareFirm(e.firm));
+  const ended = c.engagements.length - kept.length;
+  c.engagements = kept;
   c.boost = null;
   c.meter = CONSULTING.afterAffair;
   c.stats.affairs += 1;
@@ -349,7 +391,10 @@ export function resetCost(state: GameState): number {
 
 /** „Vergabevermerk nachträglich anlegen“: Anteil der Vorgänge aller laufenden Verträge, steigend im Jahr. */
 export function backdateCost(state: GameState): number {
-  const files = state.consulting.engagements.reduce((sum, e) => sum + firmOf(e).files, 0);
+  // Komets Vergabeakte ist vollständig.
+  const files = state.consulting.engagements
+    .filter((e) => !isRareFirm(e.firm))
+    .reduce((sum, e) => sum + firmOf(e).files, 0);
   const base = Math.max(CONSULTING.backdateMinFiles, files * CONSULTING.backdateShare);
   return Math.ceil(base * CONSULTING.costGrowth ** usesThisYear(state, 'backdate'));
 }

@@ -98,6 +98,12 @@ export interface ConsultingFirmDef {
    * („Anschlussauftrag bereits mündlich zugesagt“).
    */
   readonly stickiness: number;
+  /**
+   * Seltenes Haus (Easter Egg „Komet“, GDD 14): steht nur gelegentlich im Portal (`KOMET`), liefert, geht nach
+   * einer Laufzeit von selbst, schickt keine SMS, übersteht Berateraffären und erscheint nie in negativen
+   * Schlagzeilen.
+   */
+  readonly rare?: boolean;
 }
 
 export const CONSULTING_FIRMS = [
@@ -201,6 +207,27 @@ export const CONSULTING_FIRMS = [
     riskRenewal: 0.02,
     stickiness: 0.05,
   },
+  {
+    id: 'komet',
+    name: 'Komet',
+    short: 'KOMET',
+    tagline: 'Komet – wir schlagen ein.',
+    contact: 'Martin Wippe, Projektleitung',
+    product: 'Umsetzung mit Abnahme (ja, wirklich)',
+    result: 'Laufendes Fachverfahren, getestet, dokumentiert und übergeben',
+    deliverable: { kind: 'files', share: 0.6 },
+    minRank: 2,
+    fee: 120_000,
+    files: 150,
+    rate: 300,
+    seconds: 150,
+    rateGrowth: 0,
+    riskCommission: 0,
+    riskPerSecond: 0,
+    riskRenewal: 0,
+    stickiness: 0,
+    rare: true,
+  },
 ] as const satisfies readonly ConsultingFirmDef[];
 
 export type ConsultingFirmId = (typeof CONSULTING_FIRMS)[number]['id'];
@@ -212,6 +239,109 @@ export const CONSULTING_FIRM_BY_ID: Readonly<Record<ConsultingFirmId, Consulting
     ConsultingFirmId,
     ConsultingFirmDef
   >;
+
+/**
+ * Easter Egg „Komet“ (GDD 14): Das kleine Haus steht nur in manchen Quartalen im Portal. Ob es im Haus ist,
+ * folgt aus einem Hash von Namens-Seed, Haushaltsjahr und Quartal (src/core/consulting.ts, `kometInTown`);
+ * der Spiel-Zufall bleibt unberührt.
+ */
+export const KOMET = {
+  id: 'komet',
+  /** Je Quartal steht Komet mit dieser Wahrscheinlichkeit im Portal (1 von `quarterOdds`). */
+  quarterOdds: 4,
+} as const;
+
+export interface KometMember {
+  readonly id: string;
+  readonly form: 'frau' | 'herr';
+  readonly first: string;
+  readonly last: string;
+  /** Rolle bei Komet (Namensschild). */
+  readonly role: string;
+  /** Erkennungsspruch: kommt beim ersten Antippen und öfter in Sprechblasen. */
+  readonly signature: string;
+  /** Weitere Sprüche (Namensschild und Flurfunk), je höchstens zwei Zeilen zu 28 Zeichen. */
+  readonly sayings: readonly string[];
+}
+
+/** Das Team von Komet im Glaskasten (erfundene Namen). Nie in negativen Rollen. */
+export const KOMET_TEAM: readonly KometMember[] = [
+  {
+    id: 'wippe',
+    form: 'herr',
+    first: 'Martin',
+    last: 'Wippe',
+    role: 'Projektleitung Komet',
+    signature: 'Wir liefern. Das ist alles.',
+    sayings: [
+      'Abnahme ist am Freitag.',
+      'Der Plan hält. Ich auch.',
+      'Kein Folgeauftrag nötig.',
+      'Fertig ist besser als perfekt.',
+    ],
+  },
+  {
+    id: 'anti-kanow',
+    form: 'herr',
+    first: 'Waldo',
+    last: 'Anti-Kanow',
+    role: 'Architektur Komet',
+    signature: 'Ich bin sicher nicht vom KGB.',
+    sayings: [
+      'Die Schnittstelle ist sauber.',
+      'Ich habe nur kurz geprüft.',
+      'Alle Logs sind lesbar.',
+      'Verschlüsselt? Natürlich.',
+    ],
+  },
+  {
+    id: 'davids',
+    form: 'herr',
+    first: 'Peter',
+    last: 'Davids',
+    role: 'Entwicklung Komet',
+    signature: 'Tests sind grün. Alle.',
+    sayings: [
+      'Doku ist schon im Wiki.',
+      'Läuft auch auf dem alten PC.',
+      'Ich habe den Fehler gefunden.',
+      'Kaffee? Gern, danke!',
+    ],
+  },
+  {
+    id: 'stueber',
+    form: 'herr',
+    first: 'Mario',
+    last: 'Stüber',
+    role: 'Betrieb Komet',
+    signature: 'Backup läuft. Wirklich.',
+    sayings: [
+      'Der Server schnurrt.',
+      'Das Update ging durch.',
+      'Ich räume noch kurz auf.',
+      'Passwort steht nicht am Monitor.',
+    ],
+  },
+  {
+    id: 'fromm',
+    form: 'herr',
+    first: 'Klaus',
+    last: 'Fromm',
+    role: 'Qualitätssicherung Komet',
+    signature: 'Abgenommen. Ohne Mängel.',
+    sayings: [
+      'Ich habe nachgezählt.',
+      'Die Rechnung stimmt.',
+      'Danke für die gute Zusammenarbeit!',
+      'Wir sind dann mal weg.',
+    ],
+  },
+];
+
+/** „Martin Wippe“ */
+export function kometName(m: KometMember): string {
+  return `${m.first} ${m.last}`;
+}
 
 /** Vergabeart bei der Beauftragung. */
 export type AwardMode = 'ausschreibung' | 'freihaendig';

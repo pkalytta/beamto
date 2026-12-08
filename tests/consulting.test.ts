@@ -5,6 +5,9 @@ import {
   CONSULTING_FIRM_BY_ID,
   CONSULTING_FIRM_IDS,
   CONSULTING_FIRMS,
+  KOMET,
+  KOMET_TEAM,
+  type ConsultingFirmDef,
   type ConsultingFirmId,
 } from '../src/content/consulting';
 import { HELP_BY_ID, HINTS } from '../src/content/help';
@@ -25,6 +28,8 @@ import {
   engagementFee,
   engagementFiles,
   isHandyInquiry,
+  isRareFirm,
+  kometInTown,
   lockedFirms,
   noticeSecondsLeft,
   resetCost,
@@ -55,6 +60,9 @@ function rank3(seed = 1): GameState {
   s.cash = 300_000_000;
   s.files = 50_000;
   s.playTime = 1_000;
+  // Das seltene Haus „Komet“ (Easter Egg) soll die übrigen Tests nicht stören: Namens-Seed wählen, bei dem
+  // Komet in diesem und den nächsten beiden Haushaltsjahren nicht in der Gegend ist.
+  while (kometAround(s)) s.names.seed = (s.names.seed + 1) >>> 0;
   return s;
 }
 
@@ -66,6 +74,28 @@ function tick(s: GameState, seconds: number, dt = 0.5, offline = false): void {
     s.playTime += dt;
   }
 }
+
+/** Ist Komet in einem Quartal dieses oder der nächsten beiden Haushaltsjahre in der Gegend? */
+function kometAround(s: GameState): boolean {
+  const { year, elapsedInYear } = s;
+  let found = false;
+  for (let y = year; y < year + 3 && !found; y++) {
+    for (let q = 0; q < 4 && !found; q++) {
+      s.year = y;
+      s.elapsedInYear = q * 3 * BALANCE.monthSeconds;
+      found = kometInTown(s);
+    }
+  }
+  s.year = year;
+  s.elapsedInYear = elapsedInYear;
+  return found;
+}
+
+/** Die üblichen Beratungshäuser (ohne das seltene „Komet“). */
+const REGULAR: readonly ConsultingFirmDef[] = (
+  CONSULTING_FIRMS as readonly ConsultingFirmDef[]
+).filter((f) => !f.rare);
+const REGULAR_IDS = REGULAR.map((f) => f.id as ConsultingFirmId);
 
 function only(s: GameState, firm: ConsultingFirmId) {
   const e = runningEngagement(s, firm);
@@ -86,9 +116,9 @@ describe('Beratung: Inhalte', () => {
     for (const real of ['McKinsey', 'Schwinsey', 'Boston', 'Bain', 'Berger', 'Deloitte', 'KPMG']) {
       expect(names).not.toContain(real);
     }
-    const starters = CONSULTING_FIRMS.filter((f) => f.minRank === CONSULTING.minRank);
+    const starters = REGULAR.filter((f) => f.minRank === CONSULTING.minRank);
     expect(starters.map((f) => f.id)).toEqual(['folie']);
-    for (const f of CONSULTING_FIRMS) {
+    for (const f of REGULAR) {
       expect(f.minRank).toBeGreaterThanOrEqual(CONSULTING.minRank);
       expect(f.minRank).toBeLessThanOrEqual(CONSULTING.fullRank);
       expect(f.seconds).toBeGreaterThan(CONSULTING.noticeSeconds);
@@ -105,11 +135,11 @@ describe('Beratung: Inhalte', () => {
     expect(canCommissionConsulting(s, 'folie')).toBe('locked');
     s.rank = 2;
     expect(availableFirms(s).map((f) => f.id)).toEqual(['folie']);
-    expect(lockedFirms(s).length).toBe(CONSULTING_FIRMS.length - 1);
+    expect(lockedFirms(s).length).toBe(REGULAR.length - 1);
     expect(canCommissionConsulting(s, 'mckonsult')).toBe('locked');
     expect(canCommissionConsulting(s, 'folie')).toBe('ok');
     s.rank = 3;
-    expect(availableFirms(s).length).toBe(CONSULTING_FIRMS.length);
+    expect(availableFirms(s).length).toBe(REGULAR.length);
   });
 });
 
@@ -412,8 +442,8 @@ describe('Beratung: Diensthandy und Berateraffäre', () => {
   it('verleiht „Beraterrepublik“ für fünf Häuser gleichzeitig', () => {
     const s = rank3();
     s.network.golfclub = true;
-    for (const id of CONSULTING_FIRM_IDS) expect(commissionConsulting(s, id)).toBe('ok');
-    expect(s.consulting.stats.maxConcurrent).toBe(CONSULTING_FIRM_IDS.length);
+    for (const id of REGULAR_IDS) expect(commissionConsulting(s, id)).toBe('ok');
+    expect(s.consulting.stats.maxConcurrent).toBe(REGULAR_IDS.length);
     expect(checkOrders(s)).toContain('beraterrepublik');
   });
 });
@@ -548,7 +578,8 @@ describe('Beratung: Dienstanweisung und Controller', () => {
         ...(sec.facts ?? []).map((f) => `${f.label} ${f.value}`),
       ])
       .join('\n');
-    for (const f of CONSULTING_FIRMS) expect(text).toContain(f.name);
+    for (const f of REGULAR) expect(text).toContain(f.name);
+    expect(text).not.toContain('Komet');
     expect(text).toContain(`${formatNumber(CONSULTING.noticeSeconds)} s`);
     expect(text).toContain(`${formatNumber(CONSULTING.resetFiles)} Vorgänge`);
     expect(text).toContain(`−${formatPercent(CONSULTING.resetEffect, 0)}`);
@@ -582,5 +613,95 @@ describe('Beratung in der Szene', () => {
     const s = createInitialState(1);
     expect(projectRoom(computeLayout(s.owned, { rank: 1, units: [] }))).toBeNull();
     expect(projectRoom(computeLayout(s.owned, { rank: 2, units: [] }))?.kind).toBe('leerstand');
+  });
+});
+
+describe('Beratung: Komet (Easter Egg)', () => {
+  /** Rang-3-Stand mit Komet in der Gegend. */
+  function withKomet(): GameState {
+    const s = rank3();
+    while (!kometInTown(s)) s.names.seed = (s.names.seed + 1) >>> 0;
+    return s;
+  }
+
+  it('ist selten: etwa jedes vierte Quartal, abhängig vom Namens-Seed, ohne Spiel-Zufall', () => {
+    const s = rank3();
+    const rng = s.rng;
+    let hits = 0;
+    const total = 400;
+    for (let i = 0; i < total; i++) {
+      s.names.seed = i * 7919;
+      if (kometInTown(s)) hits++;
+    }
+    expect(hits / total).toBeGreaterThan(1 / KOMET.quarterOdds - 0.08);
+    expect(hits / total).toBeLessThan(1 / KOMET.quarterOdds + 0.08);
+    expect(s.rng).toBe(rng);
+  });
+
+  it('steht nur im Portal, wenn Komet in der Gegend ist, und nie im Ausblick', () => {
+    const away = rank3();
+    expect(availableFirms(away).some((f) => f.id === 'komet')).toBe(false);
+    expect(lockedFirms(away).some((f) => f.id === 'komet')).toBe(false);
+    expect(canCommissionConsulting(away, 'komet')).toBe('locked');
+    const s = withKomet();
+    s.rank = 1;
+    expect(canCommissionConsulting(s, 'komet')).toBe('locked');
+    s.rank = 2;
+    expect(availableFirms(s).map((f) => f.id)).toContain('komet');
+    expect(canCommissionConsulting(s, 'komet')).toBe('ok');
+  });
+
+  it('liefert, geht danach, schickt keine SMS und verleiht den Orden', () => {
+    const s = withKomet();
+    const rng = s.consulting.rng;
+    expect(commissionRisk(s, 'komet', 'freihaendig')).toBe(0);
+    expect(commissionConsulting(s, 'komet', 'freihaendig')).toBe('ok');
+    expect(isRareFirm('komet')).toBe(true);
+    expect(s.consulting.meter).toBe(0);
+    expect(cancelFollowUp(s, only(s, 'komet').uid)).toBe('not-possible');
+    expect(checkOrders(s)).toContain('komet');
+    const files = s.files;
+    tick(s, CONSULTING_FIRM_BY_ID.komet.seconds + 1);
+    expect(runningEngagement(s, 'komet')).toBeUndefined();
+    expect(s.files).toBeGreaterThan(files);
+    expect(s.consulting.meter).toBe(0);
+    expect(s.consulting.stats.renewals).toBe(0);
+    expect(s.consulting.stats.delivered).toBe(1);
+    expect(s.consulting.rng).toBe(rng);
+  });
+
+  it('übersteht eine Berateraffäre und taucht nie in negativen Meldungen auf', () => {
+    const s = withKomet();
+    commissionConsulting(s, 'komet');
+    commissionConsulting(s, 'mckonsult');
+    startConsultingAffair(s);
+    expect(runningEngagement(s, 'komet')).toBeDefined();
+    expect(runningEngagement(s, 'mckonsult')).toBeUndefined();
+    expect(s.consulting.notice?.ended).toBe(1);
+    const negative = s.news.filter((n) => /Affäre|Folgeauftrag|gelöscht|Kündigung/.test(n));
+    for (const n of negative) expect(n).not.toContain('Komet');
+  });
+
+  it('hat ein festes Team mit Sprüchen, die in Sprechblasen und Pixelschrift passen', () => {
+    expect(KOMET_TEAM.map((m) => `${m.first} ${m.last}`)).toEqual([
+      'Martin Wippe',
+      'Waldo Anti-Kanow',
+      'Peter Davids',
+      'Mario Stüber',
+      'Klaus Fromm',
+    ]);
+    expect(KOMET_TEAM.find((m) => m.last === 'Anti-Kanow')?.signature).toBe(
+      'Ich bin sicher nicht vom KGB.',
+    );
+  });
+
+  it('alte Spielstände ohne Komet-Zähler laden', () => {
+    const s = withKomet();
+    const raw = JSON.parse(serialize(s, 0)) as {
+      state: { consulting: { stats: Record<string, unknown> } };
+    };
+    delete raw.state.consulting.stats.komet;
+    const loaded = deserialize(JSON.stringify(raw)).state;
+    expect(loaded.consulting.stats.komet).toBe(0);
   });
 });
