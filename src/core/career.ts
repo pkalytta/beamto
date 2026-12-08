@@ -1,5 +1,5 @@
 import { CHANNEL_IDS } from '../content/channels';
-import { rankDef, SEILSCHAFTEN, type AppraisalLevel } from '../content/ranks';
+import { rankDef, SEILSCHAFTEN, seilschaftDivisor, type AppraisalLevel } from '../content/ranks';
 import { keepsStaffOnPromotion, networkStartBudgetFactor } from './network';
 import { announce } from './headlines';
 import { reorganizeForRank } from './org';
@@ -32,7 +32,7 @@ export function appraisalProgress(state: GameState): number {
 
 /** Seilschaften, die eine Beförderung jetzt einbrächte. */
 export function seilschaftenForPromotion(state: GameState): number {
-  const base = Math.floor(Math.sqrt(state.rankSpent / SEILSCHAFTEN.divisor));
+  const base = Math.floor(Math.sqrt(state.rankSpent / seilschaftDivisor(state.rank)));
   return base + (appraisal(state) === 2 ? SEILSCHAFTEN.outstandingBonus : 0);
 }
 

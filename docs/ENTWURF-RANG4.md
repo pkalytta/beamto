@@ -1,5 +1,10 @@
 # Entwurf: Rang 4 „Vizepräsident:in“ (B6)
 
+> **Status (08.12.2026):** Variante A ist gewählt. **Teil 1 ist umgesetzt** (M13 Teil 1: Kanäle, Abteilungen,
+> Stabsstellen, Gebäudeflügel mit drei Geschossen, Beförderung, Hilfe, Bot, Balancing in
+> [BALANCING.md](BALANCING.md) Abschnitt 17). **Teil 2 (Haushaltsverhandlung) ist offen.** Abweichung von Abschnitt 1:
+> Seilschaften ab Rang 3 mit wachsendem Teiler (siehe GDD 7).
+
 Stand 07.12.2026, zur Entscheidung durch die Spielleitung. Grundlage: GDD 4.2 („Rang 4: Vizepräsidium“), 7 (Ränge),
 8.7 (Beispiel-Organigramm Rang 4) und die Entscheidung zum Stellenplan (Planstellen im Organigramm, einfacher Dienst
 als weiche Bremse).

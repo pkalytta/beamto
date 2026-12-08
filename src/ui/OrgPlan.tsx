@@ -1004,7 +1004,7 @@ function Groups({
         Arbeitsgruppen · befristet bis zum Jahreswechsel · {m.groups.length}/
         {m.groups.length + m.groupSlots.length} eingesetzt
       </p>
-      <div class="grid gap-3 lg:grid-cols-4">
+      <div class="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-4">
         {m.groups.map((u) => (
           <UnitBox
             key={u.id}
@@ -1095,7 +1095,7 @@ function Staffs({
         Stabsstellen und Beauftragte · direkt unter der Leitung, feste Zuständigkeit ·{' '}
         {m.staffs.length}/{m.staffs.length + m.staffSlots.length} eingerichtet
       </p>
-      <div class="grid gap-3 lg:grid-cols-4">
+      <div class="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-4">
         {m.staffs.map((u) => (
           <UnitBox
             key={u.id}

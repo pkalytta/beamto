@@ -275,6 +275,13 @@ Mechanik (Beratungsfirmen, M11 Teil 2) und keine Kanäle.
 Rechenzentrum, Cloud-Migration (danach zurück aufs Fax), Außenstelle in einer strukturschwachen Region,
 Kantinen-Neubau an beiden Dienstsitzen, behördenweite Digitalisierungsoffensive.
 
+**Umsetzung in M13 Teil 1 (Stand 08.12.2026, Werte in `src/content/channels.ts`):** Sechs Kanäle, Preise ×4 je
+Stufe ab 2 Mio. €: E-Dienstwagen ohne Ladesäulen (Reisen), Kantinen-Neubau an beiden Dienstsitzen (Bau),
+Corporate-Design-Relaunch (Öffentlichkeit, färbt in der Szene alle Türschilder um), Rechenzentrum mit
+Cloud-Migration (IT, jeder Kauf kostet 5 % der Vorgänge: zurück aufs Fax), Außenstelle in Klein-Pendelitz
+(Personal, erfundener Ort mit Pendelbus) und die behördenweite Digitalisierungsoffensive (Beratung, je Stufe +10 %
+auf Beraterverträge, aber auch mehr Affärenrisiko).
+
 **Rang 5: Präsidium**
 Behördenneubau mit Kuppel (zehn Jahre Verzug), Umzug der gesamten Behörde Bonn → Berlin → Bonn,
 „Bundesportal 2.0“, Masken-Großbestellung, eine neue Corporate Identity (inklusive neuer Türschilder an beiden Sitzen).
@@ -565,13 +572,16 @@ Externe:r weiter und verkauft dem BAMA Gutachten (ein neuer Spielmodus, nur als 
 - Schwellen (Abfluss im Rang): Rang 1 300.000 € / 1,2 Mio. €, Rang 2 15 Mio. € / 60 Mio. €.
 - Seilschaften: `floor( sqrt(Abfluss im Rang / 100.000 €) )`, also etwa 3 bis 4 nach Rang 1.
 - Startansatz: Rang 1 40.000 €, Rang 2 750.000 €.
-- Rang 4 bis 6 (noch gesperrt, Zahlen seit 07.12.2026 nach [ENTWURF-RANG4.md](ENTWURF-RANG4.md)): Start 5 Mrd. €,
-  100 Mrd. €, 2 Bio. €; Schwellen 60 / 240 Mrd. €, 1,2 / 5 Bio. €, 25 / 100 Bio. €. Rang 4 wird nach Variante A
-  (Gebäudeflügel) gebaut, nach dem Stellenplan.
+- Rang 4 bis 6 (Zahlen seit 07.12.2026 nach [ENTWURF-RANG4.md](ENTWURF-RANG4.md)): Start 5 Mrd. €,
+  100 Mrd. €, 2 Bio. €; Schwellen 60 / 240 Mrd. €, 1,2 / 5 Bio. €, 25 / 100 Bio. €. Rang 4 ist seit M13 Teil 1
+  spielbar (Variante A, Gebäudeflügel), Rang 5 und 6 bleiben gesperrt.
+- Seilschaften ab Rang 3: Der Teiler wächst mit dem Startansatz des Rangs (`100.000 € × Startansatz ÷ 15 Mio. €`,
+  in Rang 3 also 2 Mio. €). Mit dem festen Teiler brachte Rang 3 rund 400 Seilschaften (×9 auf alle Raten), Rang 4
+  hätte vom ersten Tag an das Zehnfache verbrannt.
 - Zurückgesetzt werden Kanäle, Genehmigungen, Anträge, Skandal und laufende Ereignisse. Es bleiben Verdienstorden,
   Personalakte, Netzwerk-Baum und das Organigramm (unbesetzt, siehe 8.6).
-- Spielbar sind vorerst Rang 1 bis 3 (M11). In Rang 3 zeigt die Beurteilung schon den Weg zu Rang 4, die
-  Beförderung bleibt aber gesperrt („Stellenplan noch nicht genehmigt“).
+- Spielbar sind Rang 1 bis 4 (Rang 4 seit M13 Teil 1). In Rang 4 zeigt die Beurteilung schon den Weg zu Rang 5,
+  die Beförderung bleibt aber gesperrt („Stellenplan noch nicht genehmigt“).
 - **Rang 3 (M11):** Startansatz 300 Mio. €, Schwellen 3 Mrd. € / 12 Mrd. €. Dazu kommt die
   **Zeichnungsbefugnis**: Ein Vorgang deckt in Rang 3 das Zehnfache ab (Vergabevermerk = Preis / (150 € × 10)).
   Sonst würden die Vermerke für Kanäle um 100 Mio. € jede Vorgangsproduktion sprengen. Die Ernennungsurkunde hat je
@@ -744,6 +754,25 @@ Werte in `src/content/org.ts`, Logik in `src/core/org.ts`:
         PG „Digitale Bürgernähe“ (quer zu Ref. 21 + Ref. Z 2)
 ```
 
+### 8.7b Umsetzung in M13 Teil 1 (Rang 4)
+
+- Eigener Knoten: **Vizepräsidium „Haushaltsvollzug, Haushaltsvollzugsvollzug und Bonn-Berlin-Fragen“**. Die
+  Abteilung aus Rang 3 bleibt als **Abteilung 2** (Leitung Herr Ministerialdirigent Bernd Nachrück) mit allen
+  Referaten und Sachgebieten, unbesetzt wie jede OE nach der Beförderung.
+- **Abteilungen** (neue OE-Art, drei Plätze inklusive Abteilung 2): Abteilung 1 „Zentralabteilung: Verwaltung der
+  Verwaltung und Zentralisierung der Zentrale“ (Referate 11 bis 14) und Abteilung 3 „Grundsatz, Strategie und
+  Strategiegrundsätze (Querschnitt)“ (Referate 31 bis 34). Jede weitere Abteilung ist größer (Stufe ×2), ihre
+  Referate und Sachgebiete auch. Abteilungen haben keine Zuständigkeit, aber Parkinson je besetztem Referat.
+- **Stabsstellen und Beauftragte** (vier Plätze direkt unter der Leitung, B-Stellen, feste Zuständigkeit): Stab Z
+  (Stabsstelle „Zukunft“, Beratung), BfD (Digitales und digitale Beauftragung, IT), BfN (Nachhaltigkeit, nachhaltig
+  befristet, Bau) und BfB (Beauftragte für Beauftragte, Personal).
+- Stellenplan: Am Vizepräsidium kommen Persönliche:r Referent:in (A15) und die Leitung des Büros (B3) dazu, an jeder
+  Abteilung Vorzimmer und Stabsstelle, an jeder Stabsstelle Leitung (B2) und Referent:in (A15).
+- ORGA-PLAN: Stabsstellen als Zeile unter der Leitung, darunter je Abteilung ein gestrichelter Block mit ihren
+  Referaten als Spalten. Auf dem Smartphone steht alles untereinander.
+- Spielstände: Ältere Stände laden unverändert. Ein Stand unter Rang 4 verliert Abteilungen und Stabsstellen, die
+  Referate hängen wieder direkt am eigenen Knoten.
+
 ---
 
 ## 9. Offline: „Dienstschluss“
@@ -891,6 +920,14 @@ Die Mappe hat die Reiter Lebenslauf, Vermerke, Orden, Rekorde und Beurteilungen 
     Grundschleife (Cursor, Perlage, Positionslicht, Lüfter) und ein Geld-Ereignis (Schein in den Karton, Leitbild-Karte
     fällt zu Boden, Schein ins Terminal). Am Bau fährt der Kranhaken auf und ab, die Mischmaschine rüttelt und staubt,
     im Keller flackern die Röhrenmonitore der Altsysteme.
+  - **Ab Rang 4 (Gebäudeflügel, M13):** Die Kamera zoomt auf einen Flügel mit drei aufgeschnittenen Geschossen. Das
+    Erdgeschoss ist die Etage aus Rang 3, jetzt Abteilung 2 („AL 2“ mit eigener Leitung), dazu hinten rechts die
+    Kantine (zweiter Dienstsitz im Raum daneben) und draußen Ladeplatz (E-Dienstwagen, Aushang „Ladesäule:
+    Ausschreibung läuft“) und Pendelbus nach Klein-Pendelitz. Das 1. OG gehört Abteilung 1 mit Rechenzentrum
+    (Faxregale), Digitallabor und Markenbüro, das 2. OG der Leitung (Vizepräsidium, Vorzimmer, Stabsstellen) und
+    Abteilung 3. Obergeschosse liegen um 50 Kacheln diagonal versetzt (im Bild genau ein Stockwerk höher), Stützen an
+    den hinteren Kanten tragen sie. Stockwerksschilder unter der linken Ecke, Türschilder erst ab Zoom ¼; neue
+    Zoomstufe ⅛. Nach dem Corporate-Design-Relaunch sind alle Türschilder in der neuen Hausfarbe.
 - **Zustände sind sichtbar:**
   - Effizienz-Unfall: Die Objekte des betroffenen Kanals werden grau, Öfen und Papierkörbe erlöschen.
   - Dezemberfieber und Mittelabfluss-Rausch: größere Flammen, doppelt so viel Rauch.
@@ -1005,7 +1042,9 @@ Nachtragshaushalt, Jubiläumsbeschaffung.
 | **M10 Scoreboard** | Fun-Bestenliste mit fünf Kategorien, Meldebogen in der Personalakte und Server (Cloudflare Worker mit D1 oder Node mit SQLite) ✅ im Code; offen: Deploy durch die Spielleitung |
 | **M11 Rang 3 + Beratung** ✅ | Teil 1: Abteilungsleitung mit Referaten, Arbeitsgruppen, sechs Kanälen und eigener Etage. Teil 2: Beratungsfirmen als eigene Mechanik |
 | **M12 Namen, Umgebung, Komfort** | Namen für Spielfigur, Figuren und Abteilungen ✅, Hinweis-Punkte ✅, Dienstschluss bis 31.12. ✅, Hintergrund-Isometrie |
-| danach | Ränge 3–6 mit jeweils neuen OE-Typen, Pixel-Art-Pass, mobiles Feintuning |
+| **M13 Rang 4 Teil 1** ✅ | Vizepräsidium (Variante A): Gebäudeflügel mit drei Geschossen, Abteilungen und Stabsstellen, sechs Kanäle, Beförderung, Hilfe, Bot und Balancing |
+| **M13 Rang 4 Teil 2** | offen (TODO): Haushaltsverhandlung als eigene Mechanik (siehe [ENTWURF-RANG4.md](ENTWURF-RANG4.md)) |
+| danach | Ränge 5–6 mit jeweils neuen OE-Typen, Pixel-Art-Pass, mobiles Feintuning |
 
 **MVP = M0 bis M5 mit Rang 1.**
 

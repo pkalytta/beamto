@@ -111,6 +111,13 @@ export function rankDef(rank: number): RankDef {
   return RANKS[Math.min(Math.max(Math.round(rank), 1), MAX_RANK) - 1] ?? RANKS[0]!;
 }
 
+/** Teiler der Seilschaften-Formel im Rang (Rang 1 und 2: `divisor`, darüber mit dem Startansatz wachsend). */
+export function seilschaftDivisor(rank: number): number {
+  return (
+    SEILSCHAFTEN.divisor * Math.max(1, rankDef(rank).startBudget / SEILSCHAFTEN.budgetReference)
+  );
+}
+
 /** Stufen der dienstlichen Beurteilung (0 bis 2). */
 export const APPRAISAL_LABELS = [
   'entspricht den Anforderungen',
@@ -124,6 +131,11 @@ export type AppraisalLevel = 0 | 1 | 2;
 export const SEILSCHAFTEN = {
   /** `floor(sqrt(Abfluss im Rang / divisor))` */
   divisor: 100_000,
+  /**
+   * Ab Rang 3 wächst der Teiler mit dem Startansatz des Rangs (Startansatz ÷ diesem Bezug, mindestens 1). Ohne das
+   * brächte die Wurzel aus Milliarden so viele Seilschaften, dass Rang 4 von Anfang an das Zehnfache verbrennt.
+   */
+  budgetReference: 15_000_000,
   /** Zusatz bei Beurteilung „herausragend“ (Leistungsprämie). */
   outstandingBonus: 1,
   /** Jede je erhaltene Seilschaft gibt passiv so viel auf alle Raten. */

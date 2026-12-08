@@ -432,7 +432,7 @@ export class OfficeScene extends Phaser.Scene {
     this.plazaPlate.setPosition(s.x, s.y).setDepth(depth);
   }
 
-  /** Stockwerksschilder ab Rang 4: links neben jedem Geschoss des Gebäudeflügels. */
+  /** Stockwerksschilder ab Rang 4: unter der linken Ecke jedes Geschosses des Gebäudeflügels. */
   private syncFloorLabels(layout: BuildingLayout): void {
     const wanted = new Set(layout.floors.map((f) => f.level));
     for (const [level, label] of this.floorLabels) {
@@ -450,11 +450,11 @@ export class OfficeScene extends Phaser.Scene {
           color: PAL.ember,
           background: PAL.ink,
         })
-          .setOrigin(1, 0.5)
+          .setOrigin(0, 0)
           .setDepth(OVERLAY_DEPTH - 6);
         this.floorLabels.set(floor.level, label);
       }
-      label.setText(floor.label).setPosition(Math.round(p.x - 8), Math.round(p.y));
+      label.setText(floor.label).setPosition(Math.round(p.x + 8), Math.round(p.y + 12));
     }
   }
 

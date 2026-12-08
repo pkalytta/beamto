@@ -34,7 +34,7 @@ import { STAFFING_HELP_CHAPTER, STAFFING_HINT } from './staffingHelp';
 import { NETWORK_NODES } from './network';
 import { BAU_PROJECT_CHAPTER, IT_PROJECT_CHAPTER, PROJECT_HINT_TEXT } from './projectHelp';
 import { ABTEILUNGEN, ORG, ORG_UNIT_TYPES, OWN_UNIT, RESPONSIBILITIES, STABSSTELLEN } from './org';
-import { APPRAISAL_LABELS, RANKS, SEILSCHAFTEN } from './ranks';
+import { APPRAISAL_LABELS, RANKS, SEILSCHAFTEN, seilschaftDivisor } from './ranks';
 import { UPGRADE_PREVIEW, UPGRADES, type UpgradeDef } from './upgrades';
 import { POLITICS_CHAPTER, WAHL_HINT } from './politicsHelp';
 import { appraisal, seilschaftenForPromotion } from '../core/career';
@@ -196,8 +196,8 @@ const PLAYABLE_RANKS = RANKS.filter((r) => r.playable);
 const SCANDAL_LEVELS = ['Ruhig', 'Lokalpresse', 'Hauptstadtpresse', 'Untersuchungsausschuss'];
 
 /** Seilschaften bei einer Beförderung mit `spent` Abfluss im Rang (ohne Leistungsprämie). */
-export function seilschaftenFor(spent: number): number {
-  return Math.floor(Math.sqrt(spent / SEILSCHAFTEN.divisor));
+export function seilschaftenFor(spent: number, rank = 1): number {
+  return Math.floor(Math.sqrt(spent / seilschaftDivisor(rank)));
 }
 
 // --- Kapitel ------------------------------------------------------------------
@@ -714,6 +714,7 @@ export const HELP_CHAPTERS: readonly HelpChapter[] = [
         title: 'Seilschaften',
         text: [
           `Seilschaften = abgerundete Wurzel aus (Abfluss im Rang ÷ ${money(SEILSCHAFTEN.divisor)}). Bei ${money(firstRank.appraisal[1])} sind das ${num(seilschaftenFor(firstRank.appraisal[1]))}, mit Leistungsprämie ${num(seilschaftenFor(firstRank.appraisal[1]) + SEILSCHAFTEN.outstandingBonus)}.`,
+          `Ab Rang 3 wächst der Teiler mit dem Startansatz des Rangs, sonst brächten Milliarden absurd viele Seilschaften. In Rang ${rank3.rank} teilt man durch ${money(seilschaftDivisor(rank3.rank))}: ${money(rank3.appraisal[1])} ergeben ${num(seilschaftenFor(rank3.appraisal[1], rank3.rank))} Seilschaften.`,
         ],
       },
       {
