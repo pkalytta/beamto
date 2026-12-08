@@ -873,3 +873,24 @@ Variante I, aktiver Bot: Ansatz im 1. Jahr 5,5 Mrd. € plus 5 bis 9 Mrd. € Zu
 Der Flügel kostet nichts extra: Die Geschosse sind in die gebackene Gebäudetextur eingebaut, Hinweisschilder
 blenden unter Zoom ½ aus, Türschilder unter Zoom ¼. In der Startansicht (Zoom ¼) sind deshalb nur Tür- und
 Stockwerksschilder zu zeichnen.
+
+## 18. Gegengutachten mit Risiko und mehr Vorgänge am Anfang (08.12.2026)
+
+Anlass: Playtest und Balancing-Bericht Rang 1–2. Das Gegengutachten war die strikt beste Antwort auf
+Rechnungshof-Prüfungen (zählt als Abfluss, kein Risiko: aktive Bots 0 Rügen in 14 Jahren). Und im ersten Jahr
+reichten die Vorgänge (0,1/s ≈ 72 Vorgänge im Jahr) nur für rund 11.000 € Käufe, ohne viel Klicken war die
+Quote 28–30 % und der Ansatz wurde gekürzt.
+
+- `AUDIT.counterReportRisk` 0,15, `counterReportRiskStep` 0,15 je weiteres Gegengutachten im Jahr, höchstens
+  `counterReportRiskMax` 0,9. Aufgeflogen: `counterReportFailReprimands` 2 Rügen und +`counterReportFailScandal`
+  0,35 Skandal. Bots beauftragen bis `BOT_COUNTER_RISK` 0,3 (also höchstens zwei je Jahr).
+- `BALANCE.baseFilesPerSecond` 0,1 → 0,2.
+
+`npm run sim -- --seeds 5 --years 20 --summary`, Median:
+
+| | vorher | nur Risiko | Risiko + 0,2 Vorgänge/s |
+|---|---|---|---|
+| Quote 1. Jahr idle / greedy / active | 28 / 29 / 81 % | 28 / 29 / 81 % | 71 / 100 / 100 % |
+| Rang 2 ab idle / greedy / active | 2037 / 2034 / 2032 | 2037 / 2034 / 2033 | 2035 / 2033 / 2031 |
+| Rang 3 ab greedy / active | 2041 / 2037 | 2041 / 2037 | 2040 / 2036 |
+| Rang 4 ab active | 2042 | 2042 | 2041 |

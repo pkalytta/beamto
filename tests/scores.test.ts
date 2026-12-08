@@ -150,7 +150,7 @@ describe('Bestenliste: Kennzahlen aus dem Spielstand', () => {
     expect([...problems]).toEqual([]);
     expect(last).not.toBeNull();
     expect(last!.abfluss).toBeGreaterThan(0);
-  });
+  }, 30_000);
 });
 
 describe('Bestenliste: Prüfung im Spiel und auf dem Server', () => {

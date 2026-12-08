@@ -35,7 +35,7 @@ export const BALANCE = {
   /** Aktenaussonderung: Höchstens so viele Vorgänge gehen ins neue Haushaltsjahr. */
   filesCarryCap: 20,
   /** Vorgänge pro Sekunde, die die Spieler:in in Rang 1 selbst erzeugt. */
-  baseFilesPerSecond: 0.1,
+  baseFilesPerSecond: 0.2,
   /** In den ersten Sekunden einer neuen Behörde passieren keine Zufallsereignisse. */
   eventGraceSeconds: 60,
 } as const;
