@@ -87,6 +87,16 @@ export const AUDIT = {
   shredScandal: 0.15,
   counterReportBudgetShare: 0.1,
   counterReportMinCost: 2_000,
+  /** Risiko, dass das Gegengutachten als Gefälligkeitsgutachten auffliegt: Grundwert … */
+  counterReportRisk: 0.15,
+  /** … plus so viel je bereits beauftragtem Gegengutachten in diesem Haushaltsjahr … */
+  counterReportRiskStep: 0.15,
+  /** … höchstens so viel. */
+  counterReportRiskMax: 0.9,
+  /** Aufgeflogen: so viele Rügen auf einmal … */
+  counterReportFailReprimands: 2,
+  /** … und zusätzlich so viel Skandal (über die Rügen hinaus). */
+  counterReportFailScandal: 0.35,
   postponeFiles: 10,
   postponeSeconds: 120,
   reprimandScandal: 0.2,

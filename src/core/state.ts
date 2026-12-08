@@ -178,7 +178,13 @@ export interface GameState {
   rushUntil: number;
 
   /** Wie oft im laufenden Jahr genutzt (für steigende Kosten). */
-  usesThisYear: { report: number; workingGroup: number; specialFunds: number };
+  usesThisYear: {
+    report: number;
+    workingGroup: number;
+    specialFunds: number;
+    /** Gegengutachten (Rechnungshof): jedes weitere ist riskanter. */
+    counterReport: number;
+  };
 
   /** Aktuelle Meldungen für Ticker und Hinweise, neueste zuerst. */
   news: string[];
@@ -261,7 +267,7 @@ export function createInitialState(seed = 1): GameState {
     grant: null,
     grantCooldownUntil: 0,
     rushUntil: 0,
-    usesThisYear: { report: 0, workingGroup: 0, specialFunds: 0 },
+    usesThisYear: { report: 0, workingGroup: 0, specialFunds: 0, counterReport: 0 },
     news: [],
     headlines: createHeadlineState(seed),
     yearEnd: null,

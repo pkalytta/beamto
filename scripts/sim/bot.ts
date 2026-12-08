@@ -15,6 +15,7 @@ import {
   answerAudit,
   claimGrant,
   counterReportCost,
+  counterReportRisk,
   fixAccident,
   requestSpecialFunds,
   specialFundsAmount,
@@ -417,9 +418,14 @@ function canBurnUntilYearEnd(state: GameState, amount: number): boolean {
   return burnRate(state) * left >= amount * 1.2;
 }
 
+/** Höchstes Risiko, bei dem Bots noch ein Gegengutachten beauftragen. */
+export const BOT_COUNTER_RISK = 0.3;
+
 /** Sinnvolle Antwort: Gegengutachten zählt als Abfluss, sonst Vorgänge, notfalls Rüge. */
 export function auditAnswer(state: GameState): 'shred' | 'counter-report' | 'postpone' | 'ignore' {
-  if (state.cash >= counterReportCost(state)) return 'counter-report';
+  // Gegengutachten nur, solange das Risiko tragbar ist (jedes weitere im Jahr ist riskanter).
+  if (state.cash >= counterReportCost(state) && counterReportRisk(state) <= BOT_COUNTER_RISK)
+    return 'counter-report';
   // Schreddern riskiert +15 % Skandal; bei hohem Skandal lieber verschieben.
   if (state.files >= AUDIT.shredFiles && state.scandal + AUDIT.shredScandal < 0.9) return 'shred';
   if (state.files >= AUDIT.postponeFiles) return 'postpone';

@@ -407,6 +407,7 @@ function sanitizeState(raw: RawState): GameState {
       report: count(uses.report, base.usesThisYear.report),
       workingGroup: count(uses.workingGroup, base.usesThisYear.workingGroup),
       specialFunds: count(uses.specialFunds, base.usesThisYear.specialFunds),
+      counterReport: count(uses.counterReport, base.usesThisYear.counterReport),
     },
     news: strings(raw.news) ?? base.news,
     headlines: base.headlines,

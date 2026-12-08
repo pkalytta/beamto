@@ -136,7 +136,7 @@ export function startNextYear(state: GameState): void {
   state.elapsedInYear = 0;
   state.reprimandsThisYear = 0;
   state.peakScandalThisYear = state.scandal;
-  state.usesThisYear = { report: 0, workingGroup: 0, specialFunds: 0 };
+  state.usesThisYear = { report: 0, workingGroup: 0, specialFunds: 0, counterReport: 0 };
   state.yearEnd = null;
   // Arbeitsgruppen (ab Rang 3) sind bis zum 31.12. befristet.
   const groups = dissolveWorkingGroups(state);

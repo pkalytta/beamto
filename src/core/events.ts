@@ -127,6 +127,14 @@ export function counterReportCost(state: GameState): number {
   );
 }
 
+/** Risiko, dass das nächste Gegengutachten als Gefälligkeitsgutachten auffliegt (0 bis 1). */
+export function counterReportRisk(state: GameState): number {
+  return Math.min(
+    AUDIT.counterReportRisk + AUDIT.counterReportRiskStep * state.usesThisYear.counterReport,
+    AUDIT.counterReportRiskMax,
+  );
+}
+
 function reprimand(state: GameState, target: ChannelId): void {
   state.reprimandsThisYear += 1;
   addScandal(state, AUDIT.reprimandScandal);
@@ -134,7 +142,8 @@ function reprimand(state: GameState, target: ChannelId): void {
 }
 
 export type AuditAnswer = 'shred' | 'counter-report' | 'postpone' | 'ignore';
-export type AuditResult = 'ok' | 'ok-but-leaked' | 'reprimand' | 'too-expensive' | 'no-audit';
+export type AuditResult =
+  'ok' | 'ok-but-leaked' | 'reprimand' | 'counter-failed' | 'too-expensive' | 'no-audit';
 
 export function answerAudit(state: GameState, answer: AuditAnswer): AuditResult {
   const audit = state.audit;
@@ -155,8 +164,18 @@ export function answerAudit(state: GameState, answer: AuditAnswer): AuditResult 
     case 'counter-report': {
       const cost = counterReportCost(state);
       if (state.cash < cost) return 'too-expensive';
+      const risk = counterReportRisk(state);
       spend(state, cost);
-      announce(state, 'audit-counter', { kanal: audit.target, betrag: cost });
+      state.usesThisYear.counterReport += 1;
+      if (random(state) < risk) {
+        // Gefälligkeitsgutachten: Geld ist weg, dazu mehrere Rügen und Skandal.
+        announce(state, 'audit-counter-failed', { kanal: audit.target, betrag: cost });
+        for (let i = 0; i < AUDIT.counterReportFailReprimands; i++) reprimand(state, audit.target);
+        addScandal(state, AUDIT.counterReportFailScandal);
+        result = 'counter-failed';
+      } else {
+        announce(state, 'audit-counter', { kanal: audit.target, betrag: cost });
+      }
       break;
     }
     case 'postpone':

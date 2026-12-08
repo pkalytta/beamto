@@ -1,6 +1,6 @@
 import { AUDIT } from '../content/balance';
 import { CHANNEL_BY_ID } from '../content/channels';
-import { counterReportCost } from '../core/events';
+import { counterReportCost, counterReportRisk } from '../core/events';
 import { formatMoney, formatNumber } from '../core/format';
 import type { AuditAnswer } from '../core/events';
 import type { GameController } from '../game';
@@ -39,7 +39,7 @@ export function AuditModal({ game }: { game: GameController }) {
       answer: 'counter-report',
       label: 'Gegengutachten beauftragen',
       cost: `−${formatMoney(counter)}`,
-      note: 'zählt als Mittelabfluss',
+      note: `zählt als Abfluss · Risiko ${Math.round(counterReportRisk(s) * 100)} %: Gefälligkeitsgutachten`,
       disabled: s.cash < counter,
       color: 'stamp-green',
     },

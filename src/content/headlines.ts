@@ -44,6 +44,7 @@ export const HEADLINE_TRIGGERS = [
   'audit-shred',
   'audit-leak',
   'audit-counter',
+  'audit-counter-failed',
   'audit-postpone',
   'audit-reprimand',
   'scandal-up',
@@ -121,6 +122,7 @@ export const TRIGGER_PARAMS: Readonly<Record<HeadlineTrigger, readonly HeadlineP
   'audit-shred': ['kanal'],
   'audit-leak': ['kanal'],
   'audit-counter': ['kanal', 'betrag'],
+  'audit-counter-failed': ['kanal', 'betrag'],
   'audit-postpone': ['kanal'],
   'audit-reprimand': ['kanal', 'n'],
   'scandal-up': [],
@@ -481,6 +483,12 @@ export const HEADLINE_TEMPLATES: readonly HeadlineTemplate[] = [
     'Gegengutachten für {betrag}: {kanal} „ohne jeden Zweifel wirtschaftlich“',
     'McKonsult & Partner bestätigen für {betrag}: Kritik des Rechnungshofs „methodisch unterkomplex“',
     'Gegengutachten zu {kanal} umfasst {zahl} Seiten, das Ergebnis steht in einer Fußnote',
+  ]),
+  ...group('gefaelligkeitsgutachten', 'audit-counter-failed', ALL, [
+    'Gefälligkeitsgutachten: Gutachter bestätigt Gutachten des Gutachters',
+    'Rechnungshof entdeckt im Gegengutachten zu {kanal} wörtlich den eigenen Auftrag',
+    'Gegengutachten für {betrag} enthält Satz „Hier bitte noch etwas Positives einfügen“',
+    'Gutachter zu {kanal}: „Ich wusste nicht, dass ich das Ergebnis nicht vorher kennen durfte“',
   ]),
   ...group('vertagt', 'audit-postpone', ALL, [
     'Zuständigkeit für Prüfung ungeklärt',

@@ -15,6 +15,7 @@ import {
   answerAudit,
   claimGrant,
   counterReportCost,
+  counterReportRisk,
   fixAccident,
   requestSpecialFunds,
   specialFundsAvailable,
@@ -137,13 +138,55 @@ describe('Rechnungshof', () => {
     );
   });
 
+  /** Setzt den Zufall so, dass der nächste Wurf unter (`below`) bzw. über `p` liegt. */
+  function rollNext(s: { rng: number }, p: number, below: boolean): void {
+    for (let seed = 1; seed < 100_000; seed++) {
+      const roll = random({ rng: seed });
+      if (below ? roll < p : roll >= p) {
+        s.rng = seed;
+        return;
+      }
+    }
+    throw new Error('kein passender Seed');
+  }
+
   it('lässt sich per Gegengutachten abwenden (zählt als Abfluss)', () => {
     const s = quietState();
     startAudit(s, 'papierkorb');
     const cost = counterReportCost(s);
+    rollNext(s, counterReportRisk(s), false);
     expect(answerAudit(s, 'counter-report')).toBe('ok');
     expect(s.spentThisYear).toBe(cost);
     expect(s.reprimandsThisYear).toBe(0);
+  });
+
+  it('Gegengutachten wird mit jedem weiteren im Jahr riskanter', () => {
+    const s = quietState();
+    expect(counterReportRisk(s)).toBeCloseTo(AUDIT.counterReportRisk);
+    s.usesThisYear.counterReport = 2;
+    expect(counterReportRisk(s)).toBeCloseTo(
+      AUDIT.counterReportRisk + 2 * AUDIT.counterReportRiskStep,
+    );
+    s.usesThisYear.counterReport = 50;
+    expect(counterReportRisk(s)).toBe(AUDIT.counterReportRiskMax);
+  });
+
+  it('aufgeflogenes Gefälligkeitsgutachten: Geld weg, zwei Rügen und Skandal', () => {
+    const s = quietState();
+    startAudit(s, 'papierkorb');
+    const cost = counterReportCost(s);
+    rollNext(s, counterReportRisk(s), true);
+    expect(answerAudit(s, 'counter-report')).toBe('counter-failed');
+    expect(s.spentThisYear).toBe(cost);
+    expect(s.reprimandsThisYear).toBe(AUDIT.counterReportFailReprimands);
+    expect(s.scandal).toBeGreaterThanOrEqual(
+      Math.min(
+        AUDIT.counterReportFailReprimands * AUDIT.reprimandScandal + AUDIT.counterReportFailScandal,
+        1,
+      ) - 1e-9,
+    );
+    expect(s.usesThisYear.counterReport).toBe(1);
+    expect(s.audit).toBeNull();
   });
 
   it('verlangt Vorgänge zum Schreddern und Verschieben', () => {

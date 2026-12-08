@@ -542,7 +542,11 @@ export const HELP_CHAPTERS: readonly HelpChapter[] = [
           },
           {
             label: 'Gegengutachten',
-            value: `${pct(AUDIT.counterReportBudgetShare)} des Ansatzes (mind. ${money(AUDIT.counterReportMinCost)}), sicher`,
+            value: `${pct(AUDIT.counterReportBudgetShare)} des Ansatzes (mind. ${money(AUDIT.counterReportMinCost)}) · Risiko ${pct(AUDIT.counterReportRisk)}, je weiteres im Jahr +${pct(AUDIT.counterReportRiskStep)}`,
+          },
+          {
+            label: 'Gefälligkeitsgutachten (aufgeflogen)',
+            value: `${num(AUDIT.counterReportFailReprimands)} Rügen und zusätzlich +${pct(AUDIT.counterReportFailScandal)} Skandal, das Geld ist trotzdem weg`,
           },
           {
             label: 'Zuständigkeit klären',
@@ -553,7 +557,7 @@ export const HELP_CHAPTERS: readonly HelpChapter[] = [
             value: `Rüge: +${pct(AUDIT.reprimandScandal)} Skandal, Ansatz −${pct(AUDIT.reprimandBudgetCut)}`,
           },
         ],
-        note: 'Das Gegengutachten ist die eleganteste Antwort: Es zählt selbst als Mittelabfluss.',
+        note: 'Das Gegengutachten ist die eleganteste Antwort: Es zählt selbst als Mittelabfluss. Nur wer jedes Mal denselben Gutachter beauftragt, fällt irgendwann auf.',
       },
     ],
   },
@@ -1077,7 +1081,7 @@ export const HINTS: Readonly<Record<HintId, HintDef>> = {
   rechnungshof: {
     id: 'rechnungshof',
     title: 'Post vom Rechnungshof',
-    text: `Sie haben ${gameTime(AUDIT.deadlineSeconds)} für eine Antwort, die Zeit läuft weiter. Wer nicht antwortet, bekommt eine Rüge: +${pct(AUDIT.reprimandScandal)} Skandal und −${pct(AUDIT.reprimandBudgetCut)} auf den nächsten Ansatz. Das Gegengutachten zählt selbst als Abfluss.`,
+    text: `Sie haben ${gameTime(AUDIT.deadlineSeconds)} für eine Antwort, die Zeit läuft weiter. Wer nicht antwortet, bekommt eine Rüge: +${pct(AUDIT.reprimandScandal)} Skandal und −${pct(AUDIT.reprimandBudgetCut)} auf den nächsten Ansatz. Das Gegengutachten zählt selbst als Abfluss, wird aber mit jedem weiteren im Jahr riskanter.`,
     chapter: 'rechnungshof',
   },
   ausschuss: {
