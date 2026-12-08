@@ -894,3 +894,12 @@ Quote 28–30 % und der Ansatz wurde gekürzt.
 | Rang 2 ab idle / greedy / active | 2037 / 2034 / 2032 | 2037 / 2034 / 2033 | 2035 / 2033 / 2031 |
 | Rang 3 ab greedy / active | 2041 / 2037 | 2041 / 2037 | 2040 / 2036 |
 | Rang 4 ab active | 2042 | 2042 | 2041 |
+
+## 18a. Altsysteme werden jedes Jahr teurer (08.12.2026)
+
+Rückmeldung der Spielleitung: Die Wartung der Altsysteme war fest (15 % der Projektrate mal Anbieter) und wurde
+gegenüber wachsenden Ansätzen schnell bedeutungslos. Neu: `PROJECT_BALANCE.legacyGrowth` 0,3, die Wartung steigt
+je Haushaltsjahr im Keller um 30 % mit Zinseszins (nach 5 Jahren ×3,7, nach 10 Jahren ×13,8).
+
+`npm run sim -- --seeds 5 --years 20 --summary` (mit Abschnitt 18): Beförderungsjahre unverändert bis auf den aktiven
+Bot, der Rang 4 ein Jahr früher erreicht (2040 statt 2041).

@@ -302,6 +302,9 @@ describe('IT-Projekte: ewiger Pilot und Go-Live', () => {
     );
     expect(s.projects.stats.goLives).toBe(1);
     expect(projectsBaseRate(s)).toBeCloseTo(legacy.rate);
+    // Jedes Haushaltsjahr im Keller wird die Wartung teurer (Zinseszins).
+    s.year += 3;
+    expect(projectsBaseRate(s)).toBeCloseTo(legacy.rate * (1 + PROJECT_BALANCE.legacyGrowth) ** 3);
   });
 
   it('Abbruch macht ebenfalls ein Altsystem und kostet Skandal', () => {

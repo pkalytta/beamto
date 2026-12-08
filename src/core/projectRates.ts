@@ -91,10 +91,16 @@ export function activeRate(state: GameState, p: ActiveProject): number {
   return activeBaseRate(p) * categoryFactor(state, p.type);
 }
 
+/** Wartung eines Altsystems ohne Zuständigkeit: steigt mit jedem Haushaltsjahr im Keller. */
+export function legacyAgedRate(state: GameState, l: LegacySystem): number {
+  const years = Math.max(state.year - l.since, 0);
+  return l.rate * (1 + PROJECT_BALANCE.legacyGrowth) ** years;
+}
+
 /** Wartung eines Altsystems mit Zuständigkeit (ohne globale Faktoren), 0 bei IT-Vorfall. */
 export function legacyRate(state: GameState, l: LegacySystem): number {
   if (isHalted(state, l.uid)) return 0;
-  return l.rate * categoryFactor(state, 'it');
+  return legacyAgedRate(state, l) * categoryFactor(state, 'it');
 }
 
 export function activeVisibility(p: ActiveProject): Visibility {

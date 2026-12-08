@@ -475,6 +475,11 @@ export const PROJECT_BALANCE = {
   goLiveShare: 0.25,
   /** Wartung des Altsystems als Anteil der Grundrate (mal Anbieter). */
   legacyShare: 0.15,
+  /**
+   * Die Wartung steigt mit jedem Haushaltsjahr im Keller um diesen Anteil (Zinseszins): Wartungsverträge werden
+   * nachverhandelt, und wer die alte Programmiersprache noch kann, geht bald in Pension.
+   */
+  legacyGrowth: 0.3,
   /** Projektabbruch: Skandal (das Projekt wird trotzdem Altsystem). */
   abortScandal: 0.05,
   /** Ohne Zuschlag vergibt die Vergabestelle so lange nach Ende der Ausschreibung nach Aktenlage. */

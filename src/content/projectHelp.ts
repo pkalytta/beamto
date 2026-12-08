@@ -89,7 +89,7 @@ export const IT_PROJECT_CHAPTER: HelpChapter = {
     {
       title: 'Go-Live, Abbruch, Altsysteme',
       text: [
-        `Beim Go-Live endet die Projektrate. Es gibt eine Go-Live-Feier für ${pct(PROJECT_BALANCE.goLiveShare)} der Beauftragungskosten, und ein Altsystem zieht in den Keller. Es kostet für immer ${pct(PROJECT_BALANCE.legacyShare)} der Projektrate an Wartung (mal Anbieter).`,
+        `Beim Go-Live endet die Projektrate. Es gibt eine Go-Live-Feier für ${pct(PROJECT_BALANCE.goLiveShare)} der Beauftragungskosten, und ein Altsystem zieht in den Keller. Es kostet für immer Wartung: anfangs ${pct(PROJECT_BALANCE.legacyShare)} der Projektrate (mal Anbieter), danach jedes Haushaltsjahr +${pct(PROJECT_BALANCE.legacyGrowth)}, mit Zinseszins. Wer die alte Programmiersprache noch kann, lässt sich das bezahlen.`,
         `Ein Abbruch kostet +${pct(PROJECT_BALANCE.abortScandal)} Skandal. Auch das abgebrochene Projekt wird Altsystem: Abgeschaltet wird im Amt nichts.`,
       ],
     },
@@ -160,4 +160,4 @@ export const BAU_PROJECT_CHAPTER: HelpChapter = {
 };
 
 /** Umlaufzettel beim ersten Öffnen des PROJEKT-PORTALS. */
-export const PROJECT_HINT_TEXT = `Projekte kosten einmalig € und Vorgänge und verbrennen dann von allein, Phase für Phase. Im Pilotbetrieb hält „Change Request einreichen“ das Projekt am Leben (+${pct(PROJECT_BALANCE.changeRequestRate)} Rate, +${pct(PROJECT_BALANCE.changeRequestScandal)} Skandal). Nach dem Go-Live bleibt ein Altsystem im Keller und kostet für immer Wartung.`;
+export const PROJECT_HINT_TEXT = `Projekte kosten einmalig € und Vorgänge und verbrennen dann von allein, Phase für Phase. Im Pilotbetrieb hält „Change Request einreichen“ das Projekt am Leben (+${pct(PROJECT_BALANCE.changeRequestRate)} Rate, +${pct(PROJECT_BALANCE.changeRequestScandal)} Skandal). Nach dem Go-Live bleibt ein Altsystem im Keller und kostet für immer Wartung, jedes Jahr mehr.`;
