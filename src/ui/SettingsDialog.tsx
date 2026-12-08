@@ -8,6 +8,7 @@ import { attention } from './attentionStore';
 import { flurfunk } from './flurfunkStore';
 import { Digits } from './Digits';
 import { versionLine } from '../version';
+import { reopenIntro } from './IntroModal';
 
 type Notice = { kind: 'ok' | 'error'; text: string } | null;
 type Tab = 'spielstand' | 'audio' | 'mitwirkende';
@@ -219,6 +220,16 @@ export function SettingsDialog({
                   }}
                 >
                   Einarbeitungs-Mappe erneut aufrufen
+                </button>
+                <button
+                  type="button"
+                  class={BUTTON}
+                  onClick={() => {
+                    reopenIntro();
+                    onClose();
+                  }}
+                >
+                  Begrüßung erneut zeigen
                 </button>
               </fieldset>
 

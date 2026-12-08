@@ -6,6 +6,7 @@ import { clickValue } from '../core/economy';
 import { formatMoney } from '../core/format';
 import { attention } from './attentionStore';
 import { AuditModal } from './AuditModal';
+import { IntroModal } from './IntroModal';
 import { ChannelPanel } from './ChannelPanel';
 import { ConsultingAffairModal, ConsultingPortal } from './ConsultingPortal';
 import { AccidentToast, GrantFlyer, RushBanner } from './EventToasts';
@@ -104,6 +105,7 @@ export function App({ game }: { game: GameController }) {
       <HintNote game={game} />
       <HelpDialog game={game} />
       <EasterEggs game={game} />
+      <IntroModal game={game} />
     </div>
   );
 }
