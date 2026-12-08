@@ -14,7 +14,7 @@ import {
 import type { Laufbahn } from '../content/staffing';
 import { rankDef } from '../content/ranks';
 import { formatChange, formatMoney, formatPercent, formatRate } from '../core/format';
-import { planFillAll } from '../core/staffing';
+import { OWN_NODE, planFillAll, type FillScope } from '../core/staffing';
 import type { GameController } from '../game';
 import { SEEN_DETAIL } from './attention';
 import { useSeenWhile } from './AttentionDot';
@@ -379,6 +379,23 @@ function OwnNode({
             <div class="max-lg:hidden">
               <PostList posts={m.ownPosts} game={game} columns />
             </div>
+            <div class="flex flex-wrap gap-x-3">
+              <FillAllButton
+                game={game}
+                unitId={OWN_NODE}
+                scope="unit"
+                label={`Stellen ${m.ownShort} besetzen`}
+                hint="Alle freien Planstellen am eigenen Knoten besetzen"
+              />
+              {m.rank >= 3 && (
+                <FillAllButton
+                  game={game}
+                  unitId={OWN_NODE}
+                  label="alle Stellen im Haus besetzen"
+                  hint="Alle freien Planstellen im ganzen Organigramm besetzen"
+                />
+              )}
+            </div>
           </section>
         )}
       </div>
@@ -525,33 +542,36 @@ function PostLine({ post, game }: { post: PostRow; game: GameController }) {
   );
 }
 
-/** Sammelbesetzung: alle freien Stellen der OE und der OEs darunter, soweit die Kasse reicht. */
+/** Sammelbesetzung: alle freien Stellen der OE (und der OEs darunter), soweit die Kasse reicht. */
 function FillAllButton({
   game,
   unitId,
-  type,
+  scope = 'tree',
+  label,
+  hint,
 }: {
   game: GameController;
   unitId: number;
-  type: 'abteilung' | 'referat';
+  scope?: FillScope;
+  label: string;
+  hint: string;
 }) {
-  const plan = planFillAll(game.state, unitId);
+  const plan = planFillAll(game.state, unitId, scope);
   if (plan.open === 0) return null;
   const n = plan.posts.length;
-  const scope = type === 'abteilung' ? 'dieser Abteilung' : 'diesem Referat';
   return (
     <div class="flex flex-wrap items-center gap-1 border-t-2 border-dashed border-paper-line pt-1">
       <button
         type="button"
         class="bevel h-7 px-2 font-pc text-lg leading-5 text-ink disabled:text-pc-shadow max-lg:h-10"
         disabled={n === 0}
-        title={`Alle freien Planstellen in ${scope} und darunter besetzen (ausgeschrieben, bei Stellenbesetzungssperre befristet)`}
+        title={`${hint} (ausgeschrieben, bei Stellenbesetzungssperre befristet)`}
         onClick={(e) => {
           e.stopPropagation();
-          game.fillAllPosts(unitId);
+          game.fillAllPosts(unitId, scope);
         }}
       >
-        alle Stellen besetzen · {n}
+        {label} · {n}
         {n < plan.open ? ` von ${plan.open}` : ''} · {formatMoney(plan.cost)}
       </button>
       {n === 0 && <span class="text-base leading-5 text-stamp-red">Zu wenig Geld</span>}
@@ -847,7 +867,12 @@ function UnitBox({
         )}
 
         {(unit.type === 'abteilung' || unit.type === 'referat') && (
-          <FillAllButton game={game} unitId={unit.id} type={unit.type} />
+          <FillAllButton
+            game={game}
+            unitId={unit.id}
+            label="alle Stellen besetzen"
+            hint={`Alle freien Planstellen ${unit.type === 'abteilung' ? 'dieser Abteilung' : 'dieses Referats'} und darunter besetzen`}
+          />
         )}
 
         {!unit.staffed && (

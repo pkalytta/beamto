@@ -202,16 +202,27 @@ export function fillPost(
   return 'ok';
 }
 
-/** Eine OE und alle OEs darunter (Abteilung → Referate → Sachgebiete), in Baumreihenfolge. */
+/**
+ * Eine OE und alle OEs darunter (Abteilung → Referate → Sachgebiete), in Baumreihenfolge. Der eigene Knoten
+ * (`OWN_NODE`) steht über allem: mit ihm das ganze Haus.
+ */
 export function unitSubtree(state: GameState, rootId: number): number[] {
   const out: number[] = [];
   const visit = (id: number) => {
     out.push(id);
     for (const u of state.org.units) if ((u.parent ?? null) === id) visit(u.id);
   };
-  if (findUnit(state, rootId)) visit(rootId);
+  if (rootId === OWN_NODE) {
+    out.push(OWN_NODE);
+    for (const u of state.org.units) if ((u.parent ?? null) === null) visit(u.id);
+  } else if (findUnit(state, rootId)) {
+    visit(rootId);
+  }
   return out;
 }
+
+/** Welche Stellen eine Sammelbesetzung umfasst: nur die OE selbst oder auch alles darunter. */
+export type FillScope = 'unit' | 'tree';
 
 export interface FillAllPlan {
   /** Stellen, die mit der aktuellen Kasse besetzt würden. */
@@ -225,12 +236,16 @@ export interface FillAllPlan {
  * Alle freien Planstellen einer OE und der OEs darunter: ausgeschrieben, wo es geht, sonst befristet (etwa während
  * der Stellenbesetzungssperre). In Baumreihenfolge, solange die Kasse reicht.
  */
-export function planFillAll(state: GameState, rootId: number): FillAllPlan {
+export function planFillAll(
+  state: GameState,
+  rootId: number,
+  scope: FillScope = 'tree',
+): FillAllPlan {
   const posts: { unit: number; post: PostId; mode: PostMode }[] = [];
   let cash = state.cash;
   let cost = 0;
   let open = 0;
-  for (const unitId of unitSubtree(state, rootId)) {
+  for (const unitId of scope === 'unit' ? [rootId] : unitSubtree(state, rootId)) {
     for (const id of postPlan(state, unitId)) {
       const status = postStatus(state, postAt(state, unitId, id));
       if (status === 'filled' || status === 'advertised') continue;
@@ -253,9 +268,9 @@ export function planFillAll(state: GameState, rootId: number): FillAllPlan {
 }
 
 /** Besetzt alle Stellen aus `planFillAll`. Liefert die Zahl der besetzten Stellen. */
-export function fillAllPosts(state: GameState, rootId: number): number {
+export function fillAllPosts(state: GameState, rootId: number, scope: FillScope = 'tree'): number {
   let n = 0;
-  for (const p of planFillAll(state, rootId).posts) {
+  for (const p of planFillAll(state, rootId, scope).posts) {
     if (fillPost(state, p.unit, p.post, p.mode) === 'ok') n += 1;
   }
   return n;

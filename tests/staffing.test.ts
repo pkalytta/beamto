@@ -342,6 +342,17 @@ describe('Stellenplan: alle Stellen einer OE besetzen', () => {
     expect(planFillAll(s, ref.id).open).toBe(0);
   });
 
+  it('eigener Knoten: nur seine Stellen oder das ganze Haus', () => {
+    const { s, ref } = rank3WithReferat();
+    const own = planFillAll(s, OWN_NODE, 'unit');
+    expect(own.open).toBe(postPlan(s, OWN_NODE).length);
+    expect(own.posts.every((p) => p.unit === OWN_NODE)).toBe(true);
+    const house = planFillAll(s, OWN_NODE);
+    expect(house.open).toBe(own.open + planFillAll(s, ref.id).open);
+    fillAllPosts(s, OWN_NODE);
+    expect(planFillAll(s, OWN_NODE).open).toBe(0);
+  });
+
   it('besetzt nur so viel, wie die Kasse hergibt', () => {
     const { s, ref } = rank3WithReferat();
     const first = planFillAll(s, ref.id).posts[0]!;
