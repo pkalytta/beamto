@@ -28,6 +28,11 @@ export interface RankDef {
   readonly appointment?: string;
   /** Schon spielbar? Sonst endet die Laufbahn vorerst hier. */
   readonly playable: boolean;
+  /**
+   * Vorgänge für Sondermittel: Vielfaches der Grundkosten (fehlt = 1). Ab Rang 4 zeichnet das ganze Haus mit, sonst
+   * bezahlt die Vorgangsproduktion der Abteilungen jeden Antrag aus der Portokasse.
+   */
+  readonly specialFundsFiles?: number;
 }
 
 export const RANKS: readonly RankDef[] = [
@@ -77,6 +82,7 @@ export const RANKS: readonly RankDef[] = [
     startBudget: 5_000_000_000,
     appraisal: [6e10, 2.4e11],
     signing: 100,
+    specialFundsFiles: 100,
     appointment:
       'Mit einem ganzen Gebäudeflügel, mehreren Abteilungen, Stabsstellen nach Wahl und einer Kantine an jedem Dienstsitz. Ihre bisherige Abteilung 2 bleibt als Abteilung im Haus; das Personal wird neu ausgeschrieben.',
     playable: true,

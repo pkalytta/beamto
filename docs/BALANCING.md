@@ -788,3 +788,88 @@ eines voll ausgebauten Rang 3 bringen rund 8 Vorgänge/s, die alte Bürosachbear
 - **Rang 3:** Größere Ansätze im 2. Jahr (1,32 statt 0,63 Mrd. €), danach wieder ähnlich, Quote ab Jahr 3 wie
   vorher an der Wand (91 bis 100 %, active Jahr 4 64 %). Die B-Stellen (3 und 1,5 Mio. €) sind am Anfang von
   Rang 3 sofort bezahlbar und bringen zusammen 4.500 €/s, im Vergleich zu den Kanälen (bis 225.000 €/s) wenig.
+
+## 17. Rang 4: Vizepräsidium (08.12.2026)
+
+M13 Teil 1 macht Rang 4 spielbar (Variante A aus [ENTWURF-RANG4.md](ENTWURF-RANG4.md)): sechs Kanäle, Abteilungen und
+Stabsstellen, neue Planstellen. Ziel: Der aktive Bot braucht rund 3 bis 5 Jahre in Rang 4 bis „übertrifft“
+(Schwelle 60 Mrd. € Abfluss im Rang), Rang 1 bleibt Ziffer für Ziffer gleich, Rang 2 und 3 möglichst unverändert.
+
+**Werte (Stand dieses Abschnitts):**
+
+| Kanal | Preis | Rate je Einheit |
+|---|---|---|
+| E-Dienstwagen ohne Ladesäulen | 2 Mio. € | 900 €/s |
+| Kantinen-Neubau an beiden Dienstsitzen | 8 Mio. € | 3.400 €/s |
+| Corporate-Design-Relaunch | 32 Mio. € | 13.500 €/s |
+| Rechenzentrum mit Cloud-Migration (−5 % Vorgänge je Kauf) | 128 Mio. € | 52.000 €/s |
+| Außenstelle Klein-Pendelitz | 512 Mio. € | 200.000 €/s |
+| Digitalisierungsoffensive (+10 % Beratung je Stufe) | 2 Mrd. € | 750.000 €/s |
+
+- Abteilung: 400 Mio. € (Wachstum ×3), 6.000 €/s, 2 Vorgänge/s, jede weitere Abteilung Stufe ×2
+  (`abteilungTierStep` 0,5 bei `tierScale` 4). Stabsstelle 5.000 €/s. Planstellen: Büroleitung VP 6.000 €/s,
+  Leitung Stabsstelle 4.000 €/s.
+- Sondermittel kosten in Rang 4 das Hundertfache an Vorgängen (`specialFundsFiles: 100` in `ranks.ts`).
+- Seilschaften ab Rang 3 mit wachsendem Teiler (`seilschaftDivisor`, Abschnitt GDD 8.2).
+
+**Was zu schnell war (erste Fassung, aktiver Bot, Median 5 Seeds):** Ansatz im 2. Rang-4-Jahr 124 Mrd. €, im 4.
+685 Mrd. €, „übertrifft“ schon nach dem 1. Jahr. Vier Ursachen, in dieser Reihenfolge behoben:
+
+1. **Seilschaften:** Mit dem festen Teiler (100.000 €) brachte der Abfluss aus Rang 3 rund 400 Seilschaften, also
+   ×9,8 auf alle Raten ab dem ersten Rang-4-Tag. Der Teiler wächst jetzt ab Rang 3 mit dem Startansatz
+   (Startansatz ÷ 15 Mio. €). Rang 1 und 2 rechnen wie bisher. In Rang 3 ändern sich nur die Seilschaften bei der
+   Beförderung nach Rang 4.
+2. **Abteilungen:** zuerst 20.000 €/s und Stufe ×4, damit überholte die Organisation die Kanäle. Jetzt 6.000 €/s und
+   Stufe ×2.
+3. **Sondermittel:** Ein Antrag bringt 10 % des Ansatzes, kostete aber nur ein paar tausend Vorgänge. Bei 70 OEs ist
+   das nichts; die Bots stellten jeden Antrag, die Zuweisungen verdreifachten den Startansatz im ersten Jahr
+   (17,5 Mrd. € Zuweisungen auf 5,5 Mrd. € Ansatz). Mit dem Faktor 100 bleiben es 5 bis 9 Mrd. €.
+4. **Kanalraten:** Die erste Fassung (E-Dienstwagen 1.900 bis Digitalisierungsoffensive 1,6 Mio. €/s) lag je Euro
+   etwa auf Rang-3-Niveau (9 bis 10 €/s je 10.000 €). Jetzt sind es rund 0,47× davon (4,5 bis 3,75 €/s je
+   10.000 €). Seilschaften und Orden aus drei Rängen multiplizieren alles schon zu Beginn, die Kanäle müssen deshalb
+   je Euro schwächer sein als die des Vorrangs.
+
+**Zwischenschritte (aktiver Bot, 3 Seeds, Jahr des ersten „übertrifft“ in Rang 4):**
+
+| Variante | Seed 1 | Seed 2 | Seed 3 |
+|---|---|---|---|
+| nur Abteilungen gesenkt (D2) | 2. Jahr | 1. Jahr | 2. Jahr |
+| + Kanalraten 0,66× (E/H) | 2. Jahr | 2. Jahr | 2. Jahr |
+| + Kanalraten 0,47× und Sondermittel ×100 (I, übernommen) | 3. Jahr | 3. Jahr | 2. Jahr |
+
+Variante I, aktiver Bot: Ansatz im 1. Jahr 5,5 Mrd. € plus 5 bis 9 Mrd. € Zuweisungen, im 2. Jahr 21 bis 41 Mrd. €,
+„herausragend“ (240 Mrd. €) nach dem 4. bis 5. Jahr. Rang 5 bleibt gesperrt, danach verbrennt der Bot weiter mit
+50 bis 90 % Quote, weil die Ansätze schneller wachsen als die Raten.
+
+**Volllauf `npm run sim -- --seeds 5 --years 25 --summary`, vorher (Stand Abschnitt 16) → nachher:**
+
+- **idle:** alle 25 Zeilen identisch (bleibt in Rang 2). **Rang 1 und Rang 2 aller Strategien:** identisch.
+- **Rang 3:** Ansätze, Raten, Lobby und Anträge identisch. Anders sind nur Spalten, in denen einzelne Seeds schon in
+  Rang 4 sitzen (Median „100 % am“ und Quote, active 2040/2041, greedy 2047).
+- **active** (Median): Rang 4 ab 2042 (vorher Rang 3 bis zum Ende).
+
+| Jahr | Rang | Ansatz | Quote | Rate |
+|---|---|---|---|---|
+| 2042 | 4 | 5,50 Mrd. € | 100 % (5/5) | 12,5 Mio. €/s |
+| 2043 | 4 | 21,5 Mrd. € | 100 % (4/5) | 21,3 Mio. €/s |
+| 2044 | 4 | 52,1 Mrd. € | 93,6 % | 55,0 Mio. €/s |
+| 2045 | 4 | 138,7 Mrd. € | 94,1 % | 71,3 Mio. €/s |
+| 2046 | 4 | 170,2 Mrd. € | 61,3 % | 89,9 Mio. €/s |
+| 2048 | 4 | 243,5 Mrd. € | 88,0 % | 125,7 Mio. €/s |
+| 2051 | 4 | 321,7 Mrd. € | 44,6 % | 150,1 Mio. €/s |
+
+  Die erste Fassung (vor den vier Korrekturen) lag 2043 bei 124 Mrd. € Ansatz und 118 Mio. €/s, 2046 bei
+  1,02 Bio. €.
+- **greedy** (Median): Rang 4 ab 2048 (vorher Rang 3 bis zum Ende), 2050 44,8 Mrd. €, 2051 47,9 Mrd. €, also
+  im Median rund 90 Mrd. € Abfluss nach vier Jahren, „übertrifft“ also nach dem 3. oder 4. Jahr.
+
+**Szene (Gebäudeflügel, Software-Rendering in der Testumgebung, 8 s Messung):**
+
+| Szene | 1366×768 | 1920×1080 |
+|---|---|---|
+| Rang 3 (voll ausgebaut) | 47,2 fps, p95 33,4 ms | 22,8 fps, p95 66,7 ms |
+| Rang 4 (drei Geschosse, alle OEs) | 55,1 fps, p95 33,3 ms | 24,0 fps, p95 50,1 ms |
+
+Der Flügel kostet nichts extra: Die Geschosse sind in die gebackene Gebäudetextur eingebaut, Hinweisschilder
+blenden unter Zoom ½ aus, Türschilder unter Zoom ¼. In der Startansicht (Zoom ¼) sind deshalb nur Tür- und
+Stockwerksschilder zu zeichnen.

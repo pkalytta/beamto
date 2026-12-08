@@ -45,6 +45,8 @@ import {
 const ZOOMS = [0.125, 0.25, 0.5, 1, 2, 3, 4, 5, 6] as const;
 /** Unterhalb dieser Zoomstufe sind Türschilder, Aushänge und Überhang-Schilder ausgeblendet (zu viele). */
 const SIGN_MIN_ZOOM = 0.25;
+/** Aushänge erst ab dieser Zoomstufe (die ganze Etage in Rang 3 passt meist bei ½). */
+const NOTICE_MIN_ZOOM = 0.5;
 /** Türschilder: Behördenstandard und (nach dem Corporate-Design-Relaunch) die neue Hausfarbe. */
 const DOOR_STYLE = { color: PAL.ink, background: PAL.paper } as const;
 const CORPORATE_STYLE = { color: PAL.paper, background: 0x7a2a5a } as const;
@@ -485,12 +487,13 @@ export class OfficeScene extends Phaser.Scene {
     }
     // Ganz weit draußen (Gebäudeflügel) blieben nur Schilderhaufen: Türschilder und Aushänge ausblenden.
     const signs = zoom >= SIGN_MIN_ZOOM;
-    for (const label of [
-      ...this.roomLabels.values(),
-      ...this.overflowLabels.values(),
-      ...this.noticeLabels.values(),
-    ]) {
+    for (const label of [...this.roomLabels.values(), ...this.overflowLabels.values()]) {
       if (label.visible !== signs) label.setVisible(signs);
+    }
+    // Aushänge (Wiederbesetzungssperre) sind breit: Im Gebäudeflügel überlappen sie unter Zoom ½ zu einem Brei.
+    const notices = zoom >= NOTICE_MIN_ZOOM;
+    for (const label of this.noticeLabels.values()) {
+      if (label.visible !== notices) label.setVisible(notices);
     }
     this.marker?.setScale(zoom < 1 ? 1 / zoom : 1);
   }

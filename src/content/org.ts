@@ -65,8 +65,8 @@ export const ORG_UNIT_TYPES: Readonly<Record<OrgUnitType, OrgUnitTypeDef>> = {
     minRank: 4,
     basePrice: 400_000_000,
     priceGrowth: 3,
-    rate: 40_000,
-    files: 4,
+    rate: 6_000,
+    files: 2,
     slots: 3,
   },
   // Rang 4: Stabsstellen und Beauftragte direkt unter der Leitung, je mit fester Zuständigkeit.
@@ -76,7 +76,7 @@ export const ORG_UNIT_TYPES: Readonly<Record<OrgUnitType, OrgUnitTypeDef>> = {
     minRank: 4,
     basePrice: 60_000_000,
     priceGrowth: 2.5,
-    rate: 30_000,
+    rate: 5_000,
     files: 1,
     slots: 4,
   },
@@ -108,7 +108,7 @@ export const ORG = {
    * Ab Rang 4: Jede weitere Abteilung ist größer als die vorige. Ihre Referate beginnen so viele Stufen höher
    * (Abteilung 2 = Stufe 0, die nächste Abteilung beginnt bei Stufe 1 …), Referate verbrennen entsprechend mehr.
    */
-  abteilungTierStep: 1,
+  abteilungTierStep: 0.5,
 } as const;
 
 /** Langnamen-Varianten einer Zuständigkeit für Referate und Sachgebiete (GDD 14, „Lustigere Abteilungsnamen“). */

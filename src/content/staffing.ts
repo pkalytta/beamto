@@ -253,7 +253,7 @@ export const POSTS = [
     grade: 'B3',
     tarif: null,
     price: 30_000_000,
-    rate: 24_000,
+    rate: 6_000,
     files: 0.5,
     flavor: 'Plant Termine, die andere absagen. Hat einen eigenen Briefkopf.',
   },
@@ -264,7 +264,7 @@ export const POSTS = [
     grade: 'B2',
     tarif: null,
     price: 20_000_000,
-    rate: 16_000,
+    rate: 4_000,
     files: 0.3,
     flavor:
       'Untersteht direkt der Leitung, berichtet direkt der Leitung, wird direkt nicht gelesen.',

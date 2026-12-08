@@ -1,5 +1,6 @@
 import { ACCIDENT, AUDIT, BALANCE, GRANT, SPECIAL_FUNDS } from '../content/balance';
 import { CHANNEL_BY_ID, CHANNEL_IDS, type ChannelId } from '../content/channels';
+import { rankDef } from '../content/ranks';
 import { ACCIDENTS } from '../content/texts';
 import { filesRate } from './economy';
 import { announce } from './headlines';
@@ -245,7 +246,9 @@ export function claimGrant(state: GameState): GrantEffect | null {
 
 export function specialFundsCost(state: GameState): number {
   return Math.ceil(
-    SPECIAL_FUNDS.files * SPECIAL_FUNDS.costGrowth ** state.usesThisYear.specialFunds,
+    SPECIAL_FUNDS.files *
+      (rankDef(state.rank).specialFundsFiles ?? 1) *
+      SPECIAL_FUNDS.costGrowth ** state.usesThisYear.specialFunds,
   );
 }
 

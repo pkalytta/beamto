@@ -578,6 +578,9 @@ Externe:r weiter und verkauft dem BAMA Gutachten (ein neuer Spielmodus, nur als 
 - Seilschaften ab Rang 3: Der Teiler wächst mit dem Startansatz des Rangs (`100.000 € × Startansatz ÷ 15 Mio. €`,
   in Rang 3 also 2 Mio. €). Mit dem festen Teiler brachte Rang 3 rund 400 Seilschaften (×9 auf alle Raten), Rang 4
   hätte vom ersten Tag an das Zehnfache verbrannt.
+- Sondermittel kosten in Rang 4 das Hundertfache an Vorgängen (`specialFundsFiles` in `ranks.ts`): Das ganze Haus
+  zeichnet mit. Sonst bezahlt die Vorgangsproduktion der Abteilungen jeden Antrag aus der Portokasse, und die
+  Zuweisungen verdreifachen den Startansatz schon im ersten Jahr.
 - Zurückgesetzt werden Kanäle, Genehmigungen, Anträge, Skandal und laufende Ereignisse. Es bleiben Verdienstorden,
   Personalakte, Netzwerk-Baum und das Organigramm (unbesetzt, siehe 8.6).
 - Spielbar sind Rang 1 bis 4 (Rang 4 seit M13 Teil 1). In Rang 4 zeigt die Beurteilung schon den Weg zu Rang 5,
