@@ -1068,3 +1068,21 @@ bleibt so (2/5), wird aber nicht häufiger.
 Rang 3 wird leicht schneller (active: „übertrifft“ in Rang 3 in 3 statt 1 Seed schon im 2. Jahr, Rate −4 bis +8 %),
 Rang 4 deutlich reicher ab dem 3. Jahr (Aufsichtsrat, Netzwerkpflege, Ausgabereste 50 %). „Herausragend“ in Rang 4:
 Jahr 4/4/3/4/4 statt 4/4/4/4/4 (Rang 5 bleibt gesperrt).
+
+## 22. Rang 4 Schwellen nach Netzwerk, Orden und Grundrate nachgezogen (15.12.2026)
+
+Netzwerk-Ebenen (§21), Orden-Boni (§20) und die höhere Grundrate (§18) haben Rang 4 beschleunigt:
+Mit 90 / 300 Mrd. € erreichte active „übertrifft“ in zwei von fünf Seeds schon im 2. Jahr und „herausragend“
+einmal im 3. Jahr. Ziel bleibt: „übertrifft“ nicht vor dem 3. Jahr, „herausragend“ nicht vor dem 4. Jahr.
+
+Messung `runCampaign`, Seeds 1–5, 22 Jahre, Angabe `Eintritt:übertrifft/herausragend` (Jahr im Rang):
+
+| Rang 4 `appraisal` | active |
+|---|---|
+| 90 / 300 Mrd. € (alt) | 2040:3/4 2041:2/4 2039:2/3 2041:3/4 2039:3/4 |
+| 120 / 360 Mrd. € | 2040:3/4 2041:3/4 2039:2/3 2041:3/4 2039:3/4 |
+| **160 / 500 Mrd. € (neu)** | 2040:3/5 2041:3/5 2039:3/4 2041:3/5 2039:3/5 |
+| 200 / 600 Mrd. € | 2040:3/5 2041:3/5 2039:3/4 2041:4/5 2039:3/5 |
+
+greedy erreicht Rang 4 erst 2045 bis 2047 und in 22 Jahren keine höhere Beurteilung. Die Schwellen wirken nur
+auf die Beurteilung (Rang 5 ist gesperrt); der Spielverlauf bleibt gleich.

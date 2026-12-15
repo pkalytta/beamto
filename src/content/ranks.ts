@@ -80,7 +80,7 @@ export const RANKS: readonly RankDef[] = [
     area: 'Behördenhaushalt des BAMA',
     areaShort: 'Behördenhaushalt',
     startBudget: 5_000_000_000,
-    appraisal: [9e10, 3e11],
+    appraisal: [1.6e11, 5e11],
     signing: 200,
     specialFundsFiles: 100,
     appointment:
