@@ -30,6 +30,7 @@ import {
   type SkipReport,
 } from './core/offline';
 import { awardSecretOrder, type SecretOrderId } from './core/eggs';
+import { holdXmasParty, type XmasPartyResult } from './core/xmasParty';
 import { randomSeed } from './core/rng';
 import {
   exportSave,
@@ -311,6 +312,11 @@ export class GameController {
 
   requestSpecialFunds(): SpecialFundsResult {
     return this.act(() => requestSpecialFunds(this.state));
+  }
+
+  /** Weihnachtsfeier beantragen (einmal je Haushaltsjahr im Dezember des Spielkalenders). */
+  holdXmasParty(): XmasPartyResult {
+    return this.act(() => holdXmasParty(this.state));
   }
 
   commissionReport(): CountermeasureResult {

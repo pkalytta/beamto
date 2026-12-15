@@ -1,10 +1,12 @@
 import { scandalLevel } from '../core/economy';
 import type { GameController } from '../game';
 import { dateGags, markAprilFools } from './eggs';
+import { xmasGags } from './xmas';
 
 /**
  * Nachrichtenticker: zuerst die neuesten Eilmeldungen, dann Füllmeldungen der Redaktion
- * passend zur Skandal-Stufe (beide aus src/core/headlines.ts). Dazu die Datums-Gags aus ./eggs.ts.
+ * passend zur Skandal-Stufe (beide aus src/core/headlines.ts). Dazu die Datums-Gags aus ./eggs.ts und im Advent
+ * (echtes Datum) die Weihnachtsmeldungen aus ./xmas.ts.
  */
 export function Ticker({ game }: { game: GameController }) {
   const s = game.state;
@@ -15,6 +17,7 @@ export function Ticker({ game }: { game: GameController }) {
     [
       ...s.news,
       ...dateGags(today, s.history.length),
+      ...xmasGags(today),
       ...s.headlines.filler.filter((f) => !s.news.includes(f)),
     ],
     today,

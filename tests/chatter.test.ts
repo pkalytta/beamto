@@ -63,6 +63,7 @@ const CALM: ChatterSituation = {
   it: false,
   consultants: false,
   paused: false,
+  xmas: false,
 };
 
 const CLERK: ChatterSpeaker = {

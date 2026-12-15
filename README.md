@@ -79,7 +79,7 @@ in Betrieb. Rang 4 Teil 2 (Haushaltsverhandlung) sowie Ränge 5 und 6 folgen.
 - **Flurfunk:** Das Personal sagt ab und zu etwas in kleinen Pixel-Sprechblasen (über 350 Sprüche je Tätigkeit und Lage:
   Dezemberfieber, leere Kasse, Presse vor der Tür, Skandal, Wahljahr …) und kommentiert, was man kauft und beschließt
   („Ein weiterer Berater wird sicher helfen.“). Abschaltbar in den Einstellungen.
-- **Verdienstorden** (32 Erfolge in drei Stufen: Ehrennadeln +2 % Vorgänge, Verdienstmedaillen +3 % Verbrennung,
+- **Verdienstorden** (33 Erfolge in drei Stufen: Ehrennadeln +2 % Vorgänge, Verdienstmedaillen +3 % Verbrennung,
   Verdienstkreuze je ein Sondereffekt wie stärkeres Dezemberfieber oder billigere Kanäle) und die **Personalakte** mit
   Statistik und Beurteilungen.
 - **Bestenliste** (freiwillig, aus der Personalakte): Pseudonym plus Rekorde in fünf Kategorien, vom „Bundesverdienst
@@ -91,6 +91,10 @@ in Betrieb. Rang 4 Teil 2 (Haushaltsverhandlung) sowie Ränge 5 und 6 folgen.
   Spielkern), Kontext-„?“ an Kennzahlen, „Warum ist mein Ansatz so?“ mit der echten Rechnung am Jahresabschluss und
   einmalige Umlaufzettel beim ersten Kontakt mit neuen Systemen.
 - **Eilmeldungen-Ticker** mit über 180 Vorlagen, die auf das Spielgeschehen reagieren.
+- **Advent:** Im Dezember des Spielkalenders lässt sich einmal je Haushaltsjahr die **Weihnachtsfeier** beantragen
+  (zählt als Abfluss, danach Glühweinrausch, manchmal Pressefotos). Vom 1. bis 26.12. (echtes Datum) steht vor dem
+  Amt ein Weihnachtsbaum, der mit dem Rang wächst, das Personal trägt Mützen, Flurfunk und Ticker sind
+  weihnachtlich. Im Dev-Server schaltet `?xmas=1` das auch außerhalb des Advents ein.
 - **Dienstschluss:** Offline läuft das Amt mit 25 % weiter (bis zu 8 h), Bericht bei der Rückkehr.
 - **Speichern** automatisch alle 30 Sekunden und beim Verlassen der Seite, dazu **Export und Import** als Code.
 - **Mobil:** Szene oben fest, Reiterleiste unten (Kanäle, Haushalt, Presse, Akte).

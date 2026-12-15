@@ -180,9 +180,12 @@ export interface ChatterSituation {
   readonly consultants: boolean;
   /** Jahresabschluss offen: Das Haus hält die Luft an. */
   readonly paused: boolean;
+  /** Advent nach dem echten Datum (rein kosmetisch, src/ui/xmas.ts). */
+  readonly xmas: boolean;
 }
 
-export function chatterSituation(state: GameState): ChatterSituation {
+/** Lage aus dem Spielstand; `xmas` kommt vom echten Datum (nicht aus dem Spielkern). */
+export function chatterSituation(state: GameState, xmas = false): ChatterSituation {
   const level = scandalLevel(state);
   return {
     december: isDecember(state.elapsedInYear),
@@ -198,6 +201,7 @@ export function chatterSituation(state: GameState): ChatterSituation {
     it: (state.owned.lizenzen ?? 0) > 0 || state.projects.active.some((p) => p.type === 'it'),
     consultants: state.consulting.engagements.length > 0,
     paused: state.yearEnd !== null,
+    xmas,
   };
 }
 
@@ -224,6 +228,7 @@ export function activeMoods(
   if (s.december && !s.broke) out.push(['dezember', 0.4]);
   if (s.rush && !s.broke) out.push(['rausch', 0.2]);
   if (s.election) out.push(['wahljahr', 0.2]);
+  if (s.xmas) out.push(['weihnachten', 0.3]);
   return out;
 }
 
@@ -264,6 +269,7 @@ export interface ChatterSnapshot {
   readonly workingGroup: number;
   readonly network: number;
   readonly election: number;
+  readonly xmasParties: number;
 }
 
 export function chatterSnapshot(state: GameState): ChatterSnapshot {
@@ -310,6 +316,7 @@ export function chatterSnapshot(state: GameState): ChatterSnapshot {
     workingGroup: state.usesThisYear.workingGroup,
     network: Object.values(state.network).filter(Boolean).length,
     election: state.politics.lastElection?.year ?? 0,
+    xmasParties: state.xmasParty.held,
   };
 }
 
@@ -428,6 +435,7 @@ export function detectChatterEvents(prev: ChatterSnapshot, next: ChatterSnapshot
   if (next.workingGroup > prev.workingGroup) out.push(event('arbeitskreis', ANY, 2));
   if (next.network > prev.network) out.push(event('netzwerk', { kind: 'office' }, 1));
   if (next.election > prev.election) out.push(event('wahl', ANY, 3));
+  if (next.xmasParties > prev.xmasParties) out.push(event('weihnachtsfeier', ANY, 3));
   return out;
 }
 

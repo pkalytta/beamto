@@ -9,6 +9,7 @@
 import Phaser from 'phaser';
 import type { GameState } from '../core/state';
 import { flurfunk } from '../ui/flurfunkStore';
+import { xmasActive } from '../ui/xmas';
 import {
   bubbleDuration,
   bubbleText,
@@ -95,7 +96,7 @@ export class SpeechBubbles {
     if (state !== this.state) {
       this.state = state;
       this.snapshot = chatterSnapshot(state);
-      this.situation = chatterSituation(state);
+      this.situation = chatterSituation(state, xmasActive());
       this.director = new ChatterDirector(state.names.seed);
       this.hideAll();
     }
@@ -106,7 +107,7 @@ export class SpeechBubbles {
       const next = chatterSnapshot(state);
       const events = this.snapshot ? detectChatterEvents(this.snapshot, next) : [];
       this.snapshot = next;
-      this.situation = chatterSituation(state);
+      this.situation = chatterSituation(state, xmasActive());
       // Ausgeschaltet: weiter vergleichen (damit beim Einschalten nichts Altes nachkommt), aber nichts vormerken.
       if (this.enabled) this.director.push(events);
     }
@@ -291,7 +292,7 @@ const HEAD_ROWS = 4;
  * Kopf des Sprechers in Weltpixeln: die oberste deckende Stelle des Bildes (bei Figuren des Ruhebilds, damit ein
  * erhobener Arm die Blase nicht verschiebt). Ausgemessen wird einmal je Textur, danach aus dem Zwischenspeicher.
  */
-function headOf(sprite: Phaser.GameObjects.Image): { x: number; y: number } {
+export function headOf(sprite: Phaser.GameObjects.Image): { x: number; y: number } {
   const texture = sprite.texture;
   const frame = texture.has('0') ? texture.get('0') : sprite.frame;
   const key = `${texture.key}|${frame.name}`;

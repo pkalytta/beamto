@@ -10,6 +10,7 @@ import { createLobbyState, type LobbyState } from './lobbyState';
 import { createConsultingState, type ConsultingState } from './consultingState';
 import { createPoliticsState, type PoliticsState } from './politicsEffects';
 import { createProjectsState, type ProjectsState } from './projectState';
+import { createXmasPartyState, type XmasPartyState } from './xmasPartyState';
 
 export { pushNews } from './headlines';
 
@@ -234,6 +235,8 @@ export interface GameState {
   consulting: ConsultingState;
   /** Namen: Spielfigur und Namens-Seed für alle Figuren und Abteilungen (src/core/names.ts). */
   names: NamesState;
+  /** Weihnachtsfeier: einmal je Haushaltsjahr im Dezember (src/core/xmasParty.ts). */
+  xmasParty: XmasPartyState;
 }
 
 function recordOf<T>(value: T): Record<ChannelId, T> {
@@ -296,6 +299,7 @@ export function createInitialState(seed = 1): GameState {
     projects: createProjectsState(),
     consulting: createConsultingState(seed),
     names: createNamesState(seed),
+    xmasParty: createXmasPartyState(),
   };
   refreshFiller(state);
   return state;

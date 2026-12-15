@@ -22,6 +22,7 @@ import {
   CONSULTING_TRIGGERS,
 } from './consultingHeadlines';
 import { ensembleFull, ensembleShort } from './names';
+import { XMAS_HEADLINES, XMAS_TRIGGER_PARAMS, XMAS_TRIGGERS } from './xmasHeadlines';
 
 /** Skandal-Stufe: 0 = ruhig, 1 = Lokalpresse, 2 = Hauptstadtpresse, 3 = Untersuchungsausschuss. */
 export type HeadlineLevel = 0 | 1 | 2 | 3;
@@ -81,6 +82,8 @@ export const HEADLINE_TRIGGERS = [
   'bau-finish',
   // Beratung (GDD 14)
   ...CONSULTING_TRIGGERS,
+  // Weihnachtsfeier (GDD 14)
+  ...XMAS_TRIGGERS,
 ] as const;
 
 export type HeadlineTrigger = (typeof HEADLINE_TRIGGERS)[number];
@@ -156,6 +159,7 @@ export const TRIGGER_PARAMS: Readonly<Record<HeadlineTrigger, readonly HeadlineP
   'bau-delay': ['projekt', 'n'],
   'bau-finish': ['projekt', 'betrag'],
   ...CONSULTING_TRIGGER_PARAMS,
+  ...XMAS_TRIGGER_PARAMS,
 };
 
 export interface HeadlineTemplate {
@@ -734,4 +738,5 @@ export const HEADLINE_TEMPLATES: readonly HeadlineTemplate[] = [
   ]),
   // Beratung (GDD 14): alle Häuser erfunden
   ...CONSULTING_HEADLINES,
+  ...XMAS_HEADLINES,
 ];

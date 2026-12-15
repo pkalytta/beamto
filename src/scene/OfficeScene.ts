@@ -11,7 +11,7 @@ import { deskSpeaker, type ChatterAnchor } from './chatter';
 import { projectRoom } from './consultingRoom';
 import { Nameplates } from './nameplates';
 import { roomKindOf } from './nameTexts';
-import { SpeechBubbles, type SpeakerView } from './speechBubbles';
+import { headOf, SpeechBubbles, type SpeakerView } from './speechBubbles';
 import { isoDepth, isoToScreen } from './iso';
 import {
   computeLayout,
@@ -25,6 +25,7 @@ import { PAL } from './pixels';
 import { labelScaleFor, PixelLabel } from './pixelLabel';
 import { ProjectSite } from './projectSite';
 import { Surroundings } from './surroundings';
+import { XmasDecor, type HeadSpot } from './xmasDecor';
 import {
   artFrames,
   artHeight,
@@ -66,6 +67,8 @@ const OVERLAY_DEPTH = 1_000_000;
 /** Akten-Konfetti (Easter Egg): so viele Klopfer auf einen Aktenschrank, höchstens so weit auseinander (ms). */
 const CABINET_TAPS = 10;
 const CABINET_TAP_GAP_MS = 1500;
+/** Oberkante des Kopfs der sitzenden Person in der Schreibtisch-Kunst (Pixel über dem Boden). */
+const DESK_HEAD_Z = 26;
 /** Pause zwischen zwei Zoomstufen, wenn die Kamera nach einer Beförderung herauszoomt. */
 const RANK_ZOOM_STEP_MS = 260;
 /** Mobil (unter `lg`) liegt die Kanal-Liste in einem eigenen Reiter. */
@@ -146,6 +149,8 @@ export class OfficeScene extends Phaser.Scene {
   private readonly consulting = new ConsultingSite(this, this.reducedMotion);
   /** Umgebung: Innenhof, Straße, Nachbarblock, Jahreszeiten (surroundings.ts). */
   private readonly surroundings = new Surroundings(this, this.reducedMotion);
+  /** Weihnachts-Gimmicks nach echtem Datum: Baum, Mützen, Lametta-Easter-Egg (xmasDecor.ts). */
+  private xmas!: XmasDecor;
 
   // Kamera
   private userCamera = false;
@@ -192,6 +197,15 @@ export class OfficeScene extends Phaser.Scene {
       this.reducedMotion,
     );
 
+    this.xmas = new XmasDecor(
+      this,
+      this.reducedMotion,
+      () => this.xmasHeads(),
+      () => this.drag?.active === true || this.pinch !== null,
+    );
+    this.xmas.onLametta = () => this.game_.awardSecretOrder('engel');
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.xmas.destroy());
+
     this.unsubscribe = this.game_.onBurn((amount, source) =>
       this.spawnBurnText(amount, source === 'ui' ? null : source),
     );
@@ -222,6 +236,28 @@ export class OfficeScene extends Phaser.Scene {
     this.nameplates.update(this.cameras.main.zoom, this.layoutData);
     this.surroundings.update(this.layoutData, this.game_.state.elapsedInYear, delta);
     this.bubbles.update(delta);
+    this.xmas.update(delta, this.layoutData);
+  }
+
+  /** Köpfe für die Weihnachtsmützen: Sachbearbeitung am Schreibtisch, Figuren, Berater:innen. */
+  private xmasHeads(): HeadSpot[] {
+    const out: HeadSpot[] = [];
+    for (const view of this.views.values()) {
+      const { obj, sprite } = view;
+      if ((obj.kind !== 'desk' && obj.kind !== 'chefdesk') || !sprite.visible) continue;
+      // Kopf der sitzenden Person in der Schreibtisch-Kunst (textures.ts, `person` bei 0,82 | 0,45).
+      const top = isoToScreen(obj.x + 1, obj.y + 0.6, DESK_HEAD_Z);
+      out.push(top);
+    }
+    const people: Phaser.GameObjects.Image[] = [
+      ...this.ambient.figureList().map((f) => f.sprite),
+      ...this.consulting.figures.map((f) => f.image),
+    ];
+    for (const sprite of people) {
+      if (!sprite.visible || !sprite.active) continue;
+      out.push(headOf(sprite));
+    }
+    return out;
   }
 
   /* ----------------------------------------------------------- Flurfunk */
