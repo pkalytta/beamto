@@ -342,6 +342,17 @@ export const ORDERS = [
     ribbon: ['#f3ebd8', '#24408e'],
     secret: true,
   },
+  {
+    id: 'engel',
+    name: 'Engel des Mittelabflusses',
+    tier: 'nadel',
+    text: 'Im Advent 24-mal auf den Weihnachtsbaum vor dem Amt geklickt.',
+    flavor:
+      'Für unermüdlichen Einsatz am Lametta, auch nach Dienstschluss und ohne Haushaltsstelle dafür.',
+    goal: 1,
+    ribbon: ['#3f6b4f', '#ffcf3f'],
+    secret: true,
+  },
   // --- Rang 3: Abteilungsleitung ----------------------------------------------
   {
     id: 'eckbuero',

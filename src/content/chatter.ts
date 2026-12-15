@@ -237,7 +237,9 @@ export type ChatterMood =
   | 'befoerdert'
   | 'wahljahr'
   | 'sperre'
-  | 'unfall';
+  | 'unfall'
+  // Nur im Advent nach dem echten Datum (1. bis 26.12., src/ui/xmas.ts), unabhängig vom Spielkalender
+  | 'weihnachten';
 
 export const CHATTER_MOODS: Readonly<Record<ChatterMood, readonly string[]>> = {
   dezember: [
@@ -318,6 +320,22 @@ export const CHATTER_MOODS: Readonly<Record<ChatterMood, readonly string[]>> = {
     'Ich fass da nichts an.',
     'Störung gemeldet. 2019.',
   ],
+  weihnachten: [
+    'Wer hat meinen Wichtel?',
+    'Lametta ist Verbrauchsmaterial.',
+    'Glühwein erst ab 15 Uhr.',
+    'Ist der Baum genehmigt?',
+    'Frohe Feiertage! Vorbehaltlich.',
+    'Plätzchen sind Gemeingut.',
+    'Die Mütze ist Dienstkleidung.',
+    'Baum brandschutzgeprüft?',
+    'Wichteln bitte mit Beleg.',
+    'Ab dem 24. bin ich im Urlaub.',
+    'Kerzen? Nur LED, Vorschrift.',
+    'Lichterkette ohne Prüfplakette.',
+    'Wunschzettel in dreifacher Ausfertigung.',
+    'Der Spekulatius ist inventarisiert.',
+  ],
 };
 
 /** Reaktionen auf Spieleraktionen. Der Kauf eines Kanals hat eigene Sprüche (`CHATTER_PURCHASES`). */
@@ -351,7 +369,8 @@ export type ChatterReaction =
   | 'arbeitskreis'
   | 'befoerderung'
   | 'netzwerk'
-  | 'wahl';
+  | 'wahl'
+  | 'weihnachtsfeier';
 
 export const CHATTER_REACTIONS: Readonly<Record<ChatterReaction, readonly string[]>> = {
   // Kauf ohne eigene Sprüche des Kanals (Rückfall)
@@ -478,6 +497,13 @@ export const CHATTER_REACTIONS: Readonly<Record<ChatterReaction, readonly string
     'Wer regiert jetzt? Egal.',
     'Neues Türschild für oben.',
     'Die Bilder müssen umgehängt werden.',
+  ],
+  weihnachtsfeier: [
+    'Weihnachtsfeier! Wer zahlt?',
+    'Wer hält die Rede?',
+    'Glühwein für alle!',
+    'Bitte keine Fotos!',
+    'Ich hab einen Locher gewichtelt.',
   ],
 };
 

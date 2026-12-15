@@ -1414,6 +1414,33 @@ Nachtragshaushalt, Jubiläumsbeschaffung.
   - [ ] **Kasse genau 0,00 € zum Jahresende → Orden „Punktlandung“:** nicht gebaut, weil es den Orden
     „Punktlandung“ schon gibt (genau 100,00 %, Kasse erst in der letzten Dezemberwoche leer). Ein zweiter Orden
     für „Kasse leer“ wäre kein Easter Egg, das passiert in fast jedem vollständigen Jahr.
+  - [x] **Weihnachts-Gimmicks** (Entscheidung der Spielleitung, Dezember 2026). Alles Kosmetische hängt am
+    **echten Datum** der Geräteuhr, 1. bis 26.12. (`isXmasSeason`/`xmasActive` in `src/ui/xmas.ts`, reine Funktionen
+    mit dem Datum als Parameter; im Dev-Server `?xmas=1` an, `?xmas=0` aus, im Produktions-Build nur das Datum). Die
+    Spielmechanik hängt am **Spiel-Dezember**.
+    - [x] **Weihnachtsfeier** (Spiel-Dezember, `src/core/xmasParty.ts`, Teilzustand `state.xmasParty` mit Sanitizer,
+      alte Stände laden „noch nie gefeiert“): einmal je Haushaltsjahr, Karte „Weihnachtsfeier“ unter der
+      Haushaltsüberwachung (mobil im Reiter „Haushalt“). Kostet 4 % des Ansatzes (mind. 500 €, zählt als
+      Mittelabfluss), danach Glühweinrausch ×1,5 für 20 s (Banner in der Szene). Bei etwa jeder vierten Feier landen
+      Fotos in der Presse: +15 % Skandal und eigene Schlagzeilen (`src/content/xmasHeadlines.ts`). Ob, folgt aus
+      einem Hash von Namens-Seed und Haushaltsjahr, der Spiel-Zufall bleibt unberührt. Programm der Feier (Glühwein
+      aus dem Kaffeeautomaten, Wichteln, Catering per Direktvergabe, Rede der Leitung …) je Jahr anders
+      (`src/content/xmas.ts`). Dienstanweisung: Abschnitt „Weihnachtsfeier“ im Kapitel 5 (Dezemberfieber). Flurfunk
+      reagiert (Reaktion `weihnachtsfeier`). Der aktive Bot feiert (BALANCING.md, Abschnitt 23).
+    - [x] **Baum und Mützen** (`src/scene/xmasDecor.ts`, Kunst in `src/scene/textures-xmas.ts`, Standort in
+      `src/scene/xmasLayout.ts`): Weihnachtsbaum vorn links auf dem Vorplatz neben dem Behördenschild, wächst mit
+      dem Rang (Rang 1 Topfpflanze mit Lametta, Rang 2 kleine Tanne, Rang 3 große Tanne mit Geschenken, ab Rang 4
+      Riesenbaum mit Stern), gemalt mit dem Iso-Maler. Weihnachtsmützen als Überlage über den Köpfen der
+      Sachbearbeitung am Schreibtisch, der Figuren und der Berater:innen (Bilder aus einem Pool, Lage alle 400 ms).
+      Unabhängig davon stehen im Spiel-Dezember weiter Schnee, Lichterketten und der Baum am Gehweg.
+    - [x] **Flurfunk und Ticker:** Lage `weihnachten` mit 14 Sprüchen (zwei Zeilen à 28 Zeichen, Pixelschrift,
+      Test in `tests/chatter.test.ts`), dazu je Tag zwei Advents-Meldungen im Ticker aus 14 Vorlagen
+      („Rentierschlitten europaweit ausgeschrieben“, „Weihnachtsmann ohne Zuständigkeit“, „Wichtelbudget nicht
+      abgeflossen“ …). Keine realen Personen, Parteien oder Firmen, keine religiösen Spitzen.
+    - [x] **Lametta-Easter-Egg:** 24 Klicks in Folge auf den Baum (höchstens 2 s Pause) lassen Lametta über das
+      Bild regnen (mit „Bewegung reduzieren“ stehende Fäden für 2 s) und verleihen den versteckten Orden „Engel des
+      Mittelabflusses“ (Ehrennadel). Nur im Zeitraum, weil der Baum nur dann steht. Hinweis als Vorgang 8 im Anhang
+      „Unerledigte Vorgänge“. Tests: `tests/xmas.test.ts`.
   - Versteckte Orden (`secret: true` in `src/content/achievements.ts`) stehen in der Personalakte bis zur
     Verleihung als „Verschlusssache“; sie zählen wie alle Orden zum Ordensbonus (+1 %). Ohne neuen Teilzustand im
     Spielstand: verliehen ist verliehen (`state.orders`); der Komet-Zähler steckt in

@@ -9,7 +9,11 @@ import type { GameState } from './state';
  */
 
 /** Versteckte Orden, die ein Easter Egg direkt verleiht (Bedingung im UI, nicht im Spielstand). */
-export const SECRET_ORDERS = ['erledigt', 'fussnoten'] as const satisfies readonly OrderId[];
+export const SECRET_ORDERS = [
+  'erledigt',
+  'fussnoten',
+  'engel',
+] as const satisfies readonly OrderId[];
 
 export type SecretOrderId = (typeof SECRET_ORDERS)[number];
 

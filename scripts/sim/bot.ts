@@ -2,7 +2,7 @@
  * Balancing-Bots (M7): reine Strategien, die einen Spielstand nur über die Aktionen des Spielkerns
  * verändern, genau wie das UI. Kein Zufall, keine Uhr: Bei gleichem Seed spielt ein Bot immer gleich.
  */
-import { AUDIT, SCANDAL, YEAR_SECONDS } from '../../src/content/balance';
+import { AUDIT, SCANDAL, XMAS_PARTY, YEAR_SECONDS } from '../../src/content/balance';
 import {
   CHANNEL_BY_ID,
   CHANNEL_IDS,
@@ -31,6 +31,7 @@ import {
 } from '../../src/core/scandal';
 import { NETWORK_BY_ID, NETWORK_IDS } from '../../src/content/network';
 import { appraisal, canPromote } from '../../src/core/career';
+import { holdXmasParty, xmasPartyAvailable, xmasPartyCost } from '../../src/core/xmasParty';
 import { tendNetwork, unlockNode } from '../../src/core/network';
 import {
   attachUnit,
@@ -388,6 +389,16 @@ function react(bot: Bot, state: GameState): void {
     requestSpecialFunds(state) === 'ok'
   ) {
     a.specialFunds += 1;
+  }
+
+  // Weihnachtsfeier im Dezember: kostet nur Geld (zählt als Abfluss), wenn ein Pressefoto den Skandal nicht
+  // in die Hauptstadtpresse trägt.
+  if (
+    xmasPartyAvailable(state) &&
+    state.cash >= xmasPartyCost(state) &&
+    state.scandal + XMAS_PARTY.leakScandal < SCANDAL.levelThresholds[1]
+  ) {
+    holdXmasParty(state);
   }
 
   reactToCircular(state);

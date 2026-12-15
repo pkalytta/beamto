@@ -116,6 +116,7 @@ export function clearEvents(state: GameState): void {
   state.accident = null;
   state.grant = null;
   state.rushUntil = 0;
+  state.xmasParty.boostUntil = 0;
 }
 
 // --- Rechnungshof ---------------------------------------------------------

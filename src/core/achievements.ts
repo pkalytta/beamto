@@ -75,6 +75,7 @@ const PROGRESS: Readonly<Record<OrderId, (s: GameState) => number>> = {
   // Versteckte Orden der Easter Eggs: Bedingung im UI, verliehen über core/eggs.ts.
   erledigt: (s) => (s.orders.erledigt !== undefined ? 1 : 0),
   fussnoten: (s) => (s.orders.fussnoten !== undefined ? 1 : 0),
+  engel: (s) => (s.orders.engel !== undefined ? 1 : 0),
   eckbuero: (s) => (s.rank >= 3 ? 1 : 0),
   vollausbau: (s) => s.org.units.filter((u) => u.type === 'referat' && u.staffed).length,
 };

@@ -38,6 +38,7 @@ import {
   type YearEndReport,
   type YearRecord,
 } from './state';
+import { sanitizeXmasParty } from './xmasPartyState';
 
 /*
  * Spielstand: Serialisierung, Prüfung, Migrationen und Export-Code (TECH.md Abschnitt 6).
@@ -439,6 +440,7 @@ function sanitizeState(raw: RawState): GameState {
     projects: sanitizeProjects(raw.projects),
     consulting: sanitizeConsulting(raw.consulting, base.consulting, BALANCE.firstYear),
     names: sanitizeNames(raw.names, base.names),
+    xmasParty: sanitizeXmasParty(raw.xmasParty),
   };
   // Knoten und Netzwerkpflege höherer Ebenen gibt es erst ab ihrem Rang (ältere Stände kennen beides nicht).
   state.network = networkRecord(raw.network, state.rank);

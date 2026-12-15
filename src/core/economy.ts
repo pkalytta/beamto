@@ -1,4 +1,12 @@
-import { ACCIDENT, AUDIT, BALANCE, GRANT, SCANDAL, YEAR_SECONDS } from '../content/balance';
+import {
+  ACCIDENT,
+  AUDIT,
+  BALANCE,
+  GRANT,
+  SCANDAL,
+  XMAS_PARTY,
+  YEAR_SECONDS,
+} from '../content/balance';
 import { CHANNEL_BY_ID, CHANNEL_IDS, type ChannelDef, type ChannelId } from '../content/channels';
 import { rankDef } from '../content/ranks';
 import { isDecember } from './calendar';
@@ -20,6 +28,7 @@ import {
 } from './staffing';
 import { projectsBaseRate, projectsSavingsBaseRate, projectsVisibleBaseRate } from './projectRates';
 import type { GameState } from './state';
+import { isXmasBoostActive } from './xmasPartyState';
 import { lobbyFilesFactor, lobbyPriceFactor, lobbyRateFactor } from './lobbyState';
 import {
   consultingBaseRate,
@@ -128,6 +137,7 @@ export function globalMultiplier(state: GameState): number {
   const level = scandalLevel(state);
   m *= level === 3 ? SCANDAL.inquiryMultiplier : SCANDAL.levelMultipliers[level];
   if (isRushActive(state)) m *= GRANT.rushMultiplier;
+  if (isXmasBoostActive(state)) m *= XMAS_PARTY.boostMultiplier;
   return m * consultingBoostFactor(state);
 }
 
@@ -187,6 +197,7 @@ export function capacityRate(state: GameState): number {
     scandal: 0,
     inquiry: null,
     rushUntil: 0,
+    xmasParty: { ...state.xmasParty, boostUntil: 0 },
     accident: null,
     projects: { ...state.projects, incident: null },
     consulting: { ...state.consulting, boost: null },

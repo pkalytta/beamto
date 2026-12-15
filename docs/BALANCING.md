@@ -1086,3 +1086,46 @@ Messung `runCampaign`, Seeds 1–5, 22 Jahre, Angabe `Eintritt:übertrifft/herau
 
 greedy erreicht Rang 4 erst 2045 bis 2047 und in 22 Jahren keine höhere Beurteilung. Die Schwellen wirken nur
 auf die Beurteilung (Rang 5 ist gesperrt); der Spielverlauf bleibt gleich.
+
+## 23. Weihnachtsfeier im Spiel-Dezember (15.12.2026)
+
+Entscheidung der Spielleitung (Weihnachts-Gimmicks, GDD 14): Einmal je Haushaltsjahr kann im Dezember des
+Spielkalenders die Weihnachtsfeier beantragt werden. Alles andere (Baum, Mützen, Flurfunk, Ticker, Lametta) ist rein
+kosmetisch und hängt am echten Datum; es berührt den Spielkern nicht.
+
+- **Werte** (`XMAS_PARTY` in `src/content/balance.ts`): Kosten 4 % des Ansatzes (mindestens 500 €), sofort als
+  Mittelabfluss verbucht; danach Glühweinrausch ×1,5 auf alle Raten für 20 Spielsekunden (der Dezember dauert 60);
+  bei etwa jeder vierten Feier (25 %) Pressefotos mit +15 % Skandal und eigenen Schlagzeilen. Der Rausch zählt nicht
+  zur Grundrate der Bedarfsanmeldung (`capacityRate`) und endet am Jahresabschluss.
+- **Zufall:** Ob Fotos auftauchen, folgt aus einem Hash von Namens-Seed und Haushaltsjahr (wie bei Komet), nicht aus
+  `state.rng`. Ein erster Entwurf zog `random(state)`; das verschob den Zufallsstrom und würfelte den ganzen weiteren
+  Verlauf um (active: Rang 4 in Seed 1–3 im Median von 2040 auf 2041). Mit dem Hash bleiben Prüfungen, Unfälle und
+  Bescheide gleich, es wirken nur Kosten, Rausch und Skandal.
+- **Bot:** Der aktive Bot (`react` in `scripts/sim/bot.ts`) feiert, sobald es geht, wenn die Kasse reicht und ein
+  Pressefoto den Skandal nicht in die Hauptstadtpresse trägt. Idle und greedy feiern nicht.
+
+**`npm run sim -- --seeds 3 --years 14 --summary`, vorher → nachher (Median):**
+
+- **idle und greedy:** alle Zeilen identisch.
+- **active, Rang 1:** 2027 100 % am 06.12. → 05.12., sonst gleich; 2028 identisch; 2029 gleicher Ansatz
+  (234.256 €), Rate 205 → 190 €/s, Anträge 8 → 7; 2030 Ansatz 651.653 → 754.546 €, Quote 100 → 100 %, Skandalspitze
+  36 → 76 % (ein anderer Antragspfad, zwei Rügen statt keiner). Die Unterschiede in Rang 1 kommen nur von der
+  Feier selbst (Abfluss, Rausch, Skandal) und den Entscheidungen des Bots danach.
+- **active, Beförderungen (Median Seeds 1–3):** Rang 2 ab 2031 → 2031, Rang 3 ab 2036 → 2035, Rang 4 ab 2040 →
+  2040.
+
+**Beförderungsjahre active, Seeds 1–8, vorher → nachher:**
+
+| Seed | Rang 2 | Rang 3 | Rang 4 |
+|---|---|---|---|
+| 1 | 2031 → 2031 | 2036 → 2035 | 2040 → 2040 |
+| 2 | 2032 → 2031 | 2036 → 2035 | 2041 → 2039 |
+| 3 | 2031 → 2031 | 2035 → 2036 | 2039 → 2040 |
+| 4 | 2031 → 2032 | 2037 → 2037 | 2041 → 2041 |
+| 5 | 2031 → 2031 | 2035 → 2035 | 2039 → 2040 |
+| 6–8 | gleich | gleich | gleich |
+| **Median** | **2031 → 2031** | **2036 → 2036** | **2040,5 → 2040** |
+
+Einzelne Seeds verschieben sich um ein Jahr in beide Richtungen (die Feier ist ein kleiner Anstoß in einem
+chaotischen Verlauf), der Median bleibt. Die Feier ist damit ein netter Dezember-Knopf, aber kein Pflichtzug: Wer
+den Ansatz ohnehin ausschöpft, gewinnt nur den kurzen Rausch und riskiert Pressefotos.

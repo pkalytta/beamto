@@ -18,6 +18,7 @@ import {
   SCANDAL,
   SPECIAL_FUNDS,
   STAFFING,
+  XMAS_PARTY,
   YEAR_SECONDS,
 } from './balance';
 import { POST_BY_ID } from './staffing';
@@ -232,6 +233,7 @@ const UNERLEDIGT_CHAPTER: HelpChapter = {
         'Vorgang 5: Wer heißt wie ein bekannter Schriftsteller mit Behördenerfahrung, bekommt mehr Papier.',
         'Vorgang 6: An manchen Kalendertagen arbeitet die Nachrichtenredaktion anders. Das Faxgerät ist abergläubisch.',
         'Vorgang 7: Wer lange nichts tut, wird irgendwann gefragt, ob er noch da ist. Das ist keine Kritik.',
+        'Vorgang 8: Im Advent steht vor dem Amt ein Baum, der mit der Laufbahn wächst. Er hat mehr Lametta, als man denkt, man muss nur hartnäckig nachfragen.',
       ],
       note: 'Diese Liste ist unvollständig. Die Vollständigkeit wurde im Mitzeichnungsverfahren nicht festgestellt.',
     },
@@ -459,6 +461,28 @@ export const HELP_CHAPTERS: readonly HelpChapter[] = [
           } Das Verdienstkreuz „${ORDER_BY_ID.schaufel.name}“ legt noch einmal etwas drauf.`,
           'Planen Sie Ihren Ansatz so, dass im Dezember noch etwas zum Verbrennen da ist. Wer im Oktober fertig ist, sitzt zwei Monate in der Haushaltssperre.',
         ],
+      },
+      {
+        title: 'Weihnachtsfeier',
+        text: [
+          'Einmal je Haushaltsjahr kann im Dezember des Spielkalenders die Weihnachtsfeier beantragt werden (Karte „Weihnachtsfeier“ unter der Haushaltsüberwachung, mobil im Reiter „Haushalt“). Glühwein, Wichteln, Catering und die Rede der Leitung werden sofort bezahlt und zählen als Mittelabfluss.',
+          `Danach läuft der Glühweinrausch: alle Kanäle ${formatFactor(XMAS_PARTY.boostMultiplier)} für ${gameTime(XMAS_PARTY.boostSeconds)}. Bei etwa jeder ${num(Math.round(1 / XMAS_PARTY.leakChance))}. Feier landen Fotos in der Presse.`,
+        ],
+        facts: [
+          {
+            label: 'Kosten',
+            value: `${pct(XMAS_PARTY.budgetShare)} des Ansatzes, mind. ${formatMoney(XMAS_PARTY.minCost)}`,
+          },
+          {
+            label: 'Glühweinrausch',
+            value: `${formatFactor(XMAS_PARTY.boostMultiplier)} für ${gameTime(XMAS_PARTY.boostSeconds)}`,
+          },
+          {
+            label: `Pressefotos (${pct(XMAS_PARTY.leakChance)})`,
+            value: `+${pct(XMAS_PARTY.leakScandal)} Skandal`,
+          },
+        ],
+        note: 'Die Teilnahme ist freiwillig. Die Anwesenheitsliste liegt am Eingang aus.',
       },
     ],
   },

@@ -28,6 +28,7 @@ import { SettingsDialog } from './SettingsDialog';
 import { SpecialFundsButton } from './SpecialFundsButton';
 import { SkipYearButton } from './SkipYearButton';
 import { canSkipToYearEnd } from '../core/offline';
+import { XmasBoostBanner } from './XmasParty';
 import { SummaryPanel } from './SummaryPanel';
 import { Ticker } from './Ticker';
 import { TopBar } from './TopBar';
@@ -128,6 +129,7 @@ function ScenePanel({ game }: { game: GameController }) {
     >
       <div ref={host} class="min-h-0 flex-1 overflow-hidden lg:min-h-[320px]" />
       <RushBanner game={game} />
+      <XmasBoostBanner game={game} />
       <GrantFlyer game={game} />
       <LobbyOfferCard game={game} />
       <TutorialCard game={game} placement="scene" />

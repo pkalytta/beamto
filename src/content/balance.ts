@@ -145,6 +145,23 @@ export const SPECIAL_FUNDS = {
 } as const;
 
 /**
+ * Weihnachtsfeier (GDD 14, „Weihnachts-Gimmicks“): einmal je Haushaltsjahr im Dezember des Spielkalenders.
+ * Kostet einen Anteil am Ansatz (zählt als Mittelabfluss), danach kurzer Glühweinrausch; mit etwas Pech landen
+ * Fotos in der Presse.
+ */
+export const XMAS_PARTY = {
+  /** Kosten: Anteil am Haushaltsansatz, mindestens `minCost`. */
+  budgetShare: 0.04,
+  minCost: 500,
+  /** Glühweinrausch: Faktor auf alle Raten für so viele Spielsekunden. */
+  boostMultiplier: 1.5,
+  boostSeconds: 20,
+  /** Wahrscheinlichkeit, dass Fotos in der Presse landen, und Skandal dafür. */
+  leakChance: 0.25,
+  leakScandal: 0.15,
+} as const;
+
+/**
  * Dienstschluss: Offline-Fortschritt (GDD 9). Im Homeoffice läuft alles mit gedrosseltem Tempo:
  * Kalender, Verbrennung und Vorgänge. Zufallsereignisse gibt es keine, am 31.12. ist Schluss.
  */
