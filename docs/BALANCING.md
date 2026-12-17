@@ -1194,3 +1194,17 @@ Mittel knapp 10 % mehr Abfluss je Jahr (im ersten Jahr gut 20 %) und über die L
 Rang 4. Die Schaufel ersetzt keine Kanäle: Geld für Klicks fehlt beim Kaufen, der clicker hat im ersten Jahr die
 kleinere Grundrate (7,2 statt 23 €/s). Eine erste Fassung mit doppelten Anteilen je Kopf brachte Rang 4 zwei Jahre
 früher (2037/2038) und Jahresabflüsse bis ×5 gegenüber active; das war zu viel.
+
+## 25. Schaufeln verstärkt: Anteil je Kopf ×1,5 (17.12.2026)
+
+Die Spielleitung wollte, dass sich fleißiges Klicken stärker lohnt. Alle `perHead`-Werte der Ausrüstung
+(`src/content/handwork.ts`) sind ×1,5. Messung `runCampaign`, Seeds 1–8, 16 Jahre, active gegen clicker:
+
+| Faktor | Rang 4 active (Median) | Rang 4 clicker (Median, je Seed) | clicker / active im selben Rang und Jahr (Median) |
+|---|---|---|---|
+| ×1 (vorher) | 2040 | 2039 (2038 … 2041) | 1,45 |
+| **×1,5 (neu)** | 2040 | 2039 (2038 … 2039) | 1,66 |
+| ×2 | 2040 | 2038 (2038 … 2039) | 1,82 |
+
+Mit ×2 käme Rang 4 im Median ein weiteres Jahr früher; ×1,5 hält den Median bei 2039 und streut weniger nach hinten.
+idle, greedy und active bleiben unverändert (sie kaufen keine Ausrüstung).
