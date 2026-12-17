@@ -421,7 +421,7 @@ Am Anfang klickt man viel, später übernehmen Automatisierung und Entscheidunge
 
 | Element | Beschreibung |
 |---|---|
-| **Geldschein-Klick** | Großer Ofen oder Stempel-Button. Der Schein fliegt animiert ins Feuer. |
+| **Geldschein-Klick** | Großer Ofen oder Stempel-Button. Der Schein fliegt animiert ins Feuer. Mit dem Rang wächst das Brenngut, dazu Ausrüstung der Belegschaft, Kombo und Sonderscheine (5.2). |
 | **Fördermittelbescheid** (entspricht dem „goldenen Keks“) | Ein Bescheid flattert über den Bildschirm. Wer klickt, bekommt einen zufälligen Effekt: sofortiges Budget plus Abfluss, oder **„Mittelabfluss-Rausch“** (×7 für 30 s), oder Vorgänge-Regen. |
 | **Erlass aus dem Ministerium** | Eine Aufgabe mit Frist („Bericht zum Sachstand bis Freitag“): Wer sie erfüllt, bekommt einen Bonus. |
 | **Spatenstich** | Event bei neuen Großprojekten: Mehrfach klicken (Schaufel ins Gold), das gibt einen Burst. |
@@ -462,6 +462,36 @@ Auftreten mit einem kurzen Merkblatt.
 - „Kenntnisnahme ohne Lektüre“ klappt die Mappe zu und verleiht die gleichnamige Ehrennadel. Über die Dienstvorschrift
   („Einarbeitungs-Mappe erneut aufrufen“) kommt sie zurück; eine fertige Mappe beginnt dann von vorn.
 - Die Merkblätter beim ersten Auftreten weiterer Mechaniken sind noch offen.
+
+### 5.2 Handarbeit am Ofen (umgesetzt 17.12.2026)
+
+Problem: Der Klick brachte höchstens rund 100 € (5 € × Anträge × Hausleitung), die Haushalte liegen ab Rang 2 bei
+Millionen bis 10¹¹ €. Wie bei Cookie Clicker soll der Knopf mitwachsen, aber bewusst nicht als „Klick = % der €/s“.
+Vier Bausteine (Regeln in `src/core/handwork.ts`, Inhalte in `src/content/handwork.ts`, Zahlen in `HANDWORK`):
+
+- **Brenngut je Rang:** Der Knopf heißt „Geldschein verbrennen“ (Rang 1), „Bündel …“ (2), „Koffer …“ (3),
+  „Palette …“ (4), „Anordnung …“ (ab 5). In der Szene fliegt beim Klick das passende Brenngut in den Ofen.
+- **Ausrüstung der Belegschaft:** je Rang zwei Stufen (Schaufel, Schubkarre · Gabelstapler, Förderband · Muldenkipper,
+  Schaufelradbagger · Rohrpost-Großanlage, Mittelabfluss-Pipeline), Karte unter der Haushaltsüberwachung. Jeder Klick
+  verbrennt zusätzlich je Kopf einen Bruchteil der Sollrate (Ansatz ÷ Jahreslänge), so wächst der Anteil mit dem
+  Haushalt. Köpfe: Sie selbst plus Bürosachbearbeitung (Rang 1) bzw. besetzte Planstellen (ab Rang 2). Der Preis ist
+  ein Anteil am aktuellen Ansatz (zählt als Abfluss); bei der Beförderung bleibt die Ausrüstung im alten Referat. In
+  der Szene schaufeln dann bei jedem Klick bis zu drei sichtbare Leute kurz Brenngut Richtung Ofen (Pool, gedrosselt,
+  aus bei „Bewegung reduzieren“). Das Verdienstkreuz „Goldene Schaufel“ (Dezemberfieber +0,25, unverändert) lässt
+  die Ausrüstung zusätzlich 25 % mehr schaufeln; die Werkzeuge glänzen dann golden.
+- **Kombo „Dezemberfieber von Hand“:** Jeder zählende Klick legt einen Stapel auf, die Stapel bauen sich mit 3,5 je
+  Sekunde ab und verfallen nach 2 s ohne Klick. Ab dem zweiten Stapel steigt der Multiplikator linear bis ×3 bei 10
+  Stapeln (wer langsamer als etwa 3,5 Klicks/s klickt, baut nichts auf). Im Dezember bis ×4, dann zählt die Kombo
+  auch beim Skandal. Gegen Autoklicker zählt höchstens ein Klick je 0,1 s. Anzeige als Stempel über dem Knopf.
+- **Sonderschein** (der „goldene Schein“): alle 2–5 Spielminuten flattert „Nachtragshaushalt“, „Eilerlass“ oder
+  „Restmittel-Erlass“ 10 s durch die Szene (großer Knopf, mobil gut zu treffen). Klick: Klickrausch ×7 für 15 s oder
+  Sofortabfluss von 60 s der aktuellen Verbrennung (mindestens 10 s Sollrate, höchstens die Kasse). Zeitpunkt, Art
+  und Wirkung folgen aus einem Hash von Namens-Seed und laufender Nummer, nicht aus `state.rng`.
+- **Skandal:** Nur der Grundanteil (5 € × Anträge × Hausleitung) ist sichtbare Handarbeit; Schaufeln, Rausch und
+  Sofortabfluss treiben den Skandal nicht. Im Dezember zählt die Kombo mit.
+- **Klick-Formel:** (Grundanteil + Köpfe × Anteil je Kopf × Sollrate) × Kombo × Klickrausch.
+- Spielstand: Teilzustand `handwork` (Stufe, Kombo, Sonderschein, Rausch) mit Sanitizer; ältere Stände laden ohne
+  Ausrüstung, der erste Sonderschein kommt 150 s nach dem Laden.
 
 ## 6. Gegenkräfte
 

@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { GameController } from '../game';
 import { createPhaserGame } from '../scene/createGame';
 import { specialFundsAvailable } from '../core/events';
-import { clickValue } from '../core/economy';
-import { formatMoney } from '../core/format';
+import { formatFactor, formatMoney } from '../core/format';
+import { comboMultiplier, isFrenzyActive, nextClickValue } from '../core/handwork';
+import { burnItem } from '../content/handwork';
+import { HANDWORK } from '../content/balance';
 import { attention } from './attentionStore';
 import { AuditModal } from './AuditModal';
 import { IntroModal } from './IntroModal';
@@ -29,6 +31,8 @@ import { SpecialFundsButton } from './SpecialFundsButton';
 import { SkipYearButton } from './SkipYearButton';
 import { canSkipToYearEnd } from '../core/offline';
 import { XmasBoostBanner } from './XmasParty';
+import { GoldenNoteFlyer } from './GoldenNote';
+import { Digits } from './Digits';
 import { SummaryPanel } from './SummaryPanel';
 import { Ticker } from './Ticker';
 import { TopBar } from './TopBar';
@@ -131,6 +135,7 @@ function ScenePanel({ game }: { game: GameController }) {
       <RushBanner game={game} />
       <XmasBoostBanner game={game} />
       <GrantFlyer game={game} />
+      <GoldenNoteFlyer game={game} />
       <LobbyOfferCard game={game} />
       <TutorialCard game={game} placement="scene" />
       <div class="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center lg:bottom-6">
@@ -141,22 +146,69 @@ function ScenePanel({ game }: { game: GameController }) {
               <SkipYearButton game={game} large />
             </div>
           ) : (
-            <button
-              type="button"
-              class="stamp stamp-red -rotate-1 px-4 py-2 shadow-hard lg:px-8 lg:py-3"
-              onClick={() => game.clickBurn()}
-            >
-              <span class="block text-[24px] leading-7">Geldschein verbrennen</span>
-              <span class="block font-body text-sm normal-case tracking-normal max-lg:hidden">
-                −{formatMoney(clickValue(game.state))} Sofortabfluss · oder auf einen Ofen klicken
-              </span>
-              <span class="block font-body text-sm normal-case tracking-normal lg:hidden">
-                −{formatMoney(clickValue(game.state))} Sofortabfluss · oder Ofen antippen
-              </span>
-            </button>
+            <BurnButton game={game} />
           )}
         </div>
       </div>
     </section>
+  );
+}
+
+/**
+ * Verbrennen-Knopf (GDD 5.2): Das Brenngut wächst mit dem Rang (Geldschein → Bündel → Koffer → Palette →
+ * Anordnung). Darüber hängen Kombo und Klickrausch als Stempel.
+ */
+function BurnButton({ game }: { game: GameController }) {
+  // Abonniert die UI-Aktualisierung (Kombo verfällt laufend, Betrag wächst mit dem Ansatz).
+  void game.version.value;
+  const s = game.state;
+  const item = burnItem(s.rank);
+  const value = formatMoney(nextClickValue(s));
+  const combo = comboMultiplier(s);
+  const frenzy = isFrenzyActive(s);
+  return (
+    <div class="relative">
+      {(combo > 1.05 || frenzy) && (
+        <p
+          class="pointer-events-none absolute -top-7 right-0 z-10 rotate-2 border-[3px] border-double border-fire bg-night px-2 whitespace-nowrap text-ember"
+          aria-live="polite"
+        >
+          {frenzy && (
+            <>
+              <span class="font-display text-sm uppercase">Klickrausch</span>{' '}
+              <Digits
+                class="font-pc text-xl leading-5"
+                text={`${formatFactor(HANDWORK.frenzyMultiplier)} ${Math.ceil(s.handwork.frenzyUntil - s.playTime)} s`}
+              />
+              {combo > 1.05 && ' · '}
+            </>
+          )}
+          {combo > 1.05 && (
+            <>
+              <span class="font-display text-sm uppercase">Kombo</span>{' '}
+              <Digits
+                class="font-pc text-xl leading-5"
+                text={formatFactor(Math.floor(combo * 10) / 10)}
+              />
+            </>
+          )}
+        </p>
+      )}
+      <button
+        type="button"
+        class="stamp stamp-red -rotate-1 px-4 py-2 shadow-hard lg:px-8 lg:py-3"
+        data-burn-item={item.particle}
+        onClick={() => game.clickBurn()}
+      >
+        <span class="block text-[24px] leading-7">{item.noun} verbrennen</span>
+        <span class="block font-body text-sm normal-case tracking-normal max-lg:hidden">
+          <Digits class="font-pc text-lg leading-4" text={`−${value}`} /> Sofortabfluss · oder auf
+          einen Ofen klicken
+        </span>
+        <span class="block font-body text-sm whitespace-nowrap normal-case tracking-normal lg:hidden">
+          <Digits class="font-pc text-lg leading-4" text={`−${value}`} /> je Klick
+        </span>
+      </button>
+    </div>
   );
 }

@@ -108,6 +108,8 @@ const ZERO_ACTIONS: BotActions = {
   auditsAnswered: 0,
   accidentsFixed: 0,
   grantsClaimed: 0,
+  goldenNotes: 0,
+  gear: 0,
   specialFunds: 0,
   reports: 0,
   workingGroups: 0,

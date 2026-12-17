@@ -1129,3 +1129,68 @@ kosmetisch und hängt am echten Datum; es berührt den Spielkern nicht.
 Einzelne Seeds verschieben sich um ein Jahr in beide Richtungen (die Feier ist ein kleiner Anstoß in einem
 chaotischen Verlauf), der Median bleibt. Die Feier ist damit ein netter Dezember-Knopf, aber kein Pflichtzug: Wer
 den Ansatz ohnehin ausschöpft, gewinnt nur den kurzen Rausch und riskiert Pressefotos.
+
+## 24. Handarbeit am Ofen: Schaufeln, Kombo, Sonderscheine, Brenngut (17.12.2026)
+
+Entscheidung der Spielleitung (GDD 5.2): Der Knopf „Geldschein verbrennen“ wurde ab Rang 2 bedeutungslos (höchstens
+rund 100 € je Klick bei Ansätzen von Millionen bis 10¹¹ €). Gebaut wurden Ausrüstung der Belegschaft, Klick-Kombo,
+Sonderscheine und Brenngut je Rang, bewusst kein „Klick = % der €/s“.
+
+- **Werte** (`HANDWORK` in `src/content/balance.ts`, Stufen in `src/content/handwork.ts`):
+
+  | Rang | Stufe 1 (je Kopf und Klick · Preis) | Stufe 2 |
+  |---|---|---|
+  | 1 | Schaufel: 0,6 ‰ Sollrate · 4 % Ansatz, mind. 1.500 € | Schubkarre: 1,5 ‰ · 8 %, mind. 6.000 € |
+  | 2 | Gabelstapler: 0,6 ‰ · 4 %, mind. 40.000 € | Förderband: 1,5 ‰ · 8 %, mind. 150.000 € |
+  | 3 | Muldenkipper: 0,15 ‰ · 4 %, mind. 10 Mio. € | Schaufelradbagger: 0,4 ‰ · 8 %, mind. 40 Mio. € |
+  | 4 | Rohrpost-Großanlage: 0,05 ‰ · 4 %, mind. 200 Mio. € | Pipeline: 0,12 ‰ · 8 %, mind. 800 Mio. € |
+
+  Die Anteile je Kopf sinken mit dem Rang, weil die Belegschaft wächst (active am Rangende etwa 21 / 17 / 66 / 200
+  Köpfe). Mit voller Ausrüstung bringt ein Klick ohne Kombo etwa 2–4 % der Sollrate einer Sekunde, mit 4 Klicks/s und
+  Kombo ×3 also rund ein Drittel der Sollrate obendrauf. Kombo: 10 Stapel, Abbau 3,5/s, Verfall nach
+  2 s, ×3 (Dezember ×4), höchstens ein zählender Klick je 0,1 s. Sonderschein: alle 120–300 s, 10 s sichtbar, 50 %
+  Klickrausch ×7 für 15 s, 50 % Sofortabfluss 60 s Rate. Goldene Schaufel: Ausrüstung ×1,25.
+- **Skandal:** nur der Grundanteil (wie bisher `scandalForClick`), im Dezember mal Kombo. Ohne diese Trennung hätte
+  schon der erste Klick mit Pipeline den Skandal an die Decke gesetzt.
+- **Zufall:** Sonderscheine laufen über einen Hash (Namens-Seed, laufende Nummer), nicht über `state.rng`; die Uhr
+  läuft auch für idle und greedy, die sie nie anklicken. Ergebnis: deren Läufe bleiben bitgleich.
+- **Bot:** neue Strategie `clicker` in `scripts/sim/bot.ts`: wie active, aber 4 Klicks/s, beschafft Ausrüstung,
+  sobald die Kasse reicht, sammelt Sonderscheine ein und rechnet beim Sondermittel-Antrag die Klicks mit. active
+  beschafft keine Ausrüstung und klickt keine Sonderscheine; mit 3 Klicks/s baut active keine Kombo auf (Abbau 3,5/s).
+
+**`npm run sim -- --seeds 3 --years 14 --summary`, vorher → nachher (Median):**
+
+- **idle, greedy, active:** alle Zeilen identisch.
+- **clicker (neu):** Rang 2 ab 2031, Rang 3 ab 2035, Rang 4 ab 2039 (active: 2031 / 2035 / 2040). Ansatz 2028
+  106.480 € (active 88.000 €), 2032 3,53 Mio. € (2,41 Mio. €), 2036 2,27 Mrd. € (821 Mio. €), 2040 80,2 Mrd. € im
+  zweiten Jahr in Rang 4 (active 5,5 Mrd. € im ersten). Skandalspitzen im selben Bereich wie active (14–67 %), keine
+  U-Ausschüsse.
+
+**active gegen clicker, Seeds 1–8, 14 Jahre:**
+
+| Kennzahl | active | clicker |
+|---|---|---|
+| Abfluss 2027 (gleicher Startansatz 40.000 €), Median | 44.000 € | 53.240 € (+21 %) |
+| Abfluss ÷ Startansatz, Mittel über alle Jahre | 1,58 | 1,72 (+9 %) |
+| Abfluss ÷ Startansatz, Median | 1,33 | 1,40 (+5 %) |
+| Sondermittel (Summe) | 307 | 393 |
+| U-Ausschüsse / Rügen (Summe) | 7 / 44 | 3 / 39 |
+| Skandalspitze je Jahr, Median | 46 % | 44 % |
+
+| Seed | Rang 2 | Rang 3 | Rang 4 |
+|---|---|---|---|
+| 1 | 2031 → 2031 | 2035 → 2035 | 2040 → 2038 |
+| 2 | 2031 → 2031 | 2035 → 2035 | 2039 → 2039 |
+| 3 | 2031 → 2031 | 2036 → 2035 | 2040 → 2039 |
+| 4 | 2032 → 2031 | 2037 → 2037 | 2041 → 2041 |
+| 5 | 2031 → 2031 | 2035 → 2035 | 2040 → 2038 |
+| 6 | 2031 → 2031 | 2036 → 2036 | 2041 → 2040 |
+| 7 | 2032 → 2031 | 2036 → 2035 | 2041 → 2039 |
+| 8 | 2031 → 2031 | 2036 → 2035 | 2040 → 2038 |
+| **Median** | **2031 → 2031** | **2036 → 2035** | **2040 → 2039** |
+
+(active → clicker.) Wer fleißig klickt, leert die Kasse früher und holt sich mehr Sondermittel; das ergibt im
+Mittel knapp 10 % mehr Abfluss je Jahr (im ersten Jahr gut 20 %) und über die Laufbahn etwa ein Jahr Vorsprung bis
+Rang 4. Die Schaufel ersetzt keine Kanäle: Geld für Klicks fehlt beim Kaufen, der clicker hat im ersten Jahr die
+kleinere Grundrate (7,2 statt 23 €/s). Eine erste Fassung mit doppelten Anteilen je Kopf brachte Rang 4 zwei Jahre
+früher (2037/2038) und Jahresabflüsse bis ×5 gegenüber active; das war zu viel.

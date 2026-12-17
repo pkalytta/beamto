@@ -55,6 +55,7 @@ const FEE_CASH_SHARE: Readonly<Record<Bot['strategy'], number>> = {
   idle: 0.2,
   greedy: 0.4,
   active: 0.4,
+  clicker: 0.4,
 };
 
 export function botConsulting(bot: Bot, state: GameState): void {

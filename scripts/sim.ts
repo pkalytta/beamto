@@ -3,7 +3,7 @@
  *
  *   --years N        Haushaltsjahre je Lauf (Standard 6)
  *   --seeds 1,2,3    Seeds (Standard 1,2,3); eine einzelne Zahl N bedeutet 1..N
- *   --strategy a,b   Strategien (Standard idle,greedy,active)
+ *   --strategy a,b   Strategien (Standard idle,greedy,active,clicker)
  *   --set PFAD=ZAHL  Konstante nur für diesen Lauf ändern (mehrfach möglich),
  *                    z. B. --set SCANDAL.gainPerSecond=0.006 --set CHANNEL.papierkorb.basePrice=80
  *   --what-if REGEL  Regel, die es im Kern noch nicht gibt (mehrfach möglich):
