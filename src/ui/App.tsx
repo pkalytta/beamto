@@ -133,7 +133,7 @@ function ScenePanel({ game }: { game: GameController }) {
       <GrantFlyer game={game} />
       <LobbyOfferCard game={game} />
       <TutorialCard game={game} placement="scene" />
-      <div class="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center lg:bottom-6">
+      <div class="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center lg:bottom-6">
         <div class="pointer-events-auto">
           {canSkipToYearEnd(game.state) ? (
             <div class="flex flex-wrap items-end justify-center gap-3">
@@ -143,15 +143,15 @@ function ScenePanel({ game }: { game: GameController }) {
           ) : (
             <button
               type="button"
-              class="stamp stamp-red -rotate-1 px-4 py-2 shadow-hard lg:px-8 lg:py-3"
+              class="stamp stamp-red -rotate-1 px-3 py-1 shadow-hard lg:px-8 lg:py-3"
               onClick={() => game.clickBurn()}
             >
-              <span class="block text-[24px] leading-7">Geldschein verbrennen</span>
+              <span class="block text-[16px] leading-5 lg:text-[24px] lg:leading-7">Geldschein verbrennen</span>
               <span class="block font-body text-sm normal-case tracking-normal max-lg:hidden">
                 −{formatMoney(clickValue(game.state))} Sofortabfluss · oder auf einen Ofen klicken
               </span>
-              <span class="block font-body text-sm normal-case tracking-normal lg:hidden">
-                −{formatMoney(clickValue(game.state))} Sofortabfluss · oder Ofen antippen
+              <span class="block font-body text-xs normal-case tracking-normal lg:hidden">
+                −{formatMoney(clickValue(game.state))} · oder Ofen antippen
               </span>
             </button>
           )}
