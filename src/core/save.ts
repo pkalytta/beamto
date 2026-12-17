@@ -39,6 +39,8 @@ import {
   type YearRecord,
 } from './state';
 import { sanitizeXmasParty } from './xmasPartyState';
+import { sanitizeHandwork } from './handworkState';
+import { gearForRank } from '../content/handwork';
 
 /*
  * Spielstand: Serialisierung, Prüfung, Migrationen und Export-Code (TECH.md Abschnitt 6).
@@ -441,7 +443,10 @@ function sanitizeState(raw: RawState): GameState {
     consulting: sanitizeConsulting(raw.consulting, base.consulting, BALANCE.firstYear),
     names: sanitizeNames(raw.names, base.names),
     xmasParty: sanitizeXmasParty(raw.xmasParty),
+    handwork: base.handwork,
   };
+  // Handarbeit: ältere Stände kennen sie nicht (keine Ausrüstung, erster Sonderschein ab dem geladenen Stand).
+  state.handwork = sanitizeHandwork(raw.handwork, state.playTime, gearForRank(state.rank).length);
   // Knoten und Netzwerkpflege höherer Ebenen gibt es erst ab ihrem Rang (ältere Stände kennen beides nicht).
   state.network = networkRecord(raw.network, state.rank);
   state.networkCare = state.rank >= NETWORK_CARE.fromRank ? count(raw.networkCare, 0) : 0;

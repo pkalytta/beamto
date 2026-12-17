@@ -7,7 +7,6 @@ import {
   burnRate,
   capacityRate,
   carryOverAmount,
-  clickValue,
   filesRate,
   nextPrice,
   nextPurchaseFiles,
@@ -29,6 +28,7 @@ import { politicsWaivesApproval, purchaseBlocked } from './politicsEffects';
 import { tickProjects } from './projects';
 import { tickConsulting } from './consulting';
 import { tickStaffing } from './staffing';
+import { clickScandalFactor, prepareClick, tickHandwork, type ClickBreakdown } from './handwork';
 
 /*
  * Alle Funktionen hier und in events.ts/scandal.ts verändern den übergebenen Zustand direkt.
@@ -62,6 +62,7 @@ export function advance(state: GameState, seconds: number, options: AdvanceOptio
   tickProjects(state, dt, offline);
   tickConsulting(state, dt, offline);
   tickStaffing(state);
+  tickHandwork(state, offline);
 
   const before = state.playTime;
   state.elapsedInYear += dt;
@@ -114,6 +115,7 @@ export function closeYear(state: GameState): YearEndReport {
   state.elapsedInYear = YEAR_SECONDS;
   state.yearEnd = report;
   clearEvents(state);
+  state.handwork.golden = null;
   announceYearEnd(state, report);
   // Personalakte: Lebenslauf und ggf. Vermerk im Graubuch
   trackDecember(state);
@@ -157,16 +159,34 @@ export function startNextYear(state: GameState): void {
   startYearPolitics(state);
 }
 
-/** Klick auf „Geldschein verbrennen“. Liefert den verbrannten Betrag (0, wenn die Kasse leer ist). */
+/** Ergebnis eines Klicks: verbrannter Betrag und Zusammensetzung (für Szene und Anzeige). */
+export interface BurnClick {
+  readonly paid: number;
+  readonly click: ClickBreakdown;
+}
+
+/**
+ * Klick auf „Geldschein verbrennen“ (GDD 5.2): Grundanteil plus Schaufel-Anteil der Belegschaft, mal Kombo und
+ * Klickrausch. Nur der Grundanteil zählt als sichtbare Handarbeit für den Skandal (im Dezember mal Kombo).
+ * Liefert den verbrannten Betrag (0, wenn die Kasse leer ist).
+ */
+export function clickBurnDetailed(state: GameState): BurnClick | null {
+  if (state.yearEnd || state.cash <= 0) return null;
+  const click = prepareClick(state);
+  const paid = spend(state, click.total);
+  if (paid <= 0) return null;
+  state.clicks += 1;
+  // Anteil des Klicks, der bezahlt wurde (die Kasse kann knapp sein), wie bisher je Grundanteil.
+  addScandal(
+    state,
+    (scandalForClick(state) * clickScandalFactor(state, click) * paid) / click.total,
+  );
+  return { paid, click };
+}
+
+/** Wie `clickBurnDetailed`, liefert nur den verbrannten Betrag. */
 export function clickBurn(state: GameState): number {
-  if (state.yearEnd) return 0;
-  const value = clickValue(state);
-  const paid = spend(state, value);
-  if (paid > 0) {
-    state.clicks += 1;
-    addScandal(state, (scandalForClick(state) * paid) / value);
-  }
-  return paid;
+  return clickBurnDetailed(state)?.paid ?? 0;
 }
 
 export type BuyResult =

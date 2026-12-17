@@ -133,6 +133,46 @@ export const GRANT = {
   filesMin: 20,
 } as const;
 
+/**
+ * Handarbeit am Ofen (GDD 5.2): Klick-Kombo „Dezemberfieber von Hand“, Sonderscheine und Goldene Schaufel.
+ * Die Ausrüstungsstufen der Belegschaft stehen in src/content/handwork.ts.
+ */
+export const HANDWORK = {
+  /** Kombo: jeder zählende Klick legt einen Stapel auf, höchstens so viele … */
+  comboMaxStacks: 10,
+  /** … dann gilt dieser Multiplikator auf den ganzen Klick (ab dem zweiten Stapel linear steigend). */
+  comboMaxMultiplier: 3,
+  /** Im Dezember wirkt der Kombo-Bonus so viel stärker (×3 wird zu ×4) und treibt den Skandal mit. */
+  comboDecemberBoost: 1.5,
+  /**
+   * Stapel bauen sich laufend ab: Wer langsamer als etwa so viele Klicks/s klickt, baut nichts auf (der aktive
+   * Bot mit 3 Klicks/s bleibt bei ×1).
+   */
+  comboDecayPerSecond: 3.5,
+  /** So lange ohne Klick, dann verfällt die Kombo ganz. */
+  comboResetSeconds: 2,
+  /** Gegen Autoklicker: Höchstens ein zählender Klick je so viele Sekunden (10 Klicks/s). */
+  comboMinInterval: 0.1,
+  /** Sonderschein: erster frühestens nach so vielen Sekunden Spielzeit … */
+  goldenFirstSeconds: 150,
+  /** … danach je nach Hash alle so viele Sekunden. */
+  goldenMinSeconds: 120,
+  goldenMaxSeconds: 300,
+  /** So lange flattert er durch die Szene. */
+  goldenVisibleSeconds: 10,
+  /** Wahrscheinlichkeit des Klickrauschs, sonst Sofortabfluss. */
+  frenzyChance: 0.5,
+  /** Klickrausch: Faktor auf den ganzen Klick für so viele Sekunden. */
+  frenzyMultiplier: 7,
+  frenzySeconds: 15,
+  /** Sofortabfluss: so viele Sekunden der aktuellen Verbrennungsrate (gedeckelt durch die Kasse) … */
+  instantSeconds: 60,
+  /** … mindestens so viele Sekunden Sollrate (falls noch kaum Kanäle laufen). */
+  instantMinRequiredSeconds: 10,
+  /** Verdienstkreuz „Goldene Schaufel“: Faktor auf den Schaufel-Anteil der Belegschaft. */
+  goldenShovelFactor: 1.25,
+} as const;
+
 /** Sondermittel bei leerer Kasse (GDD 2.2). */
 export const SPECIAL_FUNDS = {
   /** Beantragbar, sobald die Kasse unter diesen Anteil des Ansatzes fällt. */

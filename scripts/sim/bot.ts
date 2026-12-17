@@ -71,6 +71,7 @@ import {
 import { JUBILEE_IDS } from '../../src/content/politics';
 import { monthIndex } from '../../src/core/calendar';
 import { buyUpgrade } from '../../src/core/upgrades';
+import { buyGear, claimGoldenNote, clickBreakdown } from '../../src/core/handwork';
 import { LOBBY, LOBBY_OFFER_BY_ID } from '../../src/content/lobby';
 import {
   acceptOffer,
@@ -83,9 +84,9 @@ import {
 import { botProjects } from './projectBot';
 import { botConsulting } from './consultingBot';
 
-export type StrategyName = 'idle' | 'greedy' | 'active';
+export type StrategyName = 'idle' | 'greedy' | 'active' | 'clicker';
 
-export const STRATEGIES: readonly StrategyName[] = ['idle', 'greedy', 'active'];
+export const STRATEGIES: readonly StrategyName[] = ['idle', 'greedy', 'active', 'clicker'];
 
 export interface BotConfig {
   /** Wie oft die Spieler:in vorbeischaut und Kaufentscheidungen trifft (Sekunden Spielzeit). */
@@ -102,6 +103,11 @@ export interface BotConfig {
   readonly reactive: boolean;
   /** Stellt Anträge (Upgrades), sobald sie bezahlbar sind. */
   readonly upgrades: boolean;
+  /**
+   * Handarbeit (GDD 5.2): beschafft Ausrüstung für die Belegschaft und sammelt Sonderscheine ein. Ohne Angabe
+   * nicht (idle, greedy und active bleiben so, wie sie vor der Handarbeit waren).
+   */
+  readonly handwork?: boolean;
 }
 
 export const BOT_CONFIGS: Readonly<Record<StrategyName, BotConfig>> = {
@@ -135,6 +141,17 @@ export const BOT_CONFIGS: Readonly<Record<StrategyName, BotConfig>> = {
     reactive: true,
     upgrades: true,
   },
+  // Fleißige Klicker:in (GDD 5.2): wie active, aber 4 Klicks/s, mit Ausrüstung der Belegschaft und Sonderscheinen.
+  clicker: {
+    decisionSeconds: 1,
+    clicksPerSecond: 4,
+    reserveShare: 0,
+    pick: 'best-rate',
+    approve: true,
+    reactive: true,
+    upgrades: true,
+    handwork: true,
+  },
 };
 
 /** Was der Bot selbst getan hat (Ereignisse, die von allein passieren, zählt der Runner). */
@@ -145,6 +162,9 @@ export interface BotActions {
   auditsAnswered: number;
   accidentsFixed: number;
   grantsClaimed: number;
+  /** Eingesammelte Sonderscheine und beschaffte Ausrüstungsstufen (nur clicker). */
+  goldenNotes: number;
+  gear: number;
   specialFunds: number;
   reports: number;
   workingGroups: number;
@@ -201,6 +221,8 @@ export function createBot(
       auditsAnswered: 0,
       accidentsFixed: 0,
       grantsClaimed: 0,
+      goldenNotes: 0,
+      gear: 0,
       specialFunds: 0,
       reports: 0,
       workingGroups: 0,
@@ -242,6 +264,7 @@ export function botTick(bot: Bot, state: GameState, dt: number): void {
     if (bot.strategy !== 'idle') handleLobby(bot, state);
     if (config.approve) approveNext(bot, state);
     if (config.upgrades) buyUpgrades(bot, state);
+    if (config.handwork && buyGear(state) === 'ok') bot.actions.gear += 1;
     botProjects(bot, state);
     botConsulting(bot, state);
     buyAll(bot, state);
@@ -356,6 +379,7 @@ function react(bot: Bot, state: GameState): void {
   const a = bot.actions;
 
   if (state.grant && claimGrant(state)) a.grantsClaimed += 1;
+  if (bot.config.handwork && state.handwork.golden && claimGoldenNote(state)) a.goldenNotes += 1;
   if (state.accident && fixAccident(state)) a.accidentsFixed += 1;
 
   if (state.audit) {
@@ -383,7 +407,7 @@ function react(bot: Bot, state: GameState): void {
   // Sonst sinkt die Quote unter 100 % und der nächste Ansatz wird gekürzt.
   if (
     specialFundsAvailable(state) &&
-    canBurnUntilYearEnd(state, specialFundsAmount(state)) &&
+    canBurnUntilYearEnd(state, specialFundsAmount(state), clickRate(bot, state)) &&
     state.scandal + 0.1 < SCANDAL.levelThresholds[1] &&
     state.files >= specialFundsCost(state) &&
     requestSpecialFunds(state) === 'ok'
@@ -401,21 +425,25 @@ function react(bot: Bot, state: GameState): void {
     holdXmasParty(state);
   }
 
-  reactToCircular(state);
+  reactToCircular(bot, state);
 }
 
 /**
  * Haushaltsereignisse (GDD 2.3), nur der aktive Bot: Nachtragshaushalt abrufen, wenn er bis Silvester zusätzlich
  * abfließt; im Jubiläumsjahr ab Oktober Festschrift und Festakt, wenn sonst ein Haushaltsrest bliebe.
  */
-function reactToCircular(state: GameState): void {
+function reactToCircular(bot: Bot, state: GameState): void {
   if (
     supplementaryAvailable(state) &&
-    canBurnUntilYearEnd(state, state.cash + supplementaryAmount(state))
+    canBurnUntilYearEnd(state, state.cash + supplementaryAmount(state), clickRate(bot, state))
   ) {
     callSupplementary(state);
   }
-  if (monthIndex(state.elapsedInYear) < 9 || canBurnUntilYearEnd(state, state.cash)) return;
+  if (
+    monthIndex(state.elapsedInYear) < 9 ||
+    canBurnUntilYearEnd(state, state.cash, clickRate(bot, state))
+  )
+    return;
   for (const id of JUBILEE_IDS) {
     if (canBuyJubilee(state, id) === 'ok' && state.scandal + 0.1 < SCANDAL_ALARM) {
       buyJubileeItem(state, id);
@@ -423,10 +451,20 @@ function reactToCircular(state: GameState): void {
   }
 }
 
-/** Schaffen die Kanäle `amount` bis zum 31.12.? (mit Sicherheitsabschlag) */
-function canBurnUntilYearEnd(state: GameState, amount: number): boolean {
+/**
+ * Schaffen die Kanäle (und die Klicks der Handarbeit, `clicks` in €/s) `amount` bis zum 31.12.? (mit
+ * Sicherheitsabschlag)
+ */
+function canBurnUntilYearEnd(state: GameState, amount: number, clicks = 0): boolean {
   const left = YEAR_SECONDS - state.elapsedInYear;
-  return burnRate(state) * left >= amount * 1.2;
+  return (burnRate(state) + clicks) * left >= amount * 1.2;
+}
+
+/** Klicks der Handarbeit in €/s (nur clicker; ohne Kombo und Rausch, also vorsichtig gerechnet). */
+function clickRate(bot: Bot, state: GameState): number {
+  if (!bot.config.handwork) return 0;
+  const click = clickBreakdown(state, 0);
+  return bot.config.clicksPerSecond * (click.base + click.gear);
 }
 
 /** Höchstes Risiko, bei dem Bots noch ein Gegengutachten beauftragen. */

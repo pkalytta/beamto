@@ -14,6 +14,7 @@ import { SkipYearButton } from './SkipYearButton';
 import { canSkipToYearEnd } from '../core/offline';
 import { UpgradePanel } from './UpgradePanel';
 import { XmasPartyCard } from './XmasParty';
+import { HandworkCard } from './HandworkCard';
 
 /** Rechte Spalte: Haushaltsüberwachung, Presse/Skandal, Anträge & Upgrades. */
 export function SummaryPanel({ game }: { game: GameController }) {
@@ -68,6 +69,7 @@ export function SummaryPanel({ game }: { game: GameController }) {
       </article>
 
       <XmasPartyCard game={game} />
+      <HandworkCard game={game} />
       <PoliticsCard game={game} />
       <ProjectCard game={game} />
       <ConsultingCard game={game} />

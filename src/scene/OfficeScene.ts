@@ -26,6 +26,11 @@ import { labelScaleFor, PixelLabel } from './pixelLabel';
 import { ProjectSite } from './projectSite';
 import { Surroundings } from './surroundings';
 import { XmasDecor, type HeadSpot } from './xmasDecor';
+import { createHandworkTextures, toolKey } from './textures-handwork';
+import { burnItem } from '../content/handwork';
+import { currentGear, goldenShovelFactor } from '../core/handwork';
+import type { BurnSource } from '../game';
+import type { ClickBreakdown } from '../core/handwork';
 import {
   artFrames,
   artHeight,
@@ -62,6 +67,12 @@ const NOTE_FLIGHT_MS = { min: 650, max: 900 } as const;
 const NOTE_INTERVAL_MS = { stove: 1100, bin: 2400 } as const;
 /** Scheine pro Klick auf einen Ofen. */
 const NOTE_BURST = 4;
+/** Schaufeln der Belegschaft (GDD 5.2): höchstens so viele Figuren je Klick, so viele Werkzeuge zugleich … */
+const SHOVEL_FIGURES = 3;
+const SHOVEL_POOL = 9;
+/** … und höchstens ein Schwung je so viele ms (schnelles Klicken flutet die Szene nicht). */
+const SHOVEL_GAP_MS = 180;
+const SHOVEL_MS = 420;
 const STATIC_DEPTH = -1_000_000;
 const OVERLAY_DEPTH = 1_000_000;
 /** Akten-Konfetti (Easter Egg): so viele Klopfer auf einen Aktenschrank, höchstens so weit auseinander (ms). */
@@ -128,6 +139,12 @@ export class OfficeScene extends Phaser.Scene {
   private flashIn = 0;
   private smokeEmitter!: Phaser.GameObjects.Particles.ParticleEmitter;
   private noteEmitter!: Phaser.GameObjects.Particles.ParticleEmitter;
+  /** Brenngut des Verbrennen-Knopfs (je Rang: Schein, Bündel, Koffer …). */
+  private itemEmitter!: Phaser.GameObjects.Particles.ParticleEmitter;
+  private itemTexture = 'note';
+  /** Werkzeuge der Belegschaft, die beim Klicken kurz auftauchen (Pool, GDD 5.2). */
+  private readonly tools: Phaser.GameObjects.Image[] = [];
+  private lastShovel = 0;
   private sparkEmitter!: Phaser.GameObjects.Particles.ParticleEmitter;
   /** Ziel und Flugzeit des nächsten Scheins; die Emitter-Callbacks lesen sie beim Ausstoßen. */
   private noteFlight = { dx: 0, dy: 0, ms: 800 };
@@ -167,6 +184,7 @@ export class OfficeScene extends Phaser.Scene {
     // Spart eine volle Füllschicht pro Bild (spürbar bei Software-Rendering).
     this.cameras.main.setRoundPixels(true);
     createTextures(this);
+    createHandworkTextures(this);
     this.surroundings.create();
     this.site.create();
     this.consulting.create();
@@ -206,8 +224,8 @@ export class OfficeScene extends Phaser.Scene {
     this.xmas.onLametta = () => this.game_.awardSecretOrder('engel');
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.xmas.destroy());
 
-    this.unsubscribe = this.game_.onBurn((amount, source) =>
-      this.spawnBurnText(amount, source === 'ui' ? null : source),
+    this.unsubscribe = this.game_.onBurn((amount, source, click) =>
+      this.onBurn(amount, source, click),
     );
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.unsubscribe?.());
 
@@ -916,8 +934,24 @@ export class OfficeScene extends Phaser.Scene {
    * Das Flattern ist ein Kippen um die Längsachse (scaleY), damit die Pixel nicht verschmieren.
    */
   private createNoteEmitters(): void {
+    this.noteEmitter = this.createFlightEmitter('note');
+    this.itemEmitter = this.createFlightEmitter(this.itemTexture);
+
+    this.sparkEmitter = this.add.particles(0, 0, 'spark', {
+      emitting: false,
+      lifespan: { min: 250, max: 450 },
+      speedX: { min: -12, max: 12 },
+      speedY: { min: -28, max: -12 },
+      alpha: { start: 1, end: 0 },
+      maxParticles: 200,
+    });
+    this.sparkEmitter.setDepth(OVERLAY_DEPTH - 3);
+  }
+
+  /** Emitter für Scheine im Wurfbogen (laufend in die Öfen bzw. das Brenngut des Knopfs). */
+  private createFlightEmitter(texture: string): Phaser.GameObjects.Particles.ParticleEmitter {
     const flight = (): { dx: number; dy: number; ms: number } => this.noteFlight;
-    this.noteEmitter = this.add.particles(0, 0, 'note', {
+    const emitter = this.add.particles(0, 0, texture, {
       emitting: false,
       gravityY: NOTE_GRAVITY,
       lifespan: { onEmit: () => flight().ms },
@@ -948,21 +982,12 @@ export class OfficeScene extends Phaser.Scene {
         this.sparkEmitter.emitParticleAt(p.x, p.y, 2);
       },
     });
-    this.noteEmitter.setDepth(OVERLAY_DEPTH - 3);
-
-    this.sparkEmitter = this.add.particles(0, 0, 'spark', {
-      emitting: false,
-      lifespan: { min: 250, max: 450 },
-      speedX: { min: -12, max: 12 },
-      speedY: { min: -28, max: -12 },
-      alpha: { start: 1, end: 0 },
-      maxParticles: 200,
-    });
-    this.sparkEmitter.setDepth(OVERLAY_DEPTH - 3);
+    emitter.setDepth(OVERLAY_DEPTH - 3);
+    return emitter;
   }
 
-  /** Wirft einen Schein in Richtung `target`, von links oder rechts oben. */
-  private throwNote(target: { x: number; y: number }): void {
+  /** Wirft einen Schein (bzw. mit `item` das Brenngut des Knopfs) in Richtung `target`, von links oder rechts oben. */
+  private throwNote(target: { x: number; y: number }, item = false): void {
     if (this.reducedMotion) return;
     const side = Math.random() < 0.5 ? -1 : 1;
     const dx = side * Phaser.Math.Between(8, 18);
@@ -972,7 +997,7 @@ export class OfficeScene extends Phaser.Scene {
       dy,
       ms: Phaser.Math.Between(NOTE_FLIGHT_MS.min, NOTE_FLIGHT_MS.max),
     };
-    this.noteEmitter.emitParticleAt(target.x + dx, target.y - dy, 1);
+    (item ? this.itemEmitter : this.noteEmitter).emitParticleAt(target.x + dx, target.y - dy, 1);
   }
 
   private updateNotes(delta: number): void {
@@ -1002,16 +1027,86 @@ export class OfficeScene extends Phaser.Scene {
       }
     }
     if (!target) return;
+    this.syncItemTexture();
     for (let i = 0; i < NOTE_BURST; i++) {
       const t = target;
-      this.time.delayedCall(i * 60, () => this.throwNote(t));
+      this.time.delayedCall(i * 60, () => this.throwNote(t, true));
     }
+  }
+
+  /** Brenngut des Rangs: Bei der Beförderung wechselt der Emitter die Textur (Bündel, Koffer …). */
+  private syncItemTexture(): void {
+    const key = burnItem(this.game_.state.rank).particle;
+    if (key === this.itemTexture || !this.textures.exists(key)) return;
+    this.itemTexture = key;
+    this.itemEmitter.setTexture(key);
+  }
+
+  /* ------------------------------------------------- Schaufeln der Belegschaft */
+
+  /**
+   * Mit Ausrüstung schaufeln bei jedem Klick ein paar Leute aus dem Bild Brenngut in Richtung Ofen: Werkzeug
+   * taucht neben ihnen auf, kippt einmal, ein Schein fliegt. Nur sichtbare Figuren, gedrosselt, mit Pool; bei
+   * „Bewegung reduzieren“ gar nicht.
+   */
+  private shovel(): void {
+    if (this.reducedMotion) return;
+    const gear = currentGear(this.game_.state);
+    if (!gear) return;
+    const now = this.time.now;
+    if (now - this.lastShovel < SHOVEL_GAP_MS) return;
+    this.lastShovel = now;
+    const view = this.cameras.main.worldView;
+    const heads = this.xmasHeads().filter((h) => view.contains(h.x, h.y));
+    if (heads.length === 0) return;
+    const stove = this.views.get('dienstofen')?.noteTarget ?? null;
+    const golden = goldenShovelFactor(this.game_.state) > 1;
+    this.syncItemTexture();
+    for (let i = 0; i < SHOVEL_FIGURES && heads.length > 0; i++) {
+      const head = heads.splice(Math.floor(Math.random() * heads.length), 1)[0]!;
+      const dir = stove ? Math.sign(stove.x - head.x) || 1 : Math.random() < 0.5 ? -1 : 1;
+      this.swingTool(toolKey(gear.sprite), head.x + dir * 6, head.y + 9, dir, golden);
+    }
+  }
+
+  private swingTool(key: string, x: number, y: number, dir: number, golden: boolean): void {
+    let tool = this.tools.find((t) => !t.visible);
+    if (!tool) {
+      if (this.tools.length >= SHOVEL_POOL) return;
+      tool = this.add
+        .image(0, 0, key)
+        .setOrigin(0.5, 1)
+        .setDepth(OVERLAY_DEPTH - 4);
+      this.tools.push(tool);
+    }
+    const t = tool;
+    const x0 = Math.round(x);
+    const y0 = Math.round(y);
+    t.setTexture(key)
+      .setPosition(x0, y0)
+      .setFlipX(dir < 0)
+      .setVisible(true);
+    if (golden) t.setTint(PAL.ember);
+    else t.clearTint();
+    // Zwei harte Schritte statt weicher Drehung: ausholen (hoch), schwingen (vor), die Pixel bleiben scharf.
+    this.time.delayedCall(SHOVEL_MS / 3, () => t.setPosition(x0 - dir, y0 - 2));
+    this.time.delayedCall((SHOVEL_MS * 2) / 3, () => {
+      t.setPosition(x0 + dir * 2, y0);
+      this.noteFlight = { dx: dir * Phaser.Math.Between(10, 18), dy: 6, ms: 520 };
+      this.itemEmitter.emitParticleAt(t.x, t.y - 8, 1);
+    });
+    this.time.delayedCall(SHOVEL_MS, () => t.setVisible(false));
   }
 
   /* ---------------------------------------------------------- Verbrennen */
 
   private defaultBurnAnchor(): { x: number; y: number } {
     return this.views.get('dienstofen')?.burnAnchor ?? { x: 0, y: 0 };
+  }
+
+  private onBurn(amount: number, source: BurnSource, click?: ClickBreakdown): void {
+    this.spawnBurnText(amount, source === 'ui' ? null : source);
+    if (click && click.gear > 0) this.shovel();
   }
 
   private spawnBurnText(amount: number, at: { x: number; y: number } | null): void {

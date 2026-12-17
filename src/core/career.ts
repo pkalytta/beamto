@@ -3,6 +3,7 @@ import { rankDef, SEILSCHAFTEN, seilschaftDivisor, type AppraisalLevel } from '.
 import { keepsStaffOnPromotion, networkStartBudgetFactor } from './network';
 import { announce } from './headlines';
 import { reorganizeForRank } from './org';
+import { resetHandworkOnPromotion } from './handwork';
 import { vacatePostsOnPromotion } from './staffing';
 import { applyBudgetPolicy } from './politics';
 import { startNextYear } from './simulation';
@@ -96,6 +97,8 @@ export function promote(state: GameState): PromotionRecord | null {
   state.audit = null;
   state.postponedAudit = null;
   state.rushUntil = 0;
+  // Handarbeit: Ausrüstung bleibt im alten Referat, Kombo und Klickrausch enden.
+  resetHandworkOnPromotion(state);
   // Wiederbesetzungssperre (außer mit „Vetternwirtschaft“)
   const keep = keepsStaffOnPromotion(state);
   for (const unit of state.org.units) unit.staffed = keep;

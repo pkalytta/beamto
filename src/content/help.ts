@@ -12,6 +12,7 @@ import {
   BALANCE,
   COUNTERMEASURES,
   GRANT,
+  HANDWORK,
   MONTHS_PER_YEAR,
   OFFLINE,
   ORDER_BONUS,
@@ -22,6 +23,7 @@ import {
   YEAR_SECONDS,
 } from './balance';
 import { POST_BY_ID } from './staffing';
+import { BURN_ITEMS, GEAR, GOLDEN_NOTES, burnItem } from './handwork';
 import {
   CHANNEL_BY_ID,
   CHANNELS,
@@ -66,6 +68,13 @@ import {
   staffedUnits,
 } from '../core/org';
 import { offlineCapSeconds, offlineEfficiency } from '../core/offline';
+import {
+  clickBreakdown,
+  comboMaxMultiplier,
+  currentGear,
+  gearValue,
+  headcount,
+} from '../core/handwork';
 import { describeCrossEffect, orderBonuses } from '../core/orderEffects';
 import type { GameState } from '../core/state';
 
@@ -79,6 +88,7 @@ export type HelpChapterId =
   | 'haushalt'
   | 'politik'
   | 'kanaele'
+  | 'handarbeit'
   | 'vorgaenge'
   | 'dezember'
   | 'skandal'
@@ -352,7 +362,7 @@ export const HELP_CHAPTERS: readonly HelpChapter[] = [
         title: 'Kaufen',
         text: [
           `Jede weitere Einheit kostet ${formatFactor(BALANCE.priceGrowth)} so viel wie die vorige. Der Kaufpreis zählt sofort als Mittelabfluss und kostet zusätzlich Vorgänge (Vergabevermerk, Kapitel 4).`,
-          `Von Hand: „Geldschein verbrennen“ oder Klick auf einen Ofen bringt ${money(BALANCE.clickValue)} je Schein, mit Anträgen mehr. Handarbeit ist sichtbar und treibt den Skandal.`,
+          `Von Hand: „Geldschein verbrennen“ (ab Rang 2 Bündel, Koffer, Palette) oder Klick auf einen Ofen bringt ${money(BALANCE.clickValue)} je Schein, mit Anträgen mehr. Dazu kommen die Schaufeln der Belegschaft, die Kombo und Sonderscheine (Kapitel 3a). Sichtbare Handarbeit ist nur der Grundanteil: Er treibt den Skandal, Schaufeln und Sonderscheine nicht.`,
           'Kanäle eines Rangs bleiben in höheren Rängen verfügbar, werden bei der Beförderung aber an die Nachfolge abgegeben.',
         ],
       },
@@ -390,6 +400,69 @@ export const HELP_CHAPTERS: readonly HelpChapter[] = [
         note: 'Die E-Dienstwagen sind vollelektrisch. Die Ladesäulen sind in der Ausschreibung.',
       },
     ],
+  },
+  {
+    id: 'handarbeit',
+    number: '3a',
+    title: 'Handarbeit am Ofen: Schaufeln, Kombo, Sonderscheine',
+    intro:
+      'Der Verbrennen-Knopf wächst mit: Mit jedem Rang wird mehr auf einmal verbrannt, die Belegschaft schaufelt mit, und wer schnell klickt, bekommt das Dezemberfieber von Hand.',
+    sections: [
+      {
+        title: 'Brenngut je Rang',
+        text: [
+          `Der Knopf verbrennt je Rang etwas anderes: ${BURN_ITEMS.map((b) => b.noun).join(' → ')}. Der Grundwert eines Klicks (${money(BALANCE.clickValue)}, mit Anträgen mehr) ist die sichtbare Handarbeit. Nur er treibt den Skandal.`,
+        ],
+      },
+      {
+        title: 'Ausrüstung der Belegschaft',
+        text: [
+          'Unter der Haushaltsüberwachung (mobil im Reiter „Haushalt“) lässt sich je Rang Ausrüstung beschaffen. Dann schaufelt bei jedem Klick die ganze Belegschaft mit: Sie selbst, die Bürosachbearbeitung in Rang 1 und ab Rang 2 alle besetzten Planstellen.',
+          'Der Betrag je Kopf ist ein Bruchteil der Sollrate (Ansatz ÷ Jahreslänge) und wächst deshalb mit dem Haushalt. Der Kaufpreis ist ein Anteil am aktuellen Ansatz und zählt als Mittelabfluss. Bei der Beförderung bleibt die Ausrüstung im alten Referat.',
+          `Das Verdienstkreuz „${ORDER_BY_ID.schaufel.name}“ lässt die Ausrüstung ${pct(HANDWORK.goldenShovelFactor - 1)} mehr schaufeln.`,
+        ],
+        facts: GEAR.map((g) => ({
+          label: `Rang ${num(g.rank)}: ${g.name}`,
+          value: `${num(g.perHead * 1000)} ‰ Sollrate je Kopf · ${pct(g.priceShare)} des Ansatzes, mind. ${money(g.minPrice)}`,
+        })),
+        note: 'Die Schaufeln sind inventarisiert. Wer eine findet, gibt sie bitte an der Pforte ab.',
+      },
+      {
+        title: 'Kombo „Dezemberfieber von Hand“',
+        text: [
+          `Schnelle Klickserien bauen einen Multiplikator auf den ganzen Klick auf, bis ${formatFactor(HANDWORK.comboMaxMultiplier)}. Wer langsamer als etwa ${num(HANDWORK.comboDecayPerSecond)} Klicks je Sekunde klickt, baut nichts auf; nach ${gameTime(HANDWORK.comboResetSeconds)} ohne Klick ist die Kombo weg. Es zählt höchstens ein Klick je ${num(HANDWORK.comboMinInterval)} s.`,
+          `Im Dezember wirkt die Kombo stärker (bis ${formatFactor(1 + (HANDWORK.comboMaxMultiplier - 1) * HANDWORK.comboDecemberBoost)}), fällt aber auch auf: Dann zählt die Kombo beim Skandal mit.`,
+        ],
+      },
+      {
+        title: 'Sonderscheine',
+        text: [
+          `Alle ${gameTime(HANDWORK.goldenMinSeconds)} bis ${gameTime(HANDWORK.goldenMaxSeconds)} flattert ein Sonderschein durch die Szene (${GOLDEN_NOTES.join(', ')}) und ist ${gameTime(HANDWORK.goldenVisibleSeconds)} zu sehen.`,
+        ],
+        facts: [
+          {
+            label: `Klickrausch (${pct(HANDWORK.frenzyChance)})`,
+            value: `Klicks ${formatFactor(HANDWORK.frenzyMultiplier)} für ${gameTime(HANDWORK.frenzySeconds)}`,
+          },
+          {
+            label: `Sofortabfluss (${pct(1 - HANDWORK.frenzyChance)})`,
+            value: `${gameTime(HANDWORK.instantSeconds)} der aktuellen Verbrennung, höchstens die Kasse`,
+          },
+        ],
+        note: 'Sonderscheine sind keine Fördermittel. Sie sind schneller.',
+      },
+    ],
+    live: (s) => {
+      const click = clickBreakdown(s, 0);
+      return [
+        { label: 'Brenngut', value: burnItem(s.rank).noun },
+        { label: 'Belegschaft', value: `${num(headcount(s))} Köpfe` },
+        { label: 'Ausrüstung', value: currentGear(s)?.name ?? 'bloße Hände' },
+        { label: 'Grundanteil je Klick', value: money(click.base) },
+        { label: 'Schaufel-Anteil je Klick', value: money(gearValue(s)) },
+        { label: 'Kombo höchstens', value: formatFactor(comboMaxMultiplier(s)) },
+      ];
+    },
   },
   {
     id: 'vorgaenge',

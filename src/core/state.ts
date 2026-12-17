@@ -11,6 +11,7 @@ import { createConsultingState, type ConsultingState } from './consultingState';
 import { createPoliticsState, type PoliticsState } from './politicsEffects';
 import { createProjectsState, type ProjectsState } from './projectState';
 import { createXmasPartyState, type XmasPartyState } from './xmasPartyState';
+import { createHandworkState, type HandworkState } from './handworkState';
 
 export { pushNews } from './headlines';
 
@@ -237,6 +238,8 @@ export interface GameState {
   names: NamesState;
   /** Weihnachtsfeier: einmal je Haushaltsjahr im Dezember (src/core/xmasParty.ts). */
   xmasParty: XmasPartyState;
+  /** Handarbeit am Ofen: Ausrüstung der Belegschaft, Kombo, Sonderscheine (src/core/handwork.ts). */
+  handwork: HandworkState;
 }
 
 function recordOf<T>(value: T): Record<ChannelId, T> {
@@ -300,6 +303,7 @@ export function createInitialState(seed = 1): GameState {
     consulting: createConsultingState(seed),
     names: createNamesState(seed),
     xmasParty: createXmasPartyState(),
+    handwork: createHandworkState(),
   };
   refreshFiller(state);
   return state;

@@ -6,7 +6,7 @@ import {
   advanceTicks,
   approveChannel,
   buyChannel,
-  clickBurn,
+  clickBurnDetailed,
   startNextYear,
   type ApproveResult,
   type BuyResult,
@@ -31,6 +31,13 @@ import {
 } from './core/offline';
 import { awardSecretOrder, type SecretOrderId } from './core/eggs';
 import { holdXmasParty, type XmasPartyResult } from './core/xmasParty';
+import {
+  buyGear,
+  claimGoldenNote,
+  type ClickBreakdown,
+  type GearResult,
+  type GoldenEffect,
+} from './core/handwork';
 import { randomSeed } from './core/rng';
 import {
   exportSave,
@@ -118,7 +125,11 @@ export const AUTOSAVE_MS = 30_000;
 
 /** Woher ein Klick-Verbrennen kam: aus dem UI-Knopf oder von einem Objekt der Szene (Weltkoordinaten). */
 export type BurnSource = 'ui' | { x: number; y: number };
-type BurnListener = (amount: number, source: BurnSource) => void;
+/**
+ * Meldung eines Klicks an Szene und Ton: Betrag, Herkunft und Zusammensetzung (Schaufel-Anteil, Kombo, Rausch)
+ * für die passende Animation.
+ */
+type BurnListener = (amount: number, source: BurnSource, click?: ClickBreakdown) => void;
 
 export type ImportResult = { ok: true } | { ok: false; error: string };
 
@@ -217,10 +228,21 @@ export class GameController {
   }
 
   clickBurn(source: BurnSource = 'ui'): number {
-    const amount = clickBurn(this.state);
-    if (amount > 0) this.burnListeners.forEach((fn) => fn(amount, source));
+    const result = clickBurnDetailed(this.state);
+    const amount = result?.paid ?? 0;
+    if (result) this.burnListeners.forEach((fn) => fn(amount, source, result.click));
     this.afterAction();
     return amount;
+  }
+
+  /** Nächste Ausrüstungsstufe für die Belegschaft beschaffen (Schaufel, Schubkarre …). */
+  buyGear(): GearResult {
+    return this.act(() => buyGear(this.state));
+  }
+
+  /** Sonderschein in der Szene angeklickt. */
+  claimGoldenNote(): GoldenEffect | null {
+    return this.act(() => claimGoldenNote(this.state));
   }
 
   buy(id: ChannelId): BuyResult {

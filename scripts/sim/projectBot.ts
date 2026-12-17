@@ -34,12 +34,14 @@ const COMMISSION_CASH_SHARE: Readonly<Record<Bot['strategy'], number>> = {
   idle: 0.25,
   greedy: 0.5,
   active: 0.5,
+  clicker: 0.5,
 };
 /** Anbieterwahl je Strategie (idle wählt nie: Zuschlag nach Aktenlage). */
 const VENDOR: Readonly<Record<Bot['strategy'], VendorId | null>> = {
   idle: null,
   greedy: 'lizenzhaus',
   active: 'agile',
+  clicker: 'agile',
 };
 /** Ab diesem Skandal keine Change Requests und Planänderungen mehr (wie SCANDAL_ALARM in bot.ts). */
 const SCANDAL_STOP = 0.45;
