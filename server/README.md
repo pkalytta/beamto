@@ -7,15 +7,16 @@ nicht erreichbar“.
 
 ## Aufbau
 
-| Datei                          | Inhalt                                                                        |
-| ------------------------------ | ----------------------------------------------------------------------------- |
-| `../src/net/scoreRules.ts`     | Gemeinsame Regeln mit dem Spiel: Kategorien, Grenzwerte, Pseudonym-Prüfung    |
-| `src/api.ts`                   | Laufzeitunabhängige API: Routing, CORS, Rate-Limit, Prüfung, Zusammenführen   |
-| `src/store.ts`                 | SQL-Zugriff über eine kleine Schnittstelle (`SqlDb`), Sortierung je Kategorie |
-| `src/worker.ts`                | Cloudflare Worker (Fetch-Handler, D1-Adapter)                                 |
-| `src/node.ts`, `nodeSqlite.ts` | Node-Server mit `node:sqlite` (lokal und als Alternative zum Worker)          |
-| `migrations/0001_init.sql`     | Tabellen `entries` und `rate_limits`                                          |
-| `tests/api.test.ts`            | Tests gegen eine echte SQLite-Datenbank im Speicher (laufen mit `npm test`)   |
+| Datei                           | Inhalt                                                                        |
+| ------------------------------- | ----------------------------------------------------------------------------- |
+| `../src/net/scoreRules.ts`      | Gemeinsame Regeln mit dem Spiel: Kategorien, Grenzwerte, Pseudonym-Prüfung    |
+| `src/api.ts`                    | Laufzeitunabhängige API: Routing, CORS, Rate-Limit, Prüfung, Zusammenführen   |
+| `src/store.ts`                  | SQL-Zugriff über eine kleine Schnittstelle (`SqlDb`), Sortierung je Kategorie |
+| `src/worker.ts`                 | Cloudflare Worker (Fetch-Handler, D1-Adapter)                                 |
+| `src/node.ts`, `nodeSqlite.ts`  | Node-Server mit `node:sqlite` (lokal und als Alternative zum Worker)          |
+| `migrations/0001_init.sql`      | Tabellen `entries` und `rate_limits`                                          |
+| `migrations/0002_…behoerde.sql` | Spalten `gesamt` (Gesamtverbrennung) und `behoerde` (selbst gewählter Name)   |
+| `tests/api.test.ts`             | Tests gegen eine echte SQLite-Datenbank im Speicher (laufen mit `npm test`)   |
 
 Die Tests und die Typprüfung laufen im Hauptprojekt mit (`npm run check` im Wurzelordner). In diesem Ordner wird nur
 `wrangler` für den Deploy gebraucht.
@@ -59,7 +60,7 @@ npx wrangler login
 # 1. Datenbank anlegen; die ausgegebene database_id in wrangler.toml eintragen.
 npx wrangler d1 create amt-bestenliste
 
-# 2. Tabellen anlegen (Migration).
+# 2. Tabellen anlegen (Migrationen; spielt nur noch fehlende ein, auch nach Updates erneut ausführen).
 npm run db:migrate
 
 # 3. Geheimes Salz für den IP-Hash setzen (beliebige lange Zufallszeichenfolge).

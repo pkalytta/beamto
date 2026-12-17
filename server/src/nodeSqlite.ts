@@ -7,12 +7,37 @@ import type { SqlDb, SqlValue } from './store';
  * verfügbar (mit Hinweis „experimental“).
  */
 
-const MIGRATION = new URL('../migrations/0001_init.sql', import.meta.url);
+const MIGRATIONS = ['0001_init.sql', '0002_gesamt_behoerde.sql'].map(
+  (f) => new URL(`../migrations/${f}`, import.meta.url),
+);
 
-/** Öffnet eine Datenbank (Datei oder „:memory:“) und spielt die Migration ein. */
+/**
+ * Spielt die Migrationen der Reihe nach ein. Jede Anweisung einzeln; eine Spalte, die es schon gibt (Datei, die mit
+ * einer älteren Fassung angelegt wurde und schon migriert ist), wird übersprungen.
+ */
+function migrate(raw: DatabaseSync): void {
+  for (const url of MIGRATIONS) {
+    const statements = readFileSync(url, 'utf8')
+      .split('\n')
+      .filter((line) => !line.trim().startsWith('--'))
+      .join('\n')
+      .split(';')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    for (const sql of statements) {
+      try {
+        raw.exec(sql);
+      } catch (err) {
+        if (!/duplicate column/i.test(String(err))) throw err;
+      }
+    }
+  }
+}
+
+/** Öffnet eine Datenbank (Datei oder „:memory:“) und spielt die Migrationen ein. */
 export function openNodeDb(file = ':memory:'): { db: SqlDb; close: () => void } {
   const raw = new DatabaseSync(file);
-  raw.exec(readFileSync(MIGRATION, 'utf8'));
+  migrate(raw);
   return { db: nodeDb(raw), close: () => raw.close() };
 }
 

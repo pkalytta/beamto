@@ -23,6 +23,11 @@ function years(n: number, word = 'Haushaltsjahr', dative = false): string {
 export function rowText(category: ScoreCategory, row: BoardRow): { value: string; extra: string } {
   const extra = row.extra;
   switch (category) {
+    case 'gesamt':
+      return {
+        value: formatMoney(row.value),
+        extra: typeof extra === 'number' ? `in ${years(extra, 'Dienstjahr', true)}` : '',
+      };
     case 'abfluss':
     case 'dezember':
       return {
@@ -50,6 +55,7 @@ export function rowText(category: ScoreCategory, row: BoardRow): { value: string
 /** Eigene Werte als Zeilen für den Meldebogen („Übermittelt werden …“). */
 export function submissionLines(v: ScoreValues): [string, string][] {
   return [
+    ['Gesamtverbrennung', v.gesamt === null ? '–' : formatMoney(v.gesamt)],
     [
       'Höchster Jahresabfluss',
       v.abfluss === null ? '–' : `${formatMoney(v.abfluss)} (HJ\u00a0${v.abflussJahr})`,

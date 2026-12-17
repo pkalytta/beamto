@@ -8,6 +8,7 @@
 
 /** Die Kategorien der Bestenliste, in der Reihenfolge der Reiter. */
 export const SCORE_CATEGORIES = [
+  'gesamt',
   'abfluss',
   'dezember',
   'befoerderung',
@@ -30,6 +31,14 @@ export interface CategoryInfo {
 }
 
 export const CATEGORY_INFO: Readonly<Record<ScoreCategory, CategoryInfo>> = {
+  gesamt: {
+    id: 'gesamt',
+    title: 'Ewige Flamme des Haushaltsrechts',
+    subject: 'Höchste Gesamtverbrennung',
+    description:
+      'Alles, was über die ganze Dienstzeit abgeflossen ist, einschließlich des laufenden Jahres.',
+    short: 'Gesamt',
+  },
   abfluss: {
     id: 'abfluss',
     title: 'Bundesverdienst um den Mittelabfluss',
@@ -85,6 +94,10 @@ export const MAX_REPRIMANDS_PER_YEAR = 100;
 
 export const PSEUDONYM_MIN = 3;
 export const PSEUDONYM_MAX = 24;
+/** Selbst gewählter Name der Behörde auf der Bestenliste. */
+export const BEHOERDE_MIN = 3;
+export const BEHOERDE_MAX = 40;
+export const DEFAULT_BEHOERDE = 'Bundesamt für Mittelabfluss';
 /** Größe eines Meldebogens in Bytes. Mehr nimmt der Server nicht an. */
 export const MAX_BODY_BYTES = 2048;
 /** Höchstzahl Einträge je Abruf. */
@@ -104,6 +117,8 @@ const PROJECT_PATTERN = /^[a-z0-9-]{1,32}$/;
 export interface ScoreValues {
   /** Abgeschlossene Haushaltsjahre. */
   dienstjahre: number;
+  /** Gesamtverbrennung über die ganze Dienstzeit in € (ältere Versionen melden sie nicht: null). */
+  gesamt: number | null;
   /** Höchster Jahresabfluss in € und das Jahr dazu. */
   abfluss: number | null;
   abflussJahr: number | null;
@@ -125,6 +140,8 @@ export interface ScoreSubmission {
   /** Zufälliger Spielstand-Schlüssel: Derselbe Spielstand aktualisiert seinen Eintrag. */
   key: string;
   pseudonym: string;
+  /** Selbst gewählter Behördenname, null oder fehlend = keiner (ältere Versionen). */
+  behoerde?: string | null;
   /** Spielversion. */
   version: string;
   values: ScoreValues;
@@ -135,6 +152,8 @@ export interface BoardRow {
   place: number;
   id: string;
   pseudonym: string;
+  /** Behördenname, null oder fehlend = keiner (ältere Server). */
+  behoerde?: string | null;
   value: number;
   extra: number | string | null;
 }
@@ -167,6 +186,7 @@ export function isScoreCategory(value: unknown): value is ScoreCategory {
 /** Gibt es überhaupt etwas zu melden? */
 export function hasAnyScore(v: ScoreValues): boolean {
   return (
+    v.gesamt !== null ||
     v.abfluss !== null ||
     v.dezember !== null ||
     v.rang !== null ||
@@ -272,28 +292,40 @@ export function normalizePseudonym(raw: string): string {
   return raw.normalize('NFC').replace(/\s+/g, ' ').trim();
 }
 
-/** Prüft ein Pseudonym. Liefert die bereinigte Fassung oder eine Fehlermeldung zum Anzeigen. */
-export function checkPseudonym(raw: unknown): Check<string> {
-  if (typeof raw !== 'string') return fail('Bitte ein Pseudonym angeben.');
+/** Gemeinsame Prüfung für Pseudonym und Behördenname. */
+function checkName(raw: unknown, min: number, max: number, what: string): Check<string> {
+  if (typeof raw !== 'string') return fail(`Bitte ${what} angeben.`);
   const name = normalizePseudonym(raw);
-  if (name.length < PSEUDONYM_MIN) {
-    return fail(`Das Pseudonym braucht mindestens ${PSEUDONYM_MIN} Zeichen.`);
-  }
-  if (name.length > PSEUDONYM_MAX) {
-    return fail(`Das Pseudonym darf höchstens ${PSEUDONYM_MAX} Zeichen haben.`);
-  }
+  const The = what.replace(/^(ein|einen) /, '');
+  if (name.length < min) return fail(`${The} braucht mindestens ${min} Zeichen.`);
+  if (name.length > max) return fail(`${The} darf höchstens ${max} Zeichen haben.`);
   if (!PSEUDONYM_CHARS.test(name)) {
     return fail("Erlaubt sind Buchstaben, Ziffern, Leerzeichen und . - ' : _");
   }
   if ((name.match(LETTER) ?? []).length < 2) {
-    return fail('Das Pseudonym braucht mindestens zwei Buchstaben.');
+    return fail(`${The} braucht mindestens zwei Buchstaben.`);
   }
-  if (URL_LIKE.test(name))
-    return fail('Adressen und Kontaktangaben sind im Pseudonym nicht erlaubt.');
+  if (URL_LIKE.test(name)) return fail('Adressen und Kontaktangaben sind nicht erlaubt.');
   if (isBlockedPseudonym(name)) {
-    return fail('Dieses Pseudonym hat die Gleichstellungs- und Anstandsstelle abgelehnt.');
+    return fail('Das hat die Gleichstellungs- und Anstandsstelle abgelehnt.');
   }
   return { ok: true, value: name };
+}
+
+/** Prüft ein Pseudonym. Liefert die bereinigte Fassung oder eine Fehlermeldung zum Anzeigen. */
+export function checkPseudonym(raw: unknown): Check<string> {
+  const r = checkName(raw, PSEUDONYM_MIN, PSEUDONYM_MAX, 'ein Pseudonym');
+  if (!r.ok) return { ok: false, error: r.error.replace(/^Pseudonym/, 'Das Pseudonym') };
+  return r;
+}
+
+/** Prüft den Behördennamen. Leer oder fehlend: keiner (null). */
+export function checkBehoerde(raw: unknown): Check<string | null> {
+  if (raw === undefined || raw === null) return { ok: true, value: null };
+  if (typeof raw === 'string' && normalizePseudonym(raw) === '') return { ok: true, value: null };
+  const r = checkName(raw, BEHOERDE_MIN, BEHOERDE_MAX, 'einen Behördennamen');
+  if (!r.ok) return { ok: false, error: r.error.replace(/^Behördennamen/, 'Der Behördenname') };
+  return r;
 }
 
 /**
@@ -369,6 +401,14 @@ export function checkValues(raw: unknown): Check<ScoreValues> {
     }
   }
 
+  const gesamt = nullable('gesamt');
+  if (gesamt !== null) {
+    if (!isMoney(gesamt)) return fail('Gesamtverbrennung nicht plausibel.');
+    if (abfluss !== null && (gesamt as number) < (abfluss as number) * (1 - 1e-9)) {
+      return fail('Die Gesamtverbrennung ist kleiner als ein einzelnes Jahr.');
+    }
+  }
+
   const rang = nullable('rang');
   const rangJahre = nullable('rangJahre');
   if ((rang === null) !== (rangJahre === null)) return fail('Beförderung unvollständig.');
@@ -400,6 +440,7 @@ export function checkValues(raw: unknown): Check<ScoreValues> {
     ok: true,
     value: {
       dienstjahre: years,
+      gesamt: gesamt as number | null,
       abfluss: abfluss as number | null,
       abflussJahr: abflussJahr as number | null,
       dezember: dezember as number | null,
@@ -424,6 +465,8 @@ export function checkSubmission(raw: unknown): Check<ScoreSubmission> {
   }
   const pseudonym = checkPseudonym(raw.pseudonym);
   if (!pseudonym.ok) return pseudonym;
+  const behoerde = checkBehoerde(raw.behoerde);
+  if (!behoerde.ok) return behoerde;
   const values = checkValues(raw.values);
   if (!values.ok) return values;
   if (!hasAnyScore(values.value)) {
@@ -431,6 +474,12 @@ export function checkSubmission(raw: unknown): Check<ScoreSubmission> {
   }
   return {
     ok: true,
-    value: { key: raw.key, pseudonym: pseudonym.value, version: raw.version, values: values.value },
+    value: {
+      key: raw.key,
+      pseudonym: pseudonym.value,
+      ...(behoerde.value === null ? {} : { behoerde: behoerde.value }),
+      version: raw.version,
+      values: values.value,
+    },
   };
 }

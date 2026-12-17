@@ -142,6 +142,8 @@ export interface Registration {
   /** Öffentliche Kennung des Eintrags, null = noch nie gemeldet. */
   id: string | null;
   pseudonym: string | null;
+  /** Gewählter Behördenname (fehlt bei älteren Meldungen). */
+  behoerde?: string | null;
   /** Zeitpunkt der letzten Meldung (ms seit 1970). */
   at: number | null;
 }
@@ -175,6 +177,7 @@ export function parseRegistrations(raw: string | null): Registrations {
       key: r.key,
       id: typeof r.id === 'string' && PUBLIC_ID_PATTERN.test(r.id) ? r.id : null,
       pseudonym: typeof r.pseudonym === 'string' ? r.pseudonym : null,
+      ...(typeof r.behoerde === 'string' ? { behoerde: r.behoerde } : {}),
       at: typeof r.at === 'number' && Number.isFinite(r.at) ? r.at : null,
     };
   }

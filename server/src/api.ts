@@ -20,7 +20,7 @@ import { boardRow, inCategory, type Entry, type ScoreStore } from './store';
  * kommt als einfaches Objekt heraus. Cloudflare Worker (worker.ts) und Node-Server (node.ts) übersetzen nur.
  *
  *   GET    /scores?category=abfluss&limit=20&id=<öffentliche Kennung>
- *   POST   /scores   { key, pseudonym, version, values }
+ *   POST   /scores   { key, pseudonym, behoerde, version, values }
  *   DELETE /scores   { key }
  */
 
@@ -118,6 +118,8 @@ export function ipHash(ip: string | null, salt: string, window: number): Promise
 /** Besserer Wert je Kategorie: Ein Spielstand verschlechtert sich auf der Liste nie (z. B. fertiges Projekt). */
 export function better(category: ScoreCategory, a: ScoreValues, b: ScoreValues): boolean {
   switch (category) {
+    case 'gesamt':
+      return (a.gesamt ?? 0) > (b.gesamt ?? 0);
     case 'abfluss':
       return (a.abfluss ?? 0) > (b.abfluss ?? 0);
     case 'dezember':
@@ -143,6 +145,7 @@ export function mergeBest(old: ScoreValues, next: ScoreValues): ScoreValues {
   const p = pick('grossprojekt');
   return {
     dienstjahre: Math.max(old.dienstjahre, next.dienstjahre),
+    gesamt: pick('gesamt').gesamt,
     abfluss: a.abfluss,
     abflussJahr: a.abflussJahr,
     dezember: d.dezember,
@@ -230,6 +233,7 @@ async function submit(s: ScoreSubmission, store: ScoreStore, now: number): Promi
     saveKey: s.key,
     publicId: old?.publicId ?? (await publicIdOf(s.key)),
     pseudonym: s.pseudonym,
+    behoerde: s.behoerde ?? null,
     version: s.version,
     createdAt: old?.createdAt ?? now,
     updatedAt: now,

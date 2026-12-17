@@ -16,5 +16,5 @@ EXTRA_ORIGINS = ""
 [[d1_databases]]
 binding = "DB"
 database_name = "amt-bestenliste"
-database_id = "<DATABASE_ID>"
+database_id = "cadc4877-e257-4231-9ea3-babee0753149"
 migrations_dir = "migrations"

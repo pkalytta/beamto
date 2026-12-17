@@ -5,7 +5,10 @@ import { formatNumber } from '../core/format';
 import type { GameController } from '../game';
 import {
   CATEGORY_INFO,
+  checkBehoerde,
   checkPseudonym,
+  BEHOERDE_MAX,
+  DEFAULT_BEHOERDE,
   hasAnyScore,
   PSEUDONYM_MAX,
   SCORE_CATEGORIES,
@@ -322,6 +325,11 @@ function BoardLine({
       <td class="border-b border-paper-line px-1 sm:px-2 py-0.5 text-sm break-words">
         <Digits text={row.pseudonym} class="font-pc text-xl leading-4" />
         {own && <span class="ml-1 text-ink-blue">(Sie)</span>}
+        {row.behoerde && (
+          <span class="block text-xs leading-4 text-ink-blue" data-testid="board-behoerde">
+            <Digits text={row.behoerde} />
+          </span>
+        )}
         <span class="block text-ink-blue sm:hidden">
           <Digits text={text.extra} class="font-pc text-xl leading-4" />
         </span>
@@ -358,6 +366,8 @@ function ReportForm({
     [state],
   );
   const [name, setName] = useState(registration.pseudonym ?? suggestion);
+  const [agency, setAgency] = useState(registration.behoerde ?? DEFAULT_BEHOERDE);
+  const agencyCheck = checkBehoerde(agency);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -366,18 +376,25 @@ function ReportForm({
   const registered = registration.id !== null;
 
   const submit = async (): Promise<void> => {
-    if (!check.ok || busy) return;
+    if (!check.ok || !agencyCheck.ok || busy) return;
     setBusy(true);
     setError(null);
     try {
       const result = await submitScores({
         key: registration.key,
         pseudonym: check.value,
+        behoerde: agencyCheck.value,
         version: GAME_VERSION,
         values,
       });
       onSubmitted(
-        { key: registration.key, id: result.id, pseudonym: check.value, at: Date.now() },
+        {
+          key: registration.key,
+          id: result.id,
+          pseudonym: check.value,
+          behoerde: agencyCheck.value,
+          at: Date.now(),
+        },
         result,
       );
       setName(check.value);
@@ -393,7 +410,7 @@ function ReportForm({
     setError(null);
     try {
       await deleteScores(registration.key);
-      onDeleted({ key: registration.key, id: null, pseudonym: registration.pseudonym, at: null });
+      onDeleted({ ...registration, id: null, at: null });
       setConfirmDelete(false);
     } catch (err) {
       setError(messageOf(err));
@@ -468,9 +485,38 @@ function ReportForm({
               )}
             </p>
 
+            <label class="mt-2 flex flex-col gap-0.5">
+              <span class="text-sm">Name Ihrer Behörde</span>
+              <input
+                class="bevel-inset h-8 w-full min-w-0 bg-white px-1 font-pc text-xl leading-5 max-lg:h-11"
+                value={agency}
+                maxLength={BEHOERDE_MAX + 8}
+                autoComplete="off"
+                spellcheck={false}
+                aria-invalid={!agencyCheck.ok}
+                aria-describedby="behoerde-hint"
+                data-testid="scoreboard-behoerde"
+                onInput={(e) => setAgency(e.currentTarget.value)}
+              />
+            </label>
+            <p
+              id="behoerde-hint"
+              class={`mt-1 text-sm ${agencyCheck.ok ? 'text-ink-blue' : 'text-stamp-red'}`}
+            >
+              {agencyCheck.ok ? (
+                <>
+                  Steht auf der Bestenliste unter dem Pseudonym. Umbenennen ist hier ausnahmsweise
+                  ohne Organisationserlass möglich; leer lassen für keine Angabe.
+                </>
+              ) : (
+                agencyCheck.error
+              )}
+            </p>
+
             <h4 class="mt-3 border-b-2 border-paper-line text-sm">Übermittelt werden:</h4>
             <dl class="text-sm" data-testid="scoreboard-values">
               <Line label="Pseudonym" value={check.ok ? check.value : '–'} />
+              <Line label="Behörde" value={agencyCheck.ok ? (agencyCheck.value ?? '–') : '–'} />
               {submissionLines(values).map(([label, value]) => (
                 <Line label={label} value={value} />
               ))}
@@ -482,15 +528,16 @@ function ReportForm({
             </p>
             <p class="mt-2 text-sm leading-4" data-testid="scoreboard-privacy">
               <span class="font-display">Datenschutz:</span> Gespeichert werden nur Pseudonym,
-              Kennzahlen und Spielversion. Die IP-Adresse wird nur gehasht und kurzzeitig gegen
-              Missbrauch gezählt, nie gespeichert. Den Eintrag können Sie jederzeit hier löschen.
+              Behördenname, Kennzahlen und Spielversion. Die IP-Adresse wird nur gehasht und
+              kurzzeitig gegen Missbrauch gezählt, nie gespeichert. Den Eintrag können Sie jederzeit
+              hier löschen.
             </p>
 
             <div class="mt-3 flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 class="stamp stamp-red -rotate-1 px-4 py-2 shadow-hard"
-                disabled={!check.ok || busy}
+                disabled={!check.ok || !agencyCheck.ok || busy}
                 onClick={() => void submit()}
               >
                 <span>

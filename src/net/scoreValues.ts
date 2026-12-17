@@ -10,6 +10,7 @@ import type { ScoreValues } from './scoreRules';
 
 /**
  * Kennzahlen eines Spielstands:
+ * - Gesamtverbrennung über die ganze Dienstzeit (auch das laufende Jahr),
  * - höchster Jahresabfluss und bester Dezember aus den abgeschlossenen Jahren (wie die Rekorde der Personalakte),
  * - höchster erreichter Rang mit den Dienstjahren bis zu dieser Beförderung,
  * - Rügen über die ganze Dienstzeit einschließlich des laufenden Jahres,
@@ -41,6 +42,8 @@ export function scoreValues(state: GameState): ScoreValues {
 
   return {
     dienstjahre: state.history.length,
+    // Wie die übrigen Rekorde erst nach dem ersten Jahresabschluss.
+    gesamt: state.history.length > 0 && state.lifetimeSpent > 0 ? state.lifetimeSpent : null,
     abfluss: records.highestSpent?.value ?? null,
     abflussJahr: records.highestSpent?.year ?? null,
     dezember: records.bestDecember?.value ?? null,

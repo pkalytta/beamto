@@ -20,6 +20,7 @@ export interface Entry extends ScoreValues {
   /** Öffentliche Kennung, aus dem Schlüssel abgeleitet. */
   publicId: string;
   pseudonym: string;
+  behoerde: string | null;
   version: string;
   createdAt: number;
   updatedAt: number;
@@ -47,6 +48,12 @@ const tieBreak: readonly Column[] = [
 ];
 
 export const CATEGORY_SQL: Readonly<Record<ScoreCategory, CategorySql>> = {
+  gesamt: {
+    where: 'gesamt IS NOT NULL',
+    order: [{ column: 'gesamt', desc: true, get: (e) => e.gesamt }, ...tieBreak],
+    value: (e) => e.gesamt ?? 0,
+    extra: (e) => e.dienstjahre,
+  },
   abfluss: {
     where: 'abfluss IS NOT NULL',
     order: [{ column: 'abfluss', desc: true, get: (e) => e.abfluss }, ...tieBreak],
@@ -86,6 +93,8 @@ export const CATEGORY_SQL: Readonly<Record<ScoreCategory, CategorySql>> = {
 /** Nimmt `entry` in dieser Kategorie teil? (wie `where`, für Prüfungen ohne Datenbank) */
 export function inCategory(category: ScoreCategory, e: Entry): boolean {
   switch (category) {
+    case 'gesamt':
+      return e.gesamt !== null;
     case 'abfluss':
       return e.abfluss !== null;
     case 'dezember':
@@ -128,8 +137,10 @@ const COLUMNS = [
   'save_key',
   'public_id',
   'pseudonym',
+  'behoerde',
   'version',
   'dienstjahre',
+  'gesamt',
   'abfluss',
   'abfluss_jahr',
   'dezember',
@@ -147,8 +158,10 @@ interface EntryRow {
   save_key: string;
   public_id: string;
   pseudonym: string;
+  behoerde: string | null;
   version: string;
   dienstjahre: number;
+  gesamt: number | null;
   abfluss: number | null;
   abfluss_jahr: number | null;
   dezember: number | null;
@@ -167,8 +180,10 @@ function fromRow(r: EntryRow): Entry {
     saveKey: r.save_key,
     publicId: r.public_id,
     pseudonym: r.pseudonym,
+    behoerde: r.behoerde,
     version: r.version,
     dienstjahre: r.dienstjahre,
+    gesamt: r.gesamt,
     abfluss: r.abfluss,
     abflussJahr: r.abfluss_jahr,
     dezember: r.dezember,
@@ -188,8 +203,10 @@ function toParams(e: Entry): SqlValue[] {
     e.saveKey,
     e.publicId,
     e.pseudonym,
+    e.behoerde,
     e.version,
     e.dienstjahre,
+    e.gesamt,
     e.abfluss,
     e.abflussJahr,
     e.dezember,
@@ -211,6 +228,7 @@ export function boardRow(category: ScoreCategory, e: Entry, place: number): Boar
     place,
     id: e.publicId,
     pseudonym: e.pseudonym,
+    behoerde: e.behoerde,
     value: sql.value(e),
     extra: sql.extra(e),
   };

@@ -24,6 +24,7 @@ const ORIGIN = 'https://amt.ky6.dev';
 function values(over: Partial<ScoreValues> = {}): ScoreValues {
   return {
     dienstjahre: 10,
+    gesamt: null,
     abfluss: 1_000_000,
     abflussJahr: 2035,
     dezember: 200_000,
@@ -120,6 +121,23 @@ describe('Bestenliste: Melden', () => {
     const b = await board('abfluss');
     expect(b.data.total).toBe(1);
     expect(b.data.rows[0]).toMatchObject({ pseudonym: 'Neuer Name', value: 5_000_000 });
+  });
+
+  it('Gesamtverbrennung und Behördenname', async () => {
+    await post(
+      submission(1, { behoerde: 'Landesamt für Restmittel', values: values({ gesamt: 9e6 }) }),
+    );
+    await post(submission(2, { values: values({ gesamt: 2e7 }) }));
+    const b = await board('gesamt');
+    expect(b.data.total).toBe(2);
+    expect(b.data.rows.map((r) => [r.value, r.behoerde, r.extra])).toEqual([
+      [2e7, null, 10],
+      [9e6, 'Landesamt für Restmittel', 10],
+    ]);
+    // Eine Meldung ohne Gesamtwert (ältere Version) löscht ihn nicht.
+    await post(submission(1, { behoerde: 'Neues Amt', values: values() }));
+    const e = await store.findByKey(key(1));
+    expect(e).toMatchObject({ gesamt: 9e6, behoerde: 'Neues Amt' });
   });
 
   it('behält je Kategorie den besseren Wert (fertiges Projekt verschwindet nicht)', async () => {

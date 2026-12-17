@@ -6,6 +6,7 @@ import { playerFullName, rollPlayerName } from '../src/core/names';
 import { createInitialState, type GameState, type YearRecord } from '../src/core/state';
 import {
   checkPseudonym,
+  checkBehoerde,
   checkSubmission,
   checkValues,
   FIRST_YEAR,
@@ -53,6 +54,7 @@ function year(y: number, over: Partial<YearRecord> = {}): YearRecord {
 function values(over: Partial<ScoreValues> = {}): ScoreValues {
   return {
     dienstjahre: 3,
+    gesamt: null,
     abfluss: null,
     abflussJahr: null,
     dezember: null,
@@ -82,6 +84,7 @@ describe('Bestenliste: Kennzahlen aus dem Spielstand', () => {
       year(2029, { spent: 70_000, decemberSpent: 31_000 }),
     ];
     s.year = 2030;
+    s.lifetimeSpent = 205_000;
     s.reprimandsThisYear = 3;
     s.promotions = [
       { year: 2028, fromRank: 1, toRank: 2, appraisal: 1, rankSpent: 1, seilschaften: 1 },
@@ -113,6 +116,7 @@ describe('Bestenliste: Kennzahlen aus dem Spielstand', () => {
     const v = scoreValues(s);
     expect(v).toEqual({
       dienstjahre: 3,
+      gesamt: 205_000,
       abfluss: 80_000,
       abflussJahr: 2028,
       dezember: 31_000,
@@ -359,9 +363,40 @@ describe('Bestenliste: Anzeige', () => {
     expect(projectName('aus-der-zukunft')).toBe('Vorhaben ohne Aktenzeichen');
   });
 
+  it('Behördenname: frei wählbar, leer heißt keiner', () => {
+    const sub = {
+      key: 'a'.repeat(32),
+      pseudonym: 'Kim Fristlos',
+      version: '0.0.1',
+      values: values({ ruegen: 2 }),
+    };
+    expect(checkBehoerde(undefined)).toEqual({ ok: true, value: null });
+    expect(checkBehoerde('   ')).toEqual({ ok: true, value: null });
+    expect(checkBehoerde('  Landesamt  für Restmittel ')).toEqual({
+      ok: true,
+      value: 'Landesamt für Restmittel',
+    });
+    expect(checkBehoerde('Amt').ok).toBe(true);
+    expect(checkBehoerde('A').ok).toBe(false);
+    expect(checkBehoerde('x'.repeat(41)).ok).toBe(false);
+    expect(checkBehoerde('Amt www.beispiel.de').ok).toBe(false);
+    expect(checkSubmission({ ...sub, behoerde: 'Amt <script>' }).ok).toBe(false);
+    const ok = checkSubmission({ ...sub, behoerde: 'Oberste Abflussbehörde' });
+    expect(ok.ok && ok.value.behoerde).toBe('Oberste Abflussbehörde');
+  });
+
+  it('Gesamtverbrennung: nicht kleiner als das beste Jahr', () => {
+    expect(checkValues(values({ gesamt: 5_000, abfluss: 4_000, abflussJahr: 2027 })).ok).toBe(true);
+    expect(checkValues(values({ gesamt: 3_000, abfluss: 4_000, abflussJahr: 2027 })).ok).toBe(
+      false,
+    );
+    expect(checkValues({ ...values(), gesamt: undefined }).ok).toBe(true);
+  });
+
   it('listet alles, was übermittelt wird', () => {
     const lines = submissionLines(values({ rang: 2, rangJahre: 4, ruegen: 3 }));
     expect(lines.map(([label]) => label)).toEqual([
+      'Gesamtverbrennung',
       'Höchster Jahresabfluss',
       'Bester Dezember',
       'Höchster Rang',
@@ -369,6 +404,6 @@ describe('Bestenliste: Anzeige', () => {
       'Ältestes laufendes Projekt',
       'Abgeschlossene Haushaltsjahre',
     ]);
-    expect(lines[2]?.[1]).toBe('Rang\u00a02 nach 4 Dienstjahren');
+    expect(lines[3]?.[1]).toBe('Rang\u00a02 nach 4 Dienstjahren');
   });
 });
