@@ -353,6 +353,28 @@ export const ORDERS = [
     ribbon: ['#3f6b4f', '#ffcf3f'],
     secret: true,
   },
+  {
+    id: 'systemrelevant',
+    name: 'Systemrelevant',
+    tier: 'nadel',
+    text: 'An mindestens drei der fünf Affären beteiligt (Abgabe vorab unterschrieben, Direktvergabe, Erstattung, Panzer, Segelschulschiff).',
+    flavor:
+      'Für ein Amt, das bei jeder Affäre des Jahrzehnts einen Platz im Untersuchungsausschuss sicher hat. Zu groß, um zu scheitern.',
+    goal: 3,
+    ribbon: ['#2b2420', '#b8322a'],
+    secret: true,
+  },
+  // --- Affären und Sondervorhaben ---------------------------------------------
+  {
+    id: 'albatros',
+    name: 'Schöner als neu',
+    tier: 'nadel',
+    text: 'Das Segelschulschiff „Albatros“ nach der Sanierung in Dienst gestellt.',
+    flavor:
+      'Für eine Sanierung, die nur das Zwanzigfache des Ansatzes gekostet hat. Der Rumpf glänzt.',
+    goal: 1,
+    ribbon: ['#24408e', '#f3ebd8'],
+  },
   // --- Rang 3: Abteilungsleitung ----------------------------------------------
   {
     id: 'eckbuero',

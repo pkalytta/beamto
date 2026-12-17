@@ -27,6 +27,7 @@ import { closeYearPolitics, startYearPolitics, tickPolitics } from './politics';
 import { politicsWaivesApproval, purchaseBlocked } from './politicsEffects';
 import { tickProjects } from './projects';
 import { tickConsulting } from './consulting';
+import { clearAffairEvents, tickAffairs } from './affairs';
 import { tickStaffing } from './staffing';
 import { clickScandalFactor, prepareClick, tickHandwork, type ClickBreakdown } from './handwork';
 
@@ -61,6 +62,7 @@ export function advance(state: GameState, seconds: number, options: AdvanceOptio
   updateLobby(state, dt, { offline });
   tickProjects(state, dt, offline);
   tickConsulting(state, dt, offline);
+  tickAffairs(state, offline);
   tickStaffing(state);
   tickHandwork(state, offline);
 
@@ -115,6 +117,7 @@ export function closeYear(state: GameState): YearEndReport {
   state.elapsedInYear = YEAR_SECONDS;
   state.yearEnd = report;
   clearEvents(state);
+  clearAffairEvents(state);
   state.handwork.golden = null;
   announceYearEnd(state, report);
   // Personalakte: Lebenslauf und ggf. Vermerk im Graubuch

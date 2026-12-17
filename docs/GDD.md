@@ -563,6 +563,44 @@ Zustand `state.lobby`. Angebote erst ab Jahr 2, mit Pause danach und Verfall nac
 Gegenmaßnahmen werden je Jahr teurer. Gesperrt wird der größte begünstigte Kanal. Die Tagungshotellerie verdoppelt den
 Abfluss der Fachtagung, statt den Preis zu erhöhen. Balancing siehe `docs/BALANCING.md` Abschnitt 11.
 
+### 6.5 Affären und Sondervorhaben (umgesetzt 17.12.2026)
+
+Fünf Skandale nach bekannten Mustern, verfremdet: keine echten Personen, Parteien, Firmen, Ministerien, Gerichte, Orte
+oder Schiffsnamen, keine Zitate realer Personen, keine Hoheitszeichen. Die großen Vorhaben stehen im Projekt-Portal
+(Reiter „Sondervorhaben“), die übrigen kommen über bestehende Wege (Lobby-Postfach, Ereignis-Modal). Jedes gibt es einmal
+je Laufbahn; sie bleiben über Beförderungen erhalten. Zahlen in `src/content/affairs.ts`, Regeln in
+`src/core/affairs.ts`, Zustand `state.affairs`. Zufall nur über Hash aus Namens-Seed und Schlüssel, nie `state.rng`.
+
+1. **Infrastrukturabgabe** (ab Rang 3): Planung und Gesetz kosten 4 % des Ansatzes (mindestens 20 Mio. €) und
+   2.500 Vorgänge, danach verhandelt das Gericht 300 s. Wer die Betreiberverträge vorher unterschreibt (12 %, Skandal
+   +5 %), bekommt bei Bestand die Einführung (15 %); kippt das Gericht die Abgabe („nicht vereinbar mit höherrangigem
+   Recht“, Wahrscheinlichkeit 50 %), zahlt das Haus 25 % Entschädigung ohne Gegenwert, der Skandal springt auf 100 %
+   (U-Ausschuss), Umlauf und Vermerk in der Personalakte. Abwarten: nach positivem Urteil nur 8 %, kein Risiko.
+2. **Schutzausrüstung per Direktvergabe** (ab Rang 2): Ab dem 4. Haushaltsjahr ist etwa jedes 4. Jahr ein Krisenjahr
+   (Hash). Dann bietet ein gut vernetztes Vermittlungsbüro im Lobby-Postfach Schutzausrüstung an: 10 % des Ansatzes
+   sofort als Abfluss, achtfacher Preis, 15 % Provision für einen Bekannten. Die Kisten stehen danach auf dem Vorplatz,
+   kosten 3 Jahre lang je 20 % des Kaufpreises Lager, dann 40 % Entsorgung. In der Hälfte der Fälle wird die Provision
+   bekannt (0,5 bis 1,5 Jahre später): Maskenaffäre, Skandal +35 %, Lobby-Meter +15 %.
+3. **Dividendenkarussell** (ab Rang 2): In etwa 60 % der Jahre ein Erstattungsantrag (Ereignis-Modal, Frist 40 s, die
+   Zeit läuft weiter). „Gründlich prüfen“ kostet Vorgänge und bremst die Vorgänge 60 s auf 75 %; „bürgernah auszahlen“
+   bringt 6 % des Ansatzes. Wer nicht entscheidet, zahlt aus (Genehmigungsfiktion). Ab der 3. Auszahlung in Folge
+   ermittelt zwei Jahre später die Staatsanwaltschaft: Skandal +40 %, zwei Rügen, Befragungsprotokoll mit „Daran habe
+   ich keine Erinnerung.“ (erfundene Leitung).
+4. **Schützenpanzer „Igel“** (ab Rang 4): 18 Fahrzeuge, 4 % des Ansatzes (mindestens 200 Mio. €), 6.000 Vorgänge. Nach
+   240 s Auslieferung mit Mängelliste (Kabelbaum, Klimaanlage nicht für Schwangere zugelassen, Funk inkompatibel …),
+   dann alle 120 s eine Nachrüstungsrunde (1,5 % des Ansatzes); jede 3. Runde meldet die Truppe „Einsatzbereitschaft:
+   0 von 18“. Ausmustern beendet die Nachrüstung (Skandal +6 %). Steht mit Warnkegel auf dem Vorplatz.
+5. **Segelschulschiff „Albatros“** (ab Rang 2): kleiner Kostenansatz (2 % des Ansatzes), dann 8 Werftphasen zu je
+   90 s mit Nachträgen (Vorgänge, Skandal +3 %), Werftinsolvenz in Phase 4, „Rumpf schöner als neu“ in Phase 6, nach
+   der Indienststellung das 20-Fache des Kostenansatzes und der Orden „Schöner als neu“. Liegt auf Pallungen auf dem
+   Vorplatz (bis zur Rumpfsanierung grundiert mit Gerüst, danach weiß).
+
+Dazu eigene Eilmeldungen je Ereignis, Flurfunk, Kapitel 18b der Dienstanweisung und der versteckte Orden
+**„Systemrelevant“** (Ehrennadel, mindestens 3 der 5 Affären mitgemacht: früh unterschrieben, Schutzausrüstung
+gekauft, ausgezahlt, Panzer beschafft, Schiff saniert). Der Simulations-Bot macht Schiff, Abgabe (ohne frühe
+Unterschrift) und Panzer mit, zahlt Erstattungen nur außerhalb der Ermittlungsgefahr aus und lehnt Schutzausrüstung
+ab, wenn der Skandal schon hoch ist. Balancing siehe `docs/BALANCING.md` Abschnitt 25.
+
 ## 7. Prestige: Beförderung („Wegloben“)
 
 Man bleibt immer im **selben Bundesamt** und steigt darin auf. Voraussetzung ist eine
@@ -899,6 +937,8 @@ Die Schwellen sind auf das jetzige Balancing (Rang 1, Startansatz 40.000 €, si
 | Verdienstkreuz am Bande | Beraterrepublik | fünf Beratungshäuser gleichzeitig unter Vertrag (M11) |
 | Ehrennadel | Eckbüro mit Vorzimmer | zur Abteilungsleitung befördert (M11) |
 | Verdienstmedaille | Vollausbau der Linie | vier besetzte Referate unter der eigenen Abteilung (M11) |
+| Ehrennadel | Schöner als neu | Segelschulschiff „Albatros“ in Dienst gestellt (siehe 6.5) |
+| Ehrennadel | Systemrelevant | Verschlusssache: 3 der 5 Affären mitgemacht (siehe 6.5) |
 
 - Jeder Orden hat einen Zähler (Fortschritt wird in der Personalakte angezeigt); ab der Schwelle wird verliehen,
   verliehen bleibt verliehen. `GameState.orders` hält Id → Jahr der Verleihung.

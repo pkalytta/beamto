@@ -42,12 +42,13 @@ import type { GameState } from '../core/state';
  * Raten werden wie in der Kopfzeile mit allen globalen Faktoren angezeigt.
  */
 
-export type PortalTab = 'laufend' | 'katalog' | 'keller';
+export type PortalTab = 'laufend' | 'katalog' | 'keller' | 'sonder';
 
 export const PORTAL_TABS: readonly { id: PortalTab; label: string; short: string }[] = [
   { id: 'laufend', label: 'Laufende Projekte', short: 'Laufend' },
   { id: 'katalog', label: 'Projektkatalog', short: 'Katalog' },
   { id: 'keller', label: 'Keller-Inventar', short: 'Keller' },
+  { id: 'sonder', label: 'Sondervorhaben', short: 'Sonder' },
 ];
 
 export const TYPE_LABEL: Readonly<Record<ProjectType, string>> = {

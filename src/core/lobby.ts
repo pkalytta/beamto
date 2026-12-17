@@ -10,12 +10,14 @@ import {
   type LobbyOfferId,
 } from '../content/lobby';
 import { monthIndex } from './calendar';
-import { formatChange, formatFactor, formatNumber } from './format';
+import { formatChange, formatFactor, formatNumber, formatPercent } from './format';
 import { announce } from './headlines';
 import { spend } from './ledger';
 import { channelBlocked } from './lobbyState';
 import { chance, pick } from './rng';
 import { addScandal } from './scandal';
+import { buyProtectiveGear } from './affairs';
+import { MASKEN } from '../content/affairs';
 import { addNote, pushNews, type GameState } from './state';
 
 export {
@@ -80,6 +82,9 @@ export function offerEligible(state: GameState, def: LobbyOfferDef): boolean {
     case 'files':
     case 'scandal':
       return true;
+    case 'direktvergabe':
+      // Kommt nur im Krisenjahr über die Affären (src/core/affairs.ts).
+      return false;
   }
 }
 
@@ -152,6 +157,10 @@ export type LobbyResult = 'ok' | 'no-offer' | 'too-expensive' | 'not-possible';
 function applyEffect(state: GameState, id: LobbyOfferId, effect: LobbyEffect): void {
   if (effect.kind === 'approve') {
     state.approved[effect.channel] = true;
+    return;
+  }
+  if (effect.kind === 'direktvergabe') {
+    buyProtectiveGear(state);
     return;
   }
   state.lobby.boosts = [
@@ -323,6 +332,8 @@ export function effectText(effect: LobbyEffect): string {
       return `Skandal-Anstieg ${formatChange(effect.factor)} für ${durationText(effect.seconds)}`;
     case 'approve':
       return `${CHANNEL_BY_ID[effect.channel].name} sofort genehmigt (spart ${formatNumber(CHANNEL_BY_ID[effect.channel].approvalFiles ?? 0)} Vorgänge)`;
+    case 'direktvergabe':
+      return `Schutzausrüstung zum ${formatNumber(MASKEN.markup)}-fachen Preis: ${formatPercent(MASKEN.priceShare, 0)} des Ansatzes sofort, danach Lagerkosten`;
   }
 }
 
@@ -338,5 +349,7 @@ export function effectShort(effect: LobbyEffect): string {
       return formatChange(effect.factor);
     case 'approve':
       return 'genehmigt';
+    case 'direktvergabe':
+      return 'Direktvergabe';
   }
 }

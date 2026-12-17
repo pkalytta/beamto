@@ -114,6 +114,18 @@ import {
 } from './core/names';
 import type { NameForm } from './content/names';
 import type { JubileeItemId } from './content/politics';
+import {
+  acknowledgeAffairNotice,
+  answerDividendClaim,
+  approveNachtrag,
+  commissionMaut,
+  commissionPanzer,
+  commissionSchiff,
+  decommissionPanzer,
+  signMaut,
+  type AffairResult,
+  type DividendAnswer,
+} from './core/affairs';
 
 /** Längster Zeitschritt, der in einem Frame nachsimuliert wird. Längere Pausen behandelt der Dienstschluss. */
 const MAX_FRAME_MS = 1000;
@@ -396,6 +408,48 @@ export class GameController {
   /** Festschrift oder Festakt im Jubiläumsjahr beschaffen. */
   buyJubilee(id: JubileeItemId): JubileeResult {
     return this.act(() => buyJubileeItem(this.state, id));
+  }
+
+  // --- Affären und Sondervorhaben (src/core/affairs.ts) ----------------------------
+
+  /** Infrastrukturabgabe beschließen (ab Rang 3). */
+  commissionMaut(): AffairResult {
+    return this.act(() => commissionMaut(this.state));
+  }
+
+  /** Betreiberverträge unterschreiben, bevor das Gericht entschieden hat. */
+  signMaut(): AffairResult {
+    return this.act(() => signMaut(this.state));
+  }
+
+  /** Erstattungsantrag (Dividendenkarussell) prüfen oder auszahlen. */
+  answerDividendClaim(answer: DividendAnswer): AffairResult {
+    return this.act(() => answerDividendClaim(this.state, answer));
+  }
+
+  /** Schützenpanzer „Igel“ beschaffen (ab Rang 4). */
+  commissionPanzer(): AffairResult {
+    return this.act(() => commissionPanzer(this.state));
+  }
+
+  /** Schützenpanzer ausmustern (Nachrüstung endet). */
+  decommissionPanzer(): AffairResult {
+    return this.act(() => decommissionPanzer(this.state));
+  }
+
+  /** Sanierung des Segelschulschiffs beauftragen (ab Rang 2). */
+  commissionSchiff(): AffairResult {
+    return this.act(() => commissionSchiff(this.state));
+  }
+
+  /** Nachtrag der Werft für die nächste Phase bewilligen. */
+  approveNachtrag(): AffairResult {
+    return this.act(() => approveNachtrag(this.state));
+  }
+
+  /** Umlauf zu einer Affäre abzeichnen. */
+  acknowledgeAffairNotice(): boolean {
+    return this.act(() => acknowledgeAffairNotice(this.state));
   }
 
   /** Aktion aus einem eigenen UI-Modul (z. B. Projekte): ändert den Zustand, prüft Orden, meldet ans UI. */

@@ -38,6 +38,7 @@ import { SEEN_DETAIL, SEEN_ENTRY, type AttentionScope } from './attention';
 import { AttentionDot, attentionSuffix, useAttention, useSeenWhile } from './AttentionDot';
 import { Digits } from './Digits';
 import { HelpTip } from './HelpTip';
+import { SpecialProjects } from './SpecialProjects';
 import {
   activeRows,
   catalogRows,
@@ -209,6 +210,7 @@ function PortalWindow({ game, audio }: { game: GameController; audio: AudioContr
     laufend: active.length,
     katalog: null,
     keller: s.projects.legacy.length,
+    sonder: null,
   };
 
   return (
@@ -264,6 +266,7 @@ function PortalWindow({ game, audio }: { game: GameController; audio: AudioContr
           )}
           {tab === 'katalog' && <Catalog game={game} />}
           {tab === 'keller' && <Cellar game={game} />}
+          {tab === 'sonder' && <SpecialProjects game={game} />}
         </div>
 
         <footer class="flex gap-1 px-2 py-1 font-pc text-base leading-5 text-ink">

@@ -83,6 +83,7 @@ import {
 } from '../../src/core/lobby';
 import { botProjects } from './projectBot';
 import { botConsulting } from './consultingBot';
+import { botAffairs } from './affairBot';
 
 export type StrategyName = 'idle' | 'greedy' | 'active' | 'clicker';
 
@@ -267,6 +268,7 @@ export function botTick(bot: Bot, state: GameState, dt: number): void {
     if (config.handwork && buyGear(state) === 'ok') bot.actions.gear += 1;
     botProjects(bot, state);
     botConsulting(bot, state);
+    botAffairs(bot, state);
     buyAll(bot, state);
   }
 }
@@ -487,7 +489,7 @@ export function auditAnswer(state: GameState): 'shred' | 'counter-report' | 'pos
  * Lobby-Regel der Bots, per `--set BOT_LOBBY.limit=…` änderbar: greedy und active nehmen Angebote an, solange das
  * Lobby-Meter danach unter `limit` bleibt; ab `alarm` greift der aktive Bot zu Gegenmaßnahmen.
  */
-export const BOT_LOBBY = { limit: 0.6, alarm: 0.45 };
+export const BOT_LOBBY = { limit: 0.6, alarm: 0.45, directAward: 0.3 };
 
 /**
  * Einfache Regel (idle ignoriert die Lobby): annehmen, wenn das Meter danach unter `BOT_LOBBY.limit` bleibt,
@@ -498,7 +500,13 @@ function handleLobby(bot: Bot, state: GameState): void {
   const offer = state.lobby.offer;
   if (offer) {
     const gain = LOBBY_OFFER_BY_ID[offer.id].lobby;
-    if (state.lobby.meter + gain < BOT_LOBBY.limit) {
+    // Direktvergabe im Krisenjahr: Die Provision kann später auffliegen, also nur bei ruhiger Presse.
+    const risky = offer.id === 'schutzausruestung' && state.scandal >= BOT_LOBBY.directAward;
+    if (risky) {
+      if (bot.config.reactive && state.files >= LOBBY.declineFiles + AUDIT_FILE_RESERVE) {
+        declineOffer(state);
+      }
+    } else if (state.lobby.meter + gain < BOT_LOBBY.limit) {
       if (acceptOffer(state) === 'ok') bot.actions.lobbyAccepted += 1;
     } else if (bot.config.reactive && state.files >= LOBBY.declineFiles + AUDIT_FILE_RESERVE) {
       declineOffer(state);

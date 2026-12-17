@@ -10,6 +10,7 @@ import { SCANDAL } from '../content/balance';
 import { bestStreak, decemberSpent, isComplete, isGraubuch, isPunktlandung } from './history';
 import { pushNews, type GameState, type YearRecord } from './state';
 import { advanceTutorial } from './tutorial';
+import { affairCount } from './affairsState';
 
 /*
  * Verdienstorden (GDD 10.1). Jeder Orden hat einen Zähler; erreicht er die Schwelle aus
@@ -76,6 +77,8 @@ const PROGRESS: Readonly<Record<OrderId, (s: GameState) => number>> = {
   erledigt: (s) => (s.orders.erledigt !== undefined ? 1 : 0),
   fussnoten: (s) => (s.orders.fussnoten !== undefined ? 1 : 0),
   engel: (s) => (s.orders.engel !== undefined ? 1 : 0),
+  systemrelevant: (s) => affairCount(s.affairs),
+  albatros: (s) => (s.affairs.schiff?.done ? 1 : 0),
   eckbuero: (s) => (s.rank >= 3 ? 1 : 0),
   vollausbau: (s) => s.org.units.filter((u) => u.type === 'referat' && u.staffed).length,
 };

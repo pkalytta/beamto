@@ -47,6 +47,8 @@ function boostLabel(effect: LobbyEffect): string {
       return 'Vorgänge';
     case 'scandal':
       return 'Skandal-Anstieg';
+    case 'direktvergabe':
+      return 'Schutzausrüstung';
     default:
       return CHANNEL_BY_ID[effect.channel].name;
   }

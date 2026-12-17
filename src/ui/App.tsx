@@ -8,6 +8,7 @@ import { burnItem } from '../content/handwork';
 import { HANDWORK } from '../content/balance';
 import { attention } from './attentionStore';
 import { AuditModal } from './AuditModal';
+import { AffairNoticeModal, DividendModal } from './AffairModals';
 import { IntroModal } from './IntroModal';
 import { ChannelPanel } from './ChannelPanel';
 import { ConsultingAffairModal, ConsultingPortal } from './ConsultingPortal';
@@ -94,6 +95,8 @@ export function App({ game }: { game: GameController }) {
         <IncidentToast game={game} />
       </div>
       <AuditModal game={game} />
+      <DividendModal game={game} />
+      <AffairNoticeModal game={game} />
       <LobbyAffairModal game={game} />
       <ConsultingAffairModal game={game} />
       <YearEndModal game={game} />

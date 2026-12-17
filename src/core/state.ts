@@ -12,6 +12,8 @@ import { createPoliticsState, type PoliticsState } from './politicsEffects';
 import { createProjectsState, type ProjectsState } from './projectState';
 import { createXmasPartyState, type XmasPartyState } from './xmasPartyState';
 import { createHandworkState, type HandworkState } from './handworkState';
+import { createAffairsState, type AffairsState } from './affairsState';
+import type { AffairNoticeKind } from '../content/affairs';
 
 export { pushNews } from './headlines';
 
@@ -60,11 +62,13 @@ export interface FileNote {
   readonly year: number;
   /** Monat 0 (Januar) bis 11 (Dezember). */
   readonly month: number;
-  readonly kind: 'graubuch' | 'inquiry' | 'lobby' | 'berater';
+  readonly kind: 'graubuch' | 'inquiry' | 'lobby' | 'berater' | 'affaere';
   /** Nur beim U-Ausschuss: Erinnerungslücke geltend gemacht. */
   readonly memoryGap: boolean;
   /** Nur bei der Lobbyaffäre: gesperrter Kanal. */
   readonly channel?: ChannelId;
+  /** Nur bei `affaere`: welche (Infrastrukturabgabe, Schutzausrüstung, Dividenden, Werft). */
+  readonly affair?: AffairNoticeKind;
 }
 
 /** Zähler für Verdienstorden und Personalakte. */
@@ -240,6 +244,8 @@ export interface GameState {
   xmasParty: XmasPartyState;
   /** Handarbeit am Ofen: Ausrüstung der Belegschaft, Kombo, Sonderscheine (src/core/handwork.ts). */
   handwork: HandworkState;
+  /** Affären und Sondervorhaben: Infrastrukturabgabe, Schutzausrüstung, Dividenden, Panzer, Schiff (affairs.ts). */
+  affairs: AffairsState;
 }
 
 function recordOf<T>(value: T): Record<ChannelId, T> {
@@ -304,6 +310,7 @@ export function createInitialState(seed = 1): GameState {
     names: createNamesState(seed),
     xmasParty: createXmasPartyState(),
     handwork: createHandworkState(),
+    affairs: createAffairsState(),
   };
   refreshFiller(state);
   return state;

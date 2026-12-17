@@ -26,6 +26,7 @@ import { labelScaleFor, PixelLabel } from './pixelLabel';
 import { ProjectSite } from './projectSite';
 import { Surroundings } from './surroundings';
 import { XmasDecor, type HeadSpot } from './xmasDecor';
+import { AffairDecor } from './affairDecor';
 import { createHandworkTextures, toolKey } from './textures-handwork';
 import { burnItem } from '../content/handwork';
 import { currentGear, goldenShovelFactor } from '../core/handwork';
@@ -168,6 +169,8 @@ export class OfficeScene extends Phaser.Scene {
   private readonly surroundings = new Surroundings(this, this.reducedMotion);
   /** Weihnachts-Gimmicks nach echtem Datum: Baum, Mützen, Lametta-Easter-Egg (xmasDecor.ts). */
   private xmas!: XmasDecor;
+  /** Spuren der Affären auf dem Vorplatz: Schiff, Panzer, Kisten (affairDecor.ts). */
+  private affairDecor!: AffairDecor;
 
   // Kamera
   private userCamera = false;
@@ -223,6 +226,8 @@ export class OfficeScene extends Phaser.Scene {
     );
     this.xmas.onLametta = () => this.game_.awardSecretOrder('engel');
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.xmas.destroy());
+    this.affairDecor = new AffairDecor(this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.affairDecor.destroy());
 
     this.unsubscribe = this.game_.onBurn((amount, source, click) =>
       this.onBurn(amount, source, click),
@@ -255,6 +260,7 @@ export class OfficeScene extends Phaser.Scene {
     this.surroundings.update(this.layoutData, this.game_.state.elapsedInYear, delta);
     this.bubbles.update(delta);
     this.xmas.update(delta, this.layoutData);
+    this.affairDecor.update(delta, this.layoutData, this.game_.state.affairs);
   }
 
   /** Köpfe für die Weihnachtsmützen: Sachbearbeitung am Schreibtisch, Figuren, Berater:innen. */
