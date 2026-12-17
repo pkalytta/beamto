@@ -76,6 +76,10 @@ export function GrantFlyer({ game }: { game: GameController }) {
       type="button"
       class="absolute z-10 w-44 border-2 border-ink bg-ember p-2 text-left text-ink shadow-hard transition-none"
       style={{ left: `${left}%`, top: `${top}%`, transform: `rotate(${Math.sin(t * 20) * 6}deg)` }}
+      // Nicht bis zur Szene durchreichen (sonst trifft der Klick auch den Ofen darunter).
+      onPointerDown={(e) => e.stopPropagation()}
+      onMouseDown={(e) => e.stopPropagation()}
+      onTouchStart={(e) => e.stopPropagation()}
       onClick={() => game.claimGrant()}
     >
       <span class="absolute -top-3 right-4 h-6 w-3 border-2 border-pc-shadow" aria-hidden="true" />
