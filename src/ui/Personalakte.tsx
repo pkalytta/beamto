@@ -1,3 +1,4 @@
+import { affairNoteStamp, affairNoteText } from './AffairModals';
 import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
@@ -569,7 +570,8 @@ function Vermerke({ state }: { state: GameState }) {
     <div>
       <h3 class="mb-1 font-display text-base uppercase">Vermerke</h3>
       <p class="mb-3 text-sm">
-        Graubuch-Erwähnungen, Untersuchungsausschüsse, Lobby- und Berateraffären, neueste zuerst.
+        Graubuch-Erwähnungen, Untersuchungsausschüsse, Lobby-, Berater- und sonstige Affären,
+        neueste zuerst.
       </p>
       <ul class="space-y-2">
         {state.inquiry && (
@@ -591,6 +593,10 @@ function Vermerke({ state }: { state: GameState }) {
           ) : n.kind === 'berater' ? (
             <Note stamp="Berateraffäre" when={`${MONTH_NAMES[n.month]} ${n.year}`}>
               {consultingNoteText(n)}
+            </Note>
+          ) : n.kind === 'affaere' ? (
+            <Note stamp={affairNoteStamp(n)} when={`${MONTH_NAMES[n.month]} ${n.year}`}>
+              {affairNoteText(n)}
             </Note>
           ) : n.kind === 'lobby' ? (
             <Note stamp="Lobbyaffäre" when={`${MONTH_NAMES[n.month]} ${n.year}`}>

@@ -67,7 +67,12 @@ export type LobbyEffect =
   /** Skandal-Anstieg × Faktor. */
   | { readonly kind: 'scandal'; readonly factor: number; readonly seconds: number }
   /** Genehmigung eines Kanals sofort und ohne Vorgänge. */
-  | { readonly kind: 'approve'; readonly channel: ChannelId };
+  | { readonly kind: 'approve'; readonly channel: ChannelId }
+  /**
+   * Schutzausrüstung per Direktvergabe (src/core/affairs.ts): Sofortabfluss, danach Lagerkosten. Kommt nur im
+   * Krisenjahr und nie über den Zufall der Lobby.
+   */
+  | { readonly kind: 'direktvergabe' };
 
 /** Wie das Angebot am Empfang abgegeben wird. */
 export type LobbyForm = 'visitenkarte' | 'praesentkorb' | 'einladung';
@@ -182,6 +187,18 @@ export const LOBBY_OFFERS = [
     gift: 'Schlüsselanhänger aus Echtleder (Vorführwagen inklusive)',
     pitch: 'Behördenleasing: Sie zahlen weniger pro Limousine und nehmen dafür mehr Limousinen.',
     effect: { kind: 'price', channel: 'dienstwagen', factor: 0.75, seconds: HALF_YEAR },
+    lobby: 0.15,
+    minRank: 2,
+  },
+  // --- Krisenjahr (src/core/affairs.ts), nie über den Zufall der Lobby ----------------
+  {
+    id: 'schutzausruestung',
+    sender: 'Vermittlungsbüro Rettungsanker (Inh. ein gut vernetzter Herr)',
+    form: 'visitenkarte',
+    gift: 'Musterkarton mit einer einzeln verpackten Atemschutzmaske und einer Rechnung',
+    pitch:
+      'Ich hätte da was. Lieferung sofort, Preis verhandelbar, nach oben. Ein Bekannter kümmert sich um die Provision.',
+    effect: { kind: 'direktvergabe' },
     lobby: 0.15,
     minRank: 2,
   },

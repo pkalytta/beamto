@@ -1208,3 +1208,67 @@ Die Spielleitung wollte, dass sich fleißiges Klicken stärker lohnt. Alle `perH
 
 Mit ×2 käme Rang 4 im Median ein weiteres Jahr früher; ×1,5 hält den Median bei 2039 und streut weniger nach hinten.
 idle, greedy und active bleiben unverändert (sie kaufen keine Ausrüstung).
+
+## 26. Affären und Sondervorhaben: Abgabe, Schutzausrüstung, Dividenden, Panzer, Segelschulschiff (17.12.2026)
+
+Entscheidung der Spielleitung (GDD 6.5): fünf Skandalmechaniken nach bekannten Mustern, verfremdet. Leitlinie fürs
+Balancing: Alles ist Mittelabfluss in Einmalbeträgen (Anteile am Ansatz, `spend`, gedeckelt durch die Kasse), keine
+neuen Dauerraten. So bleiben Grundrate, Bedarfsanmeldung und Beurteilung unberührt, und die Affären sind ein Werkzeug
+für Jahre mit Haushaltsrest, kein Pflichtzug.
+
+- **Werte** (`src/content/affairs.ts`):
+
+  | Vorhaben | ab Rang | Abfluss | Risiko |
+  |---|---|---|---|
+  | Infrastrukturabgabe | 3 | Planung 4 % (mind. 20 Mio. €), früh unterschrieben 12 % + Einführung 15 %, abgewartet 8 % | gekippt (50 %) nach früher Unterschrift: 25 % Entschädigung, Skandal +100 % (U-Ausschuss) |
+  | Schutzausrüstung | 2, Krisenjahr | 10 % sofort, 3 × 20 % Lager, 40 % Entsorgung (jeweils vom Kaufpreis) | 50 %: Maskenaffäre nach 0,5–1,5 Jahren, Skandal +35 %, Lobby +15 % |
+  | Dividendenkarussell | 2, ~60 % der Jahre | 6 % je Auszahlung | ab der 3. in Folge nach 2–2,5 Jahren: Skandal +40 %, 2 Rügen |
+  | Schützenpanzer | 4 | 4 % (mind. 200 Mio. €), dann 1,5 % je 120 s | Skandal +4 % / +6 % beim Ausmustern |
+  | Segelschulschiff | 2 | 2 % Ansatz, insgesamt ×20 über 8 Phasen à 90 s | Nachträge je +3 %, Werftinsolvenz +8 % |
+
+- **Zufall:** nur Hash aus Namens-Seed und Schlüssel (Krisenjahr, Antragsmonat, Urteil, Provision, Ermittlungsverzug,
+  Mängel), nie `state.rng`. Prüfungen, Unfälle und Bescheide bleiben dieselben; es wirken nur die Beträge, der
+  Skandal und die Entscheidungen des Bots danach.
+- **Bot** (`scripts/sim/affairBot.ts`, nur active und clicker): beauftragt Schiff, Abgabe und Panzer, sobald der
+  Skandal unter 45 % liegt, kein U-Ausschuss läuft und der Preis höchstens 30 % der Kasse ist; bewilligt Nachträge
+  unter denselben Bedingungen; unterschreibt die Abgabe **nie** vor dem Urteil (risikoscheu); zahlt Erstattungen aus,
+  außer die nächste Auszahlung würde die Staatsanwaltschaft auslösen (dann prüfen, wenn die Vorgänge reichen); lehnt
+  Schutzausrüstung ab 30 % Skandal ab. idle und greedy entscheiden keine Anträge: Die Genehmigungsfiktion zahlt aus,
+  ab der dritten Auszahlung ermittelt die Staatsanwaltschaft.
+
+**`npm run sim -- --seeds 3 --years 16 --summary`, vorher → nachher (Median):**
+
+- **Rang 1 (alle Strategien):** identisch (die Affären beginnen ab Rang 2 bzw. im 4. Haushaltsjahr).
+- **idle:** Rang 2 ab 2035 → 2035. Ab 2036 kleine Verschiebungen durch ausgezahlte Erstattungen (Rate 539 → 517 €/s
+  2036, Ansatz 2041 3,36 → 5,27 Mio. €, Skandalspitze 2042 24,9 → 36,0 %).
+- **greedy:** Rang 2 ab 2033 → 2033, Rang 3 ab 2040 → 2040. In 2040 ein U-Ausschuss mehr (Genehmigungsfiktion, dritte
+  Auszahlung), Ansatz 2042 1,33 → 1,34 Mrd. €.
+- **active:** Rang 2 ab 2031 → 2031, Rang 3 ab 2035 → 2036, Rang 4 ab 2040 → 2039.
+- **clicker:** Rang 2 ab 2031 → 2031, Rang 3 ab 2035 → 2035, Rang 4 ab 2039 → 2039.
+
+**Beförderungsjahre, Seeds 1–8, 18 Jahre, vorher → nachher** (Beurteilung in Rang 4: Jahr im Rang mit „übertrifft“
+/ „herausragend“):
+
+| Seed | active Rang 2 / 3 / 4 | active R4 übertrifft / herausragend | clicker Rang 2 / 3 / 4 |
+|---|---|---|---|
+| 1 | 2031 / 2035 / 2040 → 2031 / 2036 / 2040 | J3 / J5 → J4 / J5 | 2031 / 2035 / 2038 → 2031 / 2035 / 2039 |
+| 2 | 2031 / 2035 / 2039 → gleich | J3 / J5 → J3 / J4 | 2031 / 2035 / 2039 → gleich |
+| 3 | 2031 / 2036 / 2040 → 2031 / 2036 / 2039 | J3 / J4 → J3 / J5 | 2031 / 2035 / 2039 → gleich |
+| 4 | 2032 / 2037 / 2041 → 2032 / 2037 / 2040 | J3 / J4 → J3 / J4 | 2031 / 2037 / 2041 → 2031 / 2037 / 2040 |
+| 5 | 2031 / 2035 / 2040 → 2031 / 2035 / 2039 | J3 / J4 → J3 / J4 | 2031 / 2035 / 2038 → 2031 / 2035 / 2039 |
+| 6 | 2031 / 2036 / 2041 → gleich | J3 / J4 → J3 / – | 2031 / 2036 / 2040 → 2031 / 2036 / 2039 |
+| 7 | 2032 / 2036 / 2041 → 2032 / 2036 / 2040 | J3 / – → J3 / J4 | 2031 / 2035 / 2039 → gleich |
+| 8 | 2031 / 2036 / 2040 → gleich | J3 / J4 → J3 / J4 | 2031 / 2035 / 2038 → gleich |
+| **Median** | **2031 / 2036 / 2040 → 2031 / 2036 / 2040** | **J3 / J4 → J3 / J4** | **2031 / 2035 / 2039 → 2031 / 2035 / 2039** |
+
+U-Ausschüsse / Rügen active (Summe Seeds 1–8): 10 / 56 → 8 / 63; clicker: 3 / 53 → 3 / 55.
+
+Was der Bot mitmacht (active, Seeds 1–8, nach 18 Jahren): Segelschulschiff in allen Seeds in Dienst gestellt
+(Orden „Schöner als neu“), Abgabe in 6 Seeds eingeführt und in 2 gekippt (ohne Unterschrift, also nur
++5 % Skandal), Panzer 8–31 Nachrüstungsrunden, Schutzausrüstung 2–8 Lieferungen (1–3 Maskenaffären), Erstattungen
+2 ausgezahlt und 4–7 geprüft, keine Ermittlung. „Systemrelevant“ (3 von 5) bekommt der Bot zwischen 2032 und 2041,
+weil er Schiff, Schutzausrüstung und Auszahlung mitnimmt.
+
+Einzelne Seeds verschieben sich um ein Jahr (meist Rang 4 ein Jahr früher: Panzer und Abgabe bringen in Jahren mit
+Haushaltsrest Milliarden auf die Quote), die Mediane bleiben. Die Abgabe mit früher Unterschrift ist die einzige
+Wette mit echtem Einsatz: im Mittel +27 % gegen +8 % des Ansatzes, aber bei jedem zweiten Urteil ein U-Ausschuss.

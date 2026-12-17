@@ -29,6 +29,7 @@ import {
 import { projectsBaseRate, projectsSavingsBaseRate, projectsVisibleBaseRate } from './projectRates';
 import type { GameState } from './state';
 import { isXmasBoostActive } from './xmasPartyState';
+import { affairsFilesFactor } from './affairsState';
 import { lobbyFilesFactor, lobbyPriceFactor, lobbyRateFactor } from './lobbyState';
 import {
   consultingBaseRate,
@@ -232,7 +233,8 @@ export function filesRate(state: GameState): number {
     staffFilesFactor(state) *
     orderFilesFactor(state) *
     lobbyFilesFactor(state) *
-    politicsFilesFactor(state)
+    politicsFilesFactor(state) *
+    affairsFilesFactor(state)
   );
 }
 

@@ -270,6 +270,18 @@ export interface ChatterSnapshot {
   readonly network: number;
   readonly election: number;
   readonly xmasParties: number;
+  /** Affären (src/core/affairs.ts). */
+  readonly maut: string;
+  readonly mautSigned: boolean;
+  readonly masksBought: number;
+  readonly maskAffairs: number;
+  readonly dividendsPaid: number;
+  readonly dividendsChecked: number;
+  readonly investigations: number;
+  readonly panzer: boolean;
+  readonly panzerRounds: number;
+  readonly schiffPhase: number;
+  readonly schiffDone: boolean;
 }
 
 export function chatterSnapshot(state: GameState): ChatterSnapshot {
@@ -317,6 +329,17 @@ export function chatterSnapshot(state: GameState): ChatterSnapshot {
     network: Object.values(state.network).filter(Boolean).length,
     election: state.politics.lastElection?.year ?? 0,
     xmasParties: state.xmasParty.held,
+    maut: state.affairs.maut?.status ?? '',
+    mautSigned: state.affairs.maut?.signed ?? false,
+    masksBought: state.affairs.masks.bought,
+    maskAffairs: state.affairs.masks.affairs,
+    dividendsPaid: state.affairs.dividends.paid,
+    dividendsChecked: state.affairs.dividends.checked,
+    investigations: state.affairs.dividends.investigations,
+    panzer: state.affairs.panzer !== null,
+    panzerRounds: state.affairs.panzer?.rounds ?? 0,
+    schiffPhase: state.affairs.schiff?.phase ?? -1,
+    schiffDone: state.affairs.schiff?.done ?? false,
   };
 }
 
@@ -436,6 +459,21 @@ export function detectChatterEvents(prev: ChatterSnapshot, next: ChatterSnapshot
   if (next.network > prev.network) out.push(event('netzwerk', { kind: 'office' }, 1));
   if (next.election > prev.election) out.push(event('wahl', ANY, 3));
   if (next.xmasParties > prev.xmasParties) out.push(event('weihnachtsfeier', ANY, 3));
+
+  // Affären und Sondervorhaben
+  if (next.maut !== '' && prev.maut === '') out.push(event('maut', { kind: 'office' }, 2));
+  if (next.mautSigned && !prev.mautSigned) out.push(event('mautVertrag', { kind: 'office' }, 2));
+  if (next.maut === 'gekippt' && prev.maut === 'klage') out.push(event('mautGekippt', ANY, 3));
+  if (next.masksBought > prev.masksBought) out.push(event('masken', ANY, 2));
+  if (next.maskAffairs > prev.maskAffairs) out.push(event('maskenAffaere', ANY, 3));
+  if (next.dividendsPaid > prev.dividendsPaid) out.push(event('dividende', ANY, 2));
+  if (next.dividendsChecked > prev.dividendsChecked) out.push(event('dividendePruefung', ANY, 1));
+  if (next.investigations > prev.investigations) out.push(event('ermittlung', ANY, 3));
+  if (next.panzer && !prev.panzer) out.push(event('panzer', ANY, 2));
+  else if (next.panzerRounds > prev.panzerRounds) out.push(event('panzerRunde', ANY, 1));
+  if (next.schiffDone && !prev.schiffDone) out.push(event('schiffIndienst', ANY, 3));
+  else if (next.schiffPhase >= 0 && prev.schiffPhase < 0) out.push(event('schiff', ANY, 2));
+  else if (next.schiffPhase > prev.schiffPhase) out.push(event('schiffNachtrag', ANY, 1));
   return out;
 }
 

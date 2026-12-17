@@ -370,7 +370,20 @@ export type ChatterReaction =
   | 'befoerderung'
   | 'netzwerk'
   | 'wahl'
-  | 'weihnachtsfeier';
+  | 'weihnachtsfeier'
+  | 'maut'
+  | 'mautVertrag'
+  | 'mautGekippt'
+  | 'masken'
+  | 'maskenAffaere'
+  | 'dividende'
+  | 'dividendePruefung'
+  | 'ermittlung'
+  | 'panzer'
+  | 'panzerRunde'
+  | 'schiff'
+  | 'schiffNachtrag'
+  | 'schiffIndienst';
 
 export const CHATTER_REACTIONS: Readonly<Record<ChatterReaction, readonly string[]>> = {
   // Kauf ohne eigene Sprüche des Kanals (Rückfall)
@@ -504,6 +517,68 @@ export const CHATTER_REACTIONS: Readonly<Record<ChatterReaction, readonly string
     'Glühwein für alle!',
     'Bitte keine Fotos!',
     'Ich hab einen Locher gewichtelt.',
+  ],
+  // Affären und Sondervorhaben (src/core/affairs.ts)
+  maut: [
+    'Eine Abgabe nur für andere?',
+    'Das hält vor Gericht. Sicher.',
+    'Wer klagt denn da schon wieder?',
+  ],
+  mautVertrag: [
+    'Vor dem Urteil unterschrieben?',
+    'Die Betreiber freuen sich.',
+    'Mutig. Sehr mutig.',
+  ],
+  mautGekippt: [
+    'Höherrangiges Recht. Na so was.',
+    'Entschädigung? Wie viel?',
+    'Das Handy ist leider leer.',
+  ],
+  masken: [
+    'Der Keller ist voll mit Kisten.',
+    'Achtfacher Preis? Ist Krise!',
+    'Wer kannte den Vermittler?',
+  ],
+  maskenAffaere: [
+    'Provision? Für wen genau?',
+    'Ein Bekannter. Nur ein Bekannter.',
+    'Die Kisten bleiben im Keller.',
+  ],
+  dividende: [
+    'Erstattet. Wofür eigentlich?',
+    'Bürgernah ausgezahlt!',
+    'Die Bank wusste, was sie will.',
+  ],
+  dividendePruefung: [
+    'Wir prüfen. Gründlich.',
+    'Die Prüfgruppe tagt.',
+    'Antrag liegt beim Fachreferat.',
+  ],
+  ermittlung: [
+    'Daran habe ich keine Erinnerung.',
+    'Staatsanwalt im Haus!',
+    'Wer hat das ausgezahlt?',
+  ],
+  panzer: ['Ein Panzer? Für uns?', 'Fährt der auch? Später.', 'Achtzehn Stück. Im Prinzip.'],
+  panzerRunde: [
+    'Wieder in der Werkstatt.',
+    'Neuer Kabelbaum, alte Mängel.',
+    'Einsatzbereit: bald.',
+  ],
+  schiff: [
+    'Ein Segelschiff! Für die Ausbildung.',
+    'Nur eine kleine Sanierung.',
+    'Der Albatros kommt ins Dock.',
+  ],
+  schiffNachtrag: [
+    'Noch ein Nachtrag. Klar.',
+    'Der Rumpf! Wieder der Rumpf.',
+    'Schöner als neu. Teurer auch.',
+  ],
+  schiffIndienst: [
+    'Der Albatros segelt wieder!',
+    'Nur das Zwanzigfache.',
+    'Festakt mit Blaskapelle!',
   ],
 };
 

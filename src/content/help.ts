@@ -32,6 +32,7 @@ import {
   type Visibility,
 } from './channels';
 import { LOBBY_HELP_CHAPTER, LOBBY_HINT } from './lobbyHelp';
+import { AFFAIR_HELP_CHAPTER, AFFAIR_HINT } from './affairHelp';
 import { CONSULTING_HELP_CHAPTER, CONSULTING_HINT } from './consultingHelp';
 import { STAFFING_HELP_CHAPTER, STAFFING_HINT } from './staffingHelp';
 import { NETWORK_CARE, NETWORK_NODES, nodeFromRank } from './network';
@@ -108,7 +109,8 @@ export type HelpChapterId =
   | 'glossar'
   | 'unerledigt'
   | 'lobby'
-  | 'beratung';
+  | 'beratung'
+  | 'affaeren';
 
 /** Kennzahl mit Wert, dargestellt als Formularzeile mit Punktlinie. */
 export interface HelpFact {
@@ -1027,6 +1029,7 @@ export const HELP_CHAPTERS: readonly HelpChapter[] = [
   IT_PROJECT_CHAPTER,
   BAU_PROJECT_CHAPTER,
   CONSULTING_HELP_CHAPTER,
+  AFFAIR_HELP_CHAPTER,
   {
     id: 'glossar',
     number: '19',
@@ -1175,6 +1178,7 @@ export type HintId =
   | 'wahl'
   | 'projekte'
   | 'beratung'
+  | 'affaeren'
   | 'stellenplan';
 
 export interface HintDef {
@@ -1239,6 +1243,7 @@ export const HINTS: Readonly<Record<HintId, HintDef>> = {
     chapter: 'itprojekte',
   },
   beratung: CONSULTING_HINT,
+  affaeren: AFFAIR_HINT,
   stellenplan: STAFFING_HINT,
 };
 

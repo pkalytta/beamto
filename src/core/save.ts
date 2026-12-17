@@ -40,6 +40,7 @@ import {
 } from './state';
 import { sanitizeXmasParty } from './xmasPartyState';
 import { sanitizeHandwork } from './handworkState';
+import { sanitizeAffairs } from './affairsState';
 import { gearForRank } from '../content/handwork';
 
 /*
@@ -288,14 +289,22 @@ function history(value: unknown): YearRecord[] {
 
 function fileNote(value: unknown): FileNote | null {
   if (!isRecord(value)) return null;
-  if (!['graubuch', 'inquiry', 'lobby', 'berater'].includes(value.kind as string)) return null;
+  if (!['graubuch', 'inquiry', 'lobby', 'berater', 'affaere'].includes(value.kind as string))
+    return null;
   const noteChannel = value.kind === 'lobby' ? channelId(value.channel) : null;
+  const affairs: readonly string[] = ['maut', 'masken', 'dividenden', 'werft'];
+  const affair =
+    value.kind === 'affaere' && affairs.includes(value.affair as string)
+      ? (value.affair as FileNote['affair'])
+      : undefined;
+  if (value.kind === 'affaere' && !affair) return null;
   return {
     year: Math.floor(amount(value.year, BALANCE.firstYear, BALANCE.firstYear)),
     month: clamp(count(value.month), 0, 11),
     kind: value.kind as FileNote['kind'],
     memoryGap: value.memoryGap === true,
     ...(noteChannel ? { channel: noteChannel } : {}),
+    ...(affair ? { affair } : {}),
   };
 }
 
@@ -444,6 +453,7 @@ function sanitizeState(raw: RawState): GameState {
     names: sanitizeNames(raw.names, base.names),
     xmasParty: sanitizeXmasParty(raw.xmasParty),
     handwork: base.handwork,
+    affairs: sanitizeAffairs(raw.affairs),
   };
   // Handarbeit: ältere Stände kennen sie nicht (keine Ausrüstung, erster Sonderschein ab dem geladenen Stand).
   state.handwork = sanitizeHandwork(raw.handwork, state.playTime, gearForRank(state.rank).length);

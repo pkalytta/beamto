@@ -24,6 +24,8 @@ import { approvalFiles } from '../core/economy';
 import { openPostsAffordable } from '../core/staffing';
 import type { GameState } from '../core/state';
 import { canBuyUpgrade } from '../core/upgrades';
+import { MAUT, PANZER, SCHIFF, SHIP_PHASES } from '../content/affairs';
+import { shipAwaitsNachtrag } from '../core/affairs';
 import { jubileeOffers } from './politicsView';
 
 /*
@@ -50,6 +52,7 @@ export type AttentionArea =
   | 'projekte.laufend'
   | 'projekte.katalog'
   | 'projekte.keller'
+  | 'projekte.sonder'
   | 'beratung'
   | 'organigramm'
   | 'netzwerk'
@@ -150,6 +153,24 @@ export function attentionItems(state: GameState): AttentionItem[] {
       'projekte.keller',
       `projekte:live:${l.uid}`,
       l.orphaned ? `Anbieter insolvent: ${name}` : `Live gegangen: ${name}`,
+    );
+  }
+
+  // Sondervorhaben (Infrastrukturabgabe, Panzer, Segelschulschiff): neu im Rang, Nachtrag offen.
+  const sonder: [string, number][] = [
+    ['schiff', SCHIFF.minRank],
+    ['maut', MAUT.minRank],
+    ['panzer', PANZER.minRank],
+  ];
+  for (const [id, minRank] of sonder) {
+    if (state.rank >= minRank) add('projekte.sonder', `sonder:${id}`, 'Neues Sondervorhaben', id);
+  }
+  const ship = state.affairs.schiff;
+  if (open && ship && shipAwaitsNachtrag(state)) {
+    add(
+      'projekte.sonder',
+      `sonder:nachtrag:${ship.phase}`,
+      `Nachtrag offen: ${SHIP_PHASES[ship.phase]?.name ?? ''}`,
     );
   }
 
